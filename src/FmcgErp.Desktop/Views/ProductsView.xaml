@@ -1,0 +1,124 @@
+<UserControl x:Class="FmcgErp.Desktop.Views.ProductsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="Products" Style="{StaticResource SectionTitle}"
+                           Margin="0,0,20,0" VerticalAlignment="Center" />
+
+                <TextBox Grid.Column="1"
+                         Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                         FontSize="14" />
+
+                <TextBlock Grid.Column="2" Text="Search by name, SKU or barcode"
+                           Foreground="{DynamicResource App.TextMuted}" FontSize="12"
+                           VerticalAlignment="Center" Margin="14,0,0,0" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+            <DataGrid ItemsSource="{Binding Products}" BorderThickness="0" IsReadOnly="True">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="SKU" Width="110" Binding="{Binding Sku}" />
+                    <DataGridTextColumn Header="PRODUCT" Width="*" Binding="{Binding Name}" />
+                    <DataGridTextColumn Header="BRAND" Width="100" Binding="{Binding Brand}" />
+                    <DataGridTextColumn Header="CATEGORY" Width="100" Binding="{Binding Category}" />
+                    <DataGridTextColumn Header="BARCODE" Width="120" Binding="{Binding Barcode}" />
+                    <DataGridTextColumn x:Name="HsnColumn"
+                                        Header="HSN" Width="66" Binding="{Binding Hsn}" />
+
+                    <DataGridTextColumn x:Name="GstRateColumn"
+                                        Header="GST%" Width="56"
+                                        Binding="{Binding GstRate, StringFormat={}{0:0.#}}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="COST" Width="76"
+                                        Binding="{Binding PurchasePrice, StringFormat={}{0:0.00}}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="FontFamily" Value="Consolas" />
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource App.TextMuted}" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="MRP" Width="76"
+                                        Binding="{Binding Mrp, StringFormat={}{0:0.00}}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="FontFamily" Value="Consolas" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="WHOLESALE" Width="88"
+                                        Binding="{Binding WholesalePrice, StringFormat={}{0:0.00}}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="FontFamily" Value="Consolas" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="FERIWALA" Width="84"
+                                        Binding="{Binding FeriwalaPrice, StringFormat={}{0:0.00}}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="FontFamily" Value="Consolas" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="STOCK" Width="82"
+                                        Binding="{Binding StockOnHand, StringFormat={}{0:0.###}}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="FontFamily" Value="Consolas" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLowStock}" Value="True">
+                                        <Setter Property="Foreground"
+                                                Value="{DynamicResource App.Danger}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <Border Grid.Row="2" Margin="0,12,0,0"
+                Background="{DynamicResource App.SurfaceAlt}"
+                BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                CornerRadius="5" Padding="12,7">
+            <TextBlock Text="{Binding Summary}" FontSize="12"
+                       Foreground="{DynamicResource App.TextMuted}" />
+        </Border>
+    </Grid>
+</UserControl>

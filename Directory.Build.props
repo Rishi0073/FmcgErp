@@ -1,0 +1,15 @@
+<Project>
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Product>FMCG ERP</Product>
+    <Company>FMCG ERP</Company>
+    <Version>0.1.0</Version>
+    <NeutralLanguage>en-IN</NeutralLanguage>
+  </PropertyGroup>
+
+</Project>

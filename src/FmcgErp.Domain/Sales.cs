@@ -1,0 +1,105 @@
+namespace FmcgErp.Domain;
+
+public class SalesInvoice
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+
+    public string InvoiceNumber { get; set; } = "";
+    public DateTime InvoiceDateUtc { get; set; } = DateTime.UtcNow;
+    /// <summary>Indian financial year label, e.g. "2026-27". Invoice numbers restart each year.</summary>
+    public string FinancialYear { get; set; } = "";
+
+    public int? CustomerId { get; set; }
+    /// <summary>Kept on the invoice so a walk-in name survives without creating a party row.</summary>
+    public string CustomerName { get; set; } = "Cash Customer";
+    public string? CustomerMobile { get; set; }
+    public string? CustomerGstin { get; set; }
+    public string? CustomerStateCode { get; set; }
+
+    public PriceTier PriceTier { get; set; } = PriceTier.Retail;
+    public int WarehouseId { get; set; }
+
+    /// <summary>False when the buyer is in another state, which makes the invoice IGST.</summary>
+    public bool IsIntraState { get; set; } = true;
+
+    public decimal GrossAmount { get; set; }
+    public decimal LineDiscountTotal { get; set; }
+    /// <summary>Extra discount applied to the whole bill after line discounts.</summary>
+    public decimal BillDiscountAmount { get; set; }
+    public decimal TaxableAmount { get; set; }
+    public decimal CgstAmount { get; set; }
+    public decimal SgstAmount { get; set; }
+    public decimal IgstAmount { get; set; }
+    public decimal CessAmount { get; set; }
+    /// <summary>Difference introduced by rounding the grand total to the nearest rupee.</summary>
+    public decimal RoundOff { get; set; }
+    public decimal GrandTotal { get; set; }
+
+    public decimal PaidAmount { get; set; }
+    /// <summary>GrandTotal minus PaidAmount. Non-zero means the bill went on credit.</summary>
+    public decimal BalanceAmount { get; set; }
+
+    public InvoiceStatus Status { get; set; } = InvoiceStatus.Completed;
+    public string? Notes { get; set; }
+
+    public int? UserId { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+
+    public List<SalesInvoiceLine> Lines { get; set; } = new();
+    public List<SalesPayment> Payments { get; set; } = new();
+}
+
+public class SalesInvoiceLine
+{
+    public long Id { get; set; }
+    public long SalesInvoiceId { get; set; }
+    public int LineNumber { get; set; }
+
+    public int ProductId { get; set; }
+    public int? BatchId { get; set; }
+
+    /// <summary>Snapshot of the product name at billing time so history survives renames.</summary>
+    public string ProductName { get; set; } = "";
+    public string? HsnCode { get; set; }
+    public string UomCode { get; set; } = "PCS";
+
+    public decimal Quantity { get; set; }
+    /// <summary>Unit price as entered — inclusive or exclusive of tax per the product setting.</summary>
+    public decimal UnitPrice { get; set; }
+    public decimal Mrp { get; set; }
+    public bool IsPriceInclusiveOfTax { get; set; }
+
+    public DiscountType DiscountType { get; set; }
+    public decimal DiscountValue { get; set; }
+    public decimal DiscountAmount { get; set; }
+
+    public decimal GstRate { get; set; }
+    public decimal CessRate { get; set; }
+
+    public decimal TaxableAmount { get; set; }
+    public decimal CgstAmount { get; set; }
+    public decimal SgstAmount { get; set; }
+    public decimal IgstAmount { get; set; }
+    public decimal CessAmount { get; set; }
+    public decimal LineTotal { get; set; }
+
+    /// <summary>Purchase price at billing time, retained so profit reports do not shift later.</summary>
+    public decimal CostPrice { get; set; }
+
+    public SalesInvoice? Invoice { get; set; }
+    public Product? Product { get; set; }
+}
+
+/// <summary>One row per tender. A split payment writes several rows against the same invoice.</summary>
+public class SalesPayment
+{
+    public long Id { get; set; }
+    public long SalesInvoiceId { get; set; }
+    public PaymentMode Mode { get; set; }
+    public decimal Amount { get; set; }
+    public string? ReferenceNumber { get; set; }
+    public DateTime PaidAtUtc { get; set; } = DateTime.UtcNow;
+
+    public SalesInvoice? Invoice { get; set; }
+}

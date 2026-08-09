@@ -1,0 +1,187 @@
+namespace FmcgErp.Domain;
+
+/// <summary>Books are kept per company; every transactional row carries a CompanyId.</summary>
+public class Company
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string? LegalName { get; set; }
+    public string? Address1 { get; set; }
+    public string? Address2 { get; set; }
+    public string? City { get; set; }
+    public string? Pincode { get; set; }
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    public string? Gstin { get; set; }
+    public string? FssaiNumber { get; set; }
+
+    /// <summary>Two-digit GST state code of the place of business. Drives CGST+SGST vs IGST.</summary>
+    public string StateCode { get; set; } = "27";
+    public string StateName { get; set; } = "Maharashtra";
+
+    public string? LogoPath { get; set; }
+    public string? InvoiceFooterNote { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    /// <summary>
+    /// When false the whole business runs tax-free: bills are plain MRP totals, no CGST/SGST is
+    /// charged or shown, and the A4 document prints as a bill of supply rather than a tax
+    /// invoice. Turn it on if the business registers for GST — the per-product rates are still
+    /// stored, so nothing has to be re-entered.
+    /// </summary>
+    public bool IsGstEnabled { get; set; }
+}
+
+public class Brand
+{
+    public int Id { get; set; }
+    public int CompanyId { get; set; }
+    public string Name { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+}
+
+public class Category
+{
+    public int Id { get; set; }
+    public int CompanyId { get; set; }
+    public string Name { get; set; } = "";
+    public int? ParentId { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+/// <summary>
+/// Unit of measure. <see cref="ConversionToBase"/> expresses this unit in the product's base unit,
+/// e.g. Gram has ConversionToBase 0.001 against a Kg base so 250 g bills as 0.25 kg.
+/// </summary>
+public class Uom
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public UomType Type { get; set; } = UomType.Unit;
+    public decimal ConversionToBase { get; set; } = 1m;
+    /// <summary>Decimal places allowed when entering a quantity in this unit.</summary>
+    public int QuantityPrecision { get; set; }
+}
+
+public class Warehouse
+{
+    public int Id { get; set; }
+    public int CompanyId { get; set; }
+    public string Name { get; set; } = "";
+    public string? Location { get; set; }
+    public bool IsDefault { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+/// <summary>Customers, suppliers and feriwalas share one table; <see cref="Type"/> discriminates.</summary>
+public class Party
+{
+    public int Id { get; set; }
+    public int CompanyId { get; set; }
+    public PartyType Type { get; set; } = PartyType.Customer;
+
+    public string Name { get; set; } = "";
+    public string? Mobile { get; set; }
+    public string? AlternateMobile { get; set; }
+    public string? Email { get; set; }
+    public string? Address { get; set; }
+    public string? City { get; set; }
+    public string? Pincode { get; set; }
+
+    public string? Gstin { get; set; }
+    /// <summary>Buyer's GST state code. When it differs from the company's, the invoice is IGST.</summary>
+    public string? StateCode { get; set; }
+
+    /// <summary>Default price column applied when this party is selected on a bill.</summary>
+    public PriceTier PriceTier { get; set; } = PriceTier.Retail;
+
+    public decimal CreditLimit { get; set; }
+    /// <summary>Positive means the party owes us money.</summary>
+    public decimal OutstandingBalance { get; set; }
+    public decimal OpeningBalance { get; set; }
+
+    /// <summary>Delivery route, used to group feriwala settlements.</summary>
+    public string? RouteName { get; set; }
+
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class Product
+{
+    public int Id { get; set; }
+    public int CompanyId { get; set; }
+
+    public string Sku { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>Uppercased, punctuation-stripped name used for fast type-ahead search.</summary>
+    public string SearchKey { get; set; } = "";
+    public string? ShortName { get; set; }
+
+    public int? BrandId { get; set; }
+    public int? CategoryId { get; set; }
+    public int? SupplierId { get; set; }
+
+    public string? HsnCode { get; set; }
+    /// <summary>Total GST percentage, e.g. 12 or 18. Split into CGST+SGST or charged as IGST.</summary>
+    public decimal GstRate { get; set; }
+    /// <summary>Compensation cess percentage, e.g. 12 on aerated drinks.</summary>
+    public decimal CessRate { get; set; }
+
+    public int UomId { get; set; }
+    /// <summary>True for loose farsan/namkeen sold by weight; quantity accepts decimals.</summary>
+    public bool IsWeighed { get; set; }
+
+    public decimal PurchasePrice { get; set; }
+    public decimal Mrp { get; set; }
+    public decimal RetailPrice { get; set; }
+    public decimal WholesalePrice { get; set; }
+    public decimal FeriwalaPrice { get; set; }
+
+    /// <summary>When true the tier prices already contain GST and tax is back-calculated from them.</summary>
+    public bool IsPriceInclusiveOfTax { get; set; } = true;
+
+    public decimal ReorderLevel { get; set; }
+    public string? ShelfLocation { get; set; }
+    public string? ImagePath { get; set; }
+
+    public bool TrackBatches { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+
+    public Brand? Brand { get; set; }
+    public Category? Category { get; set; }
+    public Uom? Uom { get; set; }
+    public List<ProductBarcode> Barcodes { get; set; } = new();
+}
+
+/// <summary>
+/// A product can carry several barcodes — the pouch, the display box and the case each scan
+/// differently, so <see cref="QuantityPerScan"/> lets one scan add a whole box.
+/// </summary>
+public class ProductBarcode
+{
+    public int Id { get; set; }
+    public int ProductId { get; set; }
+    public string Barcode { get; set; } = "";
+    public decimal QuantityPerScan { get; set; } = 1m;
+    public bool IsPrimary { get; set; }
+
+    public Product? Product { get; set; }
+}
+
+public class Batch
+{
+    public int Id { get; set; }
+    public int ProductId { get; set; }
+    public string BatchNo { get; set; } = "";
+    public DateOnly? ManufactureDate { get; set; }
+    public DateOnly? ExpiryDate { get; set; }
+    public decimal PurchasePrice { get; set; }
+    public decimal Mrp { get; set; }
+
+    public Product? Product { get; set; }
+}

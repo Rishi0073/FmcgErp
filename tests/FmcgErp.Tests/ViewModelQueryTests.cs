@@ -1,0 +1,246 @@
+// Explicit: enabling UseWPF drops System.IO from the SDK's implicit usings, because
+// System.IO.Path would collide with System.Windows.Shapes.Path.
+using System.IO;
+using FmcgErp.Core.Billing;
+using FmcgErp.Core.Catalog;
+using FmcgErp.Core.Inventory;
+using FmcgErp.Core.Setup;
+using FmcgErp.Data;
+using FmcgErp.Desktop.Services;
+using FmcgErp.Desktop.ViewModels;
+using FmcgErp.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FmcgErp.Tests;
+
+/// <summary>
+/// Executes the view-model queries against a real SQLite database.
+///
+/// These exist because an untranslatable LINQ expression compiles perfectly and only blows up
+/// at runtime when the user opens the screen. Projecting a grouped aggregate straight into a
+/// positional record shipped exactly that bug to the dashboard, so every screen's load path is
+/// now exercised here.
+/// </summary>
+public class ViewModelQueryTests : IAsyncLifetime
+{
+    private string _dbFile = "";
+    private ServiceProvider _services = null!;
+    private SessionService _session = null!;
+
+    public async Task InitializeAsync()
+    {
+        _dbFile = Path.Combine(Path.GetTempPath(), $"fmcgerp-vm-{Guid.NewGuid():N}.db");
+
+        var services = new ServiceCollection();
+        services.AddDbContextFactory<AppDbContext>(o =>
+            o.UseSqlite(DbPaths.BuildConnectionString(_dbFile)));
+        services.AddSingleton<IStockService, StockService>();
+        services.AddSingleton<INumberSeriesService, NumberSeriesService>();
+        services.AddSingleton<IPricingService, PricingService>();
+        services.AddSingleton<IProductLookupService, ProductLookupService>();
+        services.AddSingleton<IBillingService, BillingService>();
+        services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+
+        _services = services.BuildServiceProvider();
+        await _services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+
+        await using var db = await Factory.CreateDbContextAsync();
+        _session = new SessionService();
+        _session.SignIn(
+            await db.Users.FirstAsync(),
+            await db.Companies.FirstAsync(),
+            await db.Warehouses.FirstAsync());
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        try { File.Delete(_dbFile); } catch (IOException) { }
+    }
+
+    private IDbContextFactory<AppDbContext> Factory =>
+        _services.GetRequiredService<IDbContextFactory<AppDbContext>>();
+
+    /// <summary>Puts a couple of bills through so the dashboard has something to aggregate.</summary>
+    private async Task BillSomethingAsync()
+    {
+        var lookup = _services.GetRequiredService<IProductLookupService>();
+        var billing = _services.GetRequiredService<IBillingService>();
+
+        foreach (var barcode in new[] { "8901234500059", "8901234500196", "8901234500264" })
+        {
+            var product = await lookup.FindByBarcodeAsync(
+                _session.CompanyId, _session.WarehouseId, barcode);
+            if (product is null) continue;
+
+            await billing.SaveAsync(new BillDraft
+            {
+                CompanyId = _session.CompanyId,
+                WarehouseId = _session.WarehouseId,
+                CustomerName = "Walk-in",
+                Lines =
+                {
+                    new BillDraftLine
+                    {
+                        ProductId = product.Id,
+                        ProductName = product.Name,
+                        UomCode = product.UomCode,
+                        Quantity = 2m,
+                        UnitPrice = product.Mrp,
+                        Mrp = product.Mrp,
+                        CostPrice = product.PurchasePrice,
+                        GstRate = product.GstRate,
+                        IsPriceInclusiveOfTax = true,
+                    },
+                },
+                Payments = { new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 2m * product.Mrp } },
+            });
+        }
+    }
+
+    [Fact]
+    public async Task DashboardLoadsWithNoSalesAtAll()
+    {
+        // The very first launch has an empty sales table; every aggregate must cope with null.
+        var vm = new DashboardViewModel(Factory, _session);
+
+        await vm.LoadAsync();
+
+        Assert.Equal(0m, vm.TodaySales);
+        Assert.Equal(0, vm.TodayBillCount);
+        Assert.Empty(vm.TopProducts);
+        Assert.True(vm.StockValue > 0m);
+    }
+
+    [Fact]
+    public async Task DashboardAggregatesSalesAfterBilling()
+    {
+        await BillSomethingAsync();
+
+        var vm = new DashboardViewModel(Factory, _session);
+        await vm.LoadAsync();
+
+        Assert.True(vm.TodaySales > 0m);
+        Assert.Equal(3, vm.TodayBillCount);
+        Assert.Equal(vm.TodaySales, vm.MonthSales);
+        Assert.NotEmpty(vm.TopProducts);
+
+        // Top sellers must come back sorted by value, highest first.
+        var values = vm.TopProducts.Select(p => p.Value).ToList();
+        Assert.Equal(values.OrderByDescending(v => v).ToList(), values);
+    }
+
+    [Fact]
+    public async Task DashboardReportsLowStockOncePlentyHasBeenSold()
+    {
+        var lookup = _services.GetRequiredService<IProductLookupService>();
+        var billing = _services.GetRequiredService<IBillingService>();
+
+        // Seeded stock is 100 with a reorder level of 10; sell 95 to drop below it.
+        var product = (await lookup.FindByBarcodeAsync(
+            _session.CompanyId, _session.WarehouseId, "8901234500059"))!;
+
+        await billing.SaveAsync(new BillDraft
+        {
+            CompanyId = _session.CompanyId,
+            WarehouseId = _session.WarehouseId,
+            CustomerName = "Bulk buyer",
+            Lines =
+            {
+                new BillDraftLine
+                {
+                    ProductId = product.Id,
+                    ProductName = product.Name,
+                    UomCode = product.UomCode,
+                    Quantity = 95m,
+                    UnitPrice = product.Mrp,
+                    GstRate = product.GstRate,
+                    IsPriceInclusiveOfTax = true,
+                },
+            },
+        });
+
+        var vm = new DashboardViewModel(Factory, _session);
+        await vm.LoadAsync();
+
+        Assert.Contains(vm.LowStock, r => r.Name == product.Name && r.OnHand == 5m);
+        Assert.Equal(vm.LowStock.Count, vm.LowStockCount);
+    }
+
+    [Fact]
+    public async Task ProductListLoadsAndReportsItsCount()
+    {
+        var vm = new ProductsViewModel(Factory, _session);
+
+        await vm.LoadAsync();
+
+        Assert.NotEmpty(vm.Products);
+        Assert.Equal(vm.Products.Count, vm.TotalCount);
+        Assert.Contains("product", vm.Summary);
+        Assert.All(vm.Products, p => Assert.False(string.IsNullOrWhiteSpace(p.Name)));
+    }
+
+    [Fact]
+    public async Task ProductListFiltersByNameSkuAndBarcode()
+    {
+        var vm = new ProductsViewModel(Factory, _session);
+
+        vm.Filter = "lays";
+        await vm.LoadAsync();
+        Assert.NotEmpty(vm.Products);
+        Assert.All(vm.Products, p =>
+            Assert.Contains("Lays", p.Name, StringComparison.OrdinalIgnoreCase));
+
+        vm.Filter = "8901234500264";
+        await vm.LoadAsync();
+        Assert.Single(vm.Products);
+        Assert.Equal("Loose Sev Farsan", vm.Products[0].Name);
+
+        vm.Filter = "zzz-no-such-thing";
+        await vm.LoadAsync();
+        Assert.Empty(vm.Products);
+    }
+
+    [Fact]
+    public async Task ProductListSurfacesStockAndLowStockFlag()
+    {
+        var vm = new ProductsViewModel(Factory, _session);
+
+        vm.Filter = "lays";
+        await vm.LoadAsync();
+
+        var row = vm.Products.First();
+        Assert.Equal(100m, row.StockOnHand);
+        Assert.False(row.IsLowStock);
+        Assert.Equal(row.StockOnHand * row.PurchasePrice, row.StockValue);
+    }
+
+    /// <summary>Stands in for the modal quantity dialog, which cannot open in a test run.</summary>
+    private sealed class StubQuantityPrompt : IQuantityPrompt
+    {
+        public QuantityPromptResult Ask(
+            ProductLookup product, decimal suggestedPrice, decimal initialQuantity = 1m) =>
+            new(true, initialQuantity, suggestedPrice);
+    }
+
+    [Fact]
+    public async Task PosCustomerListExcludesSuppliers()
+    {
+        var vm = new PosViewModel(
+            _services.GetRequiredService<IProductLookupService>(),
+            _services.GetRequiredService<IPricingService>(),
+            _services.GetRequiredService<IBillingService>(),
+            print: null!,
+            dialogs: null!,
+            new StubQuantityPrompt(),
+            _session,
+            Factory);
+
+        await vm.LoadAsync();
+
+        Assert.NotEmpty(vm.Customers);
+        Assert.DoesNotContain(vm.Customers, p => p.Type == PartyType.Supplier);
+        Assert.Contains(vm.Customers, p => p.Type == PartyType.Feriwala);
+    }
+}

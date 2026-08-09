@@ -1,0 +1,64 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{73E6EB4B-1987-4653-A330-9026B0E09F2C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FmcgErp.Domain", "src\FmcgErp.Domain\FmcgErp.Domain.csproj", "{CDE69F4D-D302-495A-A6DA-0B957D46C347}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FmcgErp.Data", "src\FmcgErp.Data\FmcgErp.Data.csproj", "{94C3E26A-E879-4BAD-8D74-44CCB0611FF4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FmcgErp.Core", "src\FmcgErp.Core\FmcgErp.Core.csproj", "{FF71315D-3271-4B71-9DEE-9BB71DA09623}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{26B48CDA-A49C-4334-92F2-9DFF821CDF44}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FmcgErp.Tests", "tests\FmcgErp.Tests\FmcgErp.Tests.csproj", "{3CD19BC5-95EF-4DE8-B0CA-9DD49022F24C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FmcgErp.Printing", "src\FmcgErp.Printing\FmcgErp.Printing.csproj", "{E719B8DC-A91F-45E0-B7DE-A8B6D42D81AD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FmcgErp.Desktop", "src\FmcgErp.Desktop\FmcgErp.Desktop.csproj", "{BBDCB4DD-932A-4D0A-9977-08263267E2DD}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CDE69F4D-D302-495A-A6DA-0B957D46C347}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CDE69F4D-D302-495A-A6DA-0B957D46C347}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CDE69F4D-D302-495A-A6DA-0B957D46C347}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CDE69F4D-D302-495A-A6DA-0B957D46C347}.Release|Any CPU.Build.0 = Release|Any CPU
+		{94C3E26A-E879-4BAD-8D74-44CCB0611FF4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{94C3E26A-E879-4BAD-8D74-44CCB0611FF4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{94C3E26A-E879-4BAD-8D74-44CCB0611FF4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{94C3E26A-E879-4BAD-8D74-44CCB0611FF4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FF71315D-3271-4B71-9DEE-9BB71DA09623}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FF71315D-3271-4B71-9DEE-9BB71DA09623}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FF71315D-3271-4B71-9DEE-9BB71DA09623}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FF71315D-3271-4B71-9DEE-9BB71DA09623}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3CD19BC5-95EF-4DE8-B0CA-9DD49022F24C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3CD19BC5-95EF-4DE8-B0CA-9DD49022F24C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3CD19BC5-95EF-4DE8-B0CA-9DD49022F24C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3CD19BC5-95EF-4DE8-B0CA-9DD49022F24C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E719B8DC-A91F-45E0-B7DE-A8B6D42D81AD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E719B8DC-A91F-45E0-B7DE-A8B6D42D81AD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E719B8DC-A91F-45E0-B7DE-A8B6D42D81AD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E719B8DC-A91F-45E0-B7DE-A8B6D42D81AD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BBDCB4DD-932A-4D0A-9977-08263267E2DD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BBDCB4DD-932A-4D0A-9977-08263267E2DD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BBDCB4DD-932A-4D0A-9977-08263267E2DD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BBDCB4DD-932A-4D0A-9977-08263267E2DD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{CDE69F4D-D302-495A-A6DA-0B957D46C347} = {73E6EB4B-1987-4653-A330-9026B0E09F2C}
+		{94C3E26A-E879-4BAD-8D74-44CCB0611FF4} = {73E6EB4B-1987-4653-A330-9026B0E09F2C}
+		{FF71315D-3271-4B71-9DEE-9BB71DA09623} = {73E6EB4B-1987-4653-A330-9026B0E09F2C}
+		{3CD19BC5-95EF-4DE8-B0CA-9DD49022F24C} = {26B48CDA-A49C-4334-92F2-9DFF821CDF44}
+		{E719B8DC-A91F-45E0-B7DE-A8B6D42D81AD} = {73E6EB4B-1987-4653-A330-9026B0E09F2C}
+		{BBDCB4DD-932A-4D0A-9977-08263267E2DD} = {73E6EB4B-1987-4653-A330-9026B0E09F2C}
+	EndGlobalSection
+EndGlobal
