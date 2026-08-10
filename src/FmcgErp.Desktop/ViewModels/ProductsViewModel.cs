@@ -24,13 +24,9 @@ public sealed record ProductRow(
     decimal RetailPrice,
     decimal WholesalePrice,
     decimal FeriwalaPrice,
-    decimal StockOnHand,
-    decimal ReorderLevel,
     int BarcodeCount = 0,
     bool IsActive = true)
 {
-    public bool IsLowStock => ReorderLevel > 0m && StockOnHand <= ReorderLevel;
-    public decimal StockValue => StockOnHand * PurchasePrice;
     public string StatusLabel => IsActive ? "Active" : "Disabled";
 
     /// <summary>"+2 more" next to the primary code when a product carries several.</summary>
@@ -80,7 +76,6 @@ public partial class ProductsViewModel : ObservableObject
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
             var companyId = _session.CompanyId;
-            var warehouseId = _session.WarehouseId;
 
             var query = db.Products.AsNoTracking().Where(p => p.CompanyId == companyId);
 
@@ -113,10 +108,6 @@ public partial class ProductsViewModel : ObservableObject
                     p.RetailPrice,
                     p.WholesalePrice,
                     p.FeriwalaPrice,
-                    db.StockLevels
-                        .Where(s => s.ProductId == p.Id && s.WarehouseId == warehouseId)
-                        .Sum(s => (decimal?)s.Quantity) ?? 0m,
-                    p.ReorderLevel,
                     p.Barcodes.Count,
                     p.IsActive))
                 .ToListAsync();

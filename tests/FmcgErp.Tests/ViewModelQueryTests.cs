@@ -202,8 +202,13 @@ public class ViewModelQueryTests : IAsyncLifetime
         Assert.Empty(vm.Products);
     }
 
+    /// <summary>
+    /// The product list is a price list, not a stock report. It deliberately carries no stock
+    /// column — that also spares it a correlated subquery per row across the whole catalogue.
+    /// Stock still exists and still drives the dashboard's low-stock card.
+    /// </summary>
     [Fact]
-    public async Task ProductListSurfacesStockAndLowStockFlag()
+    public async Task ProductListShowsPricesAndStatusOnly()
     {
         var vm = new ProductsViewModel(Factory, _session, new FakeAppSettings());
 
@@ -211,9 +216,9 @@ public class ViewModelQueryTests : IAsyncLifetime
         await vm.LoadAsync();
 
         var row = vm.Products.First();
-        Assert.Equal(100m, row.StockOnHand);
-        Assert.False(row.IsLowStock);
-        Assert.Equal(row.StockOnHand * row.PurchasePrice, row.StockValue);
+        Assert.True(row.RetailPrice > 0m);
+        Assert.Equal("Active", row.StatusLabel);
+        Assert.True(row.BarcodeCount >= 1);
     }
 
     [Fact]

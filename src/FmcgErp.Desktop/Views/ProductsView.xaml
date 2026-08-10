@@ -132,23 +132,6 @@
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
 
-                    <DataGridTextColumn Header="STOCK" Width="82"
-                                        Binding="{Binding StockOnHand, StringFormat={}{0:0.###}}">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Right" />
-                                <Setter Property="FontFamily" Value="Consolas" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsLowStock}" Value="True">
-                                        <Setter Property="Foreground"
-                                                Value="{DynamicResource App.Danger}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-
                     <DataGridTextColumn Header="STATUS" Width="80"
                                         Binding="{Binding StatusLabel}">
                         <DataGridTextColumn.ElementStyle>
