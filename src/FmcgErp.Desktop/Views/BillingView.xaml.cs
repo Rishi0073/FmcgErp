@@ -192,7 +192,11 @@ public partial class BillingView : UserControl
         FocusSearch();
     }
 
-    private async void OnPriceTierChanged(object sender, SelectionChangedEventArgs e)
+    /// <summary>
+    /// Re-prices the bill for the chosen customer. The price band itself is never shown — the
+    /// cashier picks a name and the correct rate simply appears.
+    /// </summary>
+    private async void OnCustomerChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Vm is null || !IsLoaded) return;
 
@@ -250,37 +254,22 @@ public partial class BillingView : UserControl
             }
         }
 
+        // F-keys are safe to claim even while a text box has focus: they produce no characters,
+        // so nothing the cashier is typing is disturbed.
         switch (e.Key)
         {
+            case Key.F1:
             case Key.F2:
-                e.Handled = true;
-                FocusSearch();
-                break;
-
             case Key.F3:
-                e.Handled = true;
-                await AddProductAsync();
-                break;
-
             case Key.F4:
-                e.Handled = true;
-                OpenQuickSale();
-                break;
-
-            // F5 and F6 drop straight into the price / quantity cell of the selected line.
             case Key.F5:
-                e.Handled = true;
-                EditSelectedCell(1);
-                break;
-
             case Key.F6:
-                e.Handled = true;
-                EditSelectedCell(2);
-                break;
-
+            case Key.F7:
             case Key.F8:
+            case Key.F9:
+            case Key.F10:
                 e.Handled = true;
-                await TakePaymentAsync();
+                await RunShortcutAsync(e.Key.ToString());
                 break;
 
             case Key.Delete when CanDeleteLine():
@@ -288,6 +277,69 @@ public partial class BillingView : UserControl
                 Vm.RemoveLineCommand.Execute(null);
                 break;
         }
+    }
+
+    private async void OnShortcutClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string key }) await RunShortcutAsync(key);
+    }
+
+    /// <summary>One place for every shortcut, so the bar and the keyboard cannot drift apart.</summary>
+    private async Task RunShortcutAsync(string key)
+    {
+        if (Vm is null) return;
+
+        switch (key)
+        {
+            case "F1":
+                ShowHelp();
+                break;
+
+            case "F2":
+                FocusSearch();
+                break;
+
+            case "F3":
+                await AddProductAsync();
+                break;
+
+            case "F4":
+                OpenQuickSale();
+                break;
+
+            // F5 and F6 drop straight into the price / quantity cell of the selected line.
+            case "F5":
+                EditSelectedCell(1);
+                break;
+
+            case "F6":
+                EditSelectedCell(2);
+                break;
+
+            case "F7":
+                Vm.HoldBillCommand.Execute(null);
+                FocusSearch();
+                break;
+
+            case "F8":
+                await TakePaymentAsync();
+                break;
+
+            case "F9":
+                await TakePaymentAsync();
+                break;
+
+            case "F10":
+                Vm.NewBillCommand.Execute(null);
+                FocusSearch();
+                break;
+        }
+    }
+
+    private void ShowHelp()
+    {
+        new ShortcutHelpDialog { Owner = Window.GetWindow(this) }.ShowDialog();
+        FocusSearch();
     }
 
     private void EditSelectedCell(int columnIndex)

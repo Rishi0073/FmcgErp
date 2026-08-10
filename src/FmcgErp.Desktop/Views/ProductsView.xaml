@@ -37,7 +37,23 @@
                     <DataGridTextColumn Header="PRODUCT" Width="*" Binding="{Binding Name}" />
                     <DataGridTextColumn Header="BRAND" Width="100" Binding="{Binding Brand}" />
                     <DataGridTextColumn Header="CATEGORY" Width="100" Binding="{Binding Category}" />
-                    <DataGridTextColumn Header="BARCODE" Width="120" Binding="{Binding Barcode}" />
+
+                    <DataGridTemplateColumn Header="BARCODES" Width="160">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Click="OnBarcodesClick" HorizontalAlignment="Left"
+                                        Padding="10,4" FontSize="12"
+                                        Style="{StaticResource GhostButton}">
+                                    <TextBlock>
+                                        <Run Text="{Binding Barcode, Mode=OneWay,
+                                            TargetNullValue=Add…}" />
+                                        <Run Text="{Binding ExtraBarcodeLabel, Mode=OneWay}"
+                                             FontWeight="SemiBold" />
+                                    </TextBlock>
+                                </Button>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn x:Name="HsnColumn"
                                         Header="HSN" Width="66" Binding="{Binding Hsn}" />
 
@@ -63,8 +79,8 @@
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
 
-                    <DataGridTextColumn Header="MRP" Width="76"
-                                        Binding="{Binding Mrp, StringFormat={}{0:0.00}}">
+                    <DataGridTextColumn x:Name="Level1Column" Header="LEVEL 1" Width="86"
+                                        Binding="{Binding RetailPrice, StringFormat={}{0:0.00}}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="HorizontalAlignment" Value="Right" />
@@ -73,7 +89,7 @@
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
 
-                    <DataGridTextColumn Header="WHOLESALE" Width="88"
+                    <DataGridTextColumn x:Name="Level2Column" Header="LEVEL 2" Width="86"
                                         Binding="{Binding WholesalePrice, StringFormat={}{0:0.00}}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
@@ -83,7 +99,7 @@
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
 
-                    <DataGridTextColumn Header="FERIWALA" Width="84"
+                    <DataGridTextColumn x:Name="Level3Column" Header="LEVEL 3" Width="86"
                                         Binding="{Binding FeriwalaPrice, StringFormat={}{0:0.00}}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">

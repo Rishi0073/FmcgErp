@@ -65,14 +65,36 @@ public class BillingViewModelTests : IAsyncLifetime
     private IDbContextFactory<AppDbContext> Factory =>
         _services.GetRequiredService<IDbContextFactory<AppDbContext>>();
 
-    private BillingViewModel CreateViewModel() => new(
-        _services.GetRequiredService<IProductLookupService>(),
-        _services.GetRequiredService<IPricingService>(),
-        _services.GetRequiredService<IBillingService>(),
-        new FakePrintService(),
-        _dialogs,
-        _session,
-        Factory);
+    private FakeAppSettings _appSettings = null!;
+
+    private BillingViewModel CreateViewModel()
+    {
+        _appSettings = new FakeAppSettings();
+        return new BillingViewModel(
+            _services.GetRequiredService<IProductLookupService>(),
+            _services.GetRequiredService<IPricingService>(),
+            _services.GetRequiredService<IBillingService>(),
+            new FakePrintService(),
+            _dialogs,
+            _session,
+            _appSettings,
+            Factory);
+    }
+
+    /// <summary>A view-model whose repeat-scan behaviour has been switched off.</summary>
+    private BillingViewModel CreateViewModelWithoutScanMerge()
+    {
+        _appSettings = new FakeAppSettings { ScanIncrementsQuantity = false };
+        return new BillingViewModel(
+            _services.GetRequiredService<IProductLookupService>(),
+            _services.GetRequiredService<IPricingService>(),
+            _services.GetRequiredService<IBillingService>(),
+            new FakePrintService(),
+            _dialogs,
+            _session,
+            _appSettings,
+            Factory);
+    }
 
     private async Task<ProductLookup> ProductAsync(string barcode) =>
         (await _services.GetRequiredService<IProductLookupService>()
@@ -269,6 +291,81 @@ public class BillingViewModelTests : IAsyncLifetime
         var line = Assert.Single(vm.ActiveTab!.Lines);
         Assert.Equal(5m, line.Quantity);
         Assert.Equal(100m, vm.ActiveTab.Total);
+    }
+
+    [Fact]
+    public async Task EveryBarcodeOnAProductRingsUpTheSameItem()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+        var lookup = _services.GetRequiredService<IProductLookupService>();
+
+        // One product, four different codes — pouch, box, case, and a re-labelled batch.
+        var lays = await ProductAsync(LaysBarcode);
+        foreach (var code in new[] { "890123456001", "890123456002", "890123456003" })
+            await products.AddBarcodeAsync(_session.CompanyId, lays.Id, code);
+
+        var vm = CreateViewModel();
+
+        foreach (var code in new[] { LaysBarcode, "890123456001", "890123456002", "890123456003" })
+        {
+            var scanned = await lookup.FindByBarcodeAsync(
+                _session.CompanyId, _session.WarehouseId, code);
+
+            Assert.NotNull(scanned);
+            Assert.Equal(lays.Id, scanned!.Id);
+            vm.AddProduct(scanned, 1m);
+        }
+
+        // Four scans of the same product collapse into one line of quantity 4.
+        var line = Assert.Single(vm.ActiveTab!.Lines);
+        Assert.Equal(4m, line.Quantity);
+        Assert.Equal(80m, vm.ActiveTab.Total);
+    }
+
+    [Fact]
+    public async Task ABarcodeCannotBeStolenFromAnotherProduct()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+        var parle = await ProductAsync("8901234500134");
+
+        var ex = await Assert.ThrowsAsync<BarcodeInUseException>(() =>
+            products.AddBarcodeAsync(_session.CompanyId, parle.Id, LaysBarcode));
+
+        // The message has to name the culprit, or the user just creates a duplicate product.
+        Assert.Contains("Lays American Style Cream Onion 52g", ex.Message);
+        Assert.Contains("already assigned", ex.Message);
+    }
+
+    [Fact]
+    public async Task RemovingThePrimaryBarcodePromotesAnother()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+        var lays = await ProductAsync(LaysBarcode);
+
+        await products.AddBarcodeAsync(_session.CompanyId, lays.Id, "890123456009");
+
+        var before = await products.GetBarcodesAsync(lays.Id);
+        var primary = before.Single(b => b.IsPrimary);
+
+        await products.RemoveBarcodeAsync(primary.Id);
+
+        var after = await products.GetBarcodesAsync(lays.Id);
+        Assert.Single(after);
+        Assert.True(after[0].IsPrimary);
+    }
+
+    [Fact]
+    public async Task TurningOffScanMergingGivesOneRowPerScan()
+    {
+        var vm = CreateViewModelWithoutScanMerge();
+        var lays = await ProductAsync(LaysBarcode);
+
+        vm.AddProduct(lays, 1m);
+        vm.AddProduct(lays, 1m);
+        vm.AddProduct(lays, 1m);
+
+        Assert.Equal(3, vm.ActiveTab!.Lines.Count);
+        Assert.Equal(60m, vm.ActiveTab.Total);
     }
 
     [Fact]

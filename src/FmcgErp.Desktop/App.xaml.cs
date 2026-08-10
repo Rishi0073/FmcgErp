@@ -79,6 +79,7 @@ public partial class App : Application
         services.AddSingleton<ISessionService, SessionService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<IAppSettings, AppSettingsService>();
 
         services.AddSingleton<IStockService, StockService>();
         services.AddSingleton<INumberSeriesService, NumberSeriesService>();
@@ -97,6 +98,7 @@ public partial class App : Application
         services.AddTransient<BillingViewModel>();
         services.AddTransient<ProductsViewModel>();
         services.AddTransient<DashboardViewModel>();
+        services.AddTransient<SettingsViewModel>();
 
         services.AddTransient<LoginWindow>();
         services.AddTransient<ShellWindow>();

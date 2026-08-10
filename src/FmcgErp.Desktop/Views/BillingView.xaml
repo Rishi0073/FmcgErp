@@ -40,6 +40,36 @@
             </Setter>
         </Style>
 
+        <!-- One key in the bottom shortcut bar: the F-key above, the action beneath. -->
+        <Style x:Key="FnKey" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
+            <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent"
+                                BorderBrush="{DynamicResource App.Border}"
+                                BorderThickness="0,0,1,0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{DynamicResource App.AccentSoft}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.7" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Small round × on each tab, and the + at the end of the strip. -->
         <Style x:Key="TabIconButton" TargetType="Button">
             <Setter Property="Width" Value="22" />
@@ -74,6 +104,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- ══════════ TAB STRIP ══════════ -->
@@ -140,7 +171,7 @@
         </Border>
 
         <!-- ══════════ BODY ══════════ -->
-        <Grid Grid.Row="1" Margin="16,14,16,16">
+        <Grid Grid.Row="1" Margin="16,14,16,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="520" />
                 <ColumnDefinition Width="16" />
@@ -392,20 +423,16 @@
                     Style="{StaticResource Card}" Padding="0">
                 <DockPanel>
 
-                    <!-- customer -->
+                    <!-- Customer name only. The price band that customer sits in is an internal
+                         matter and is never shown here or printed on their bill. -->
                     <StackPanel DockPanel.Dock="Top" Margin="16,16,16,0">
                         <TextBlock Text="CUSTOMER" Style="{StaticResource Label}"
                                    Margin="0,0,0,5" />
-                        <ComboBox ItemsSource="{Binding Customers}"
+                        <ComboBox x:Name="CustomerBox"
+                                  ItemsSource="{Binding Customers}"
                                   SelectedItem="{Binding ActiveTab.Customer}"
-                                  DisplayMemberPath="Name" />
-
-                        <TextBlock Text="TYPE" Style="{StaticResource Label}"
-                                   Margin="0,12,0,5" />
-                        <ComboBox x:Name="TierBox"
-                                  ItemsSource="{Binding PriceTiers}"
-                                  SelectedItem="{Binding ActiveTab.PriceTier}"
-                                  SelectionChanged="OnPriceTierChanged" />
+                                  DisplayMemberPath="Name"
+                                  SelectionChanged="OnCustomerChanged" />
                     </StackPanel>
 
                     <!-- actions -->
@@ -481,5 +508,103 @@
                 </DockPanel>
             </Border>
         </Grid>
+
+        <!-- ══════════ F-KEY BAR ══════════
+             Fixed to the bottom so it stays put however long the bill gets. Every key here
+             also works from the physical keyboard. -->
+        <Border Grid.Row="2" Background="{DynamicResource App.Surface}"
+                BorderBrush="{DynamicResource App.Border}" BorderThickness="0,1,0,0">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled">
+                <UniformGrid x:Name="ShortcutBar" Rows="1" MinWidth="900">
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F1">
+                        <StackPanel>
+                            <TextBlock Text="F1" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="Help" FontSize="11.5" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F2">
+                        <StackPanel>
+                            <TextBlock Text="F2" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="Search" FontSize="11.5" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F3">
+                        <StackPanel>
+                            <TextBlock Text="F3" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="Add Product" FontSize="11.5"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F4">
+                        <StackPanel>
+                            <TextBlock Text="F4" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="Quick Sale" FontSize="11.5"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F5">
+                        <StackPanel>
+                            <TextBlock Text="F5" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="Price" FontSize="11.5" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F6">
+                        <StackPanel>
+                            <TextBlock Text="F6" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="Qty" FontSize="11.5" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F7">
+                        <StackPanel>
+                            <TextBlock Text="F7" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="Hold" FontSize="11.5" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F8">
+                        <StackPanel>
+                            <TextBlock Text="F8" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="Payment" FontSize="11.5"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F9">
+                        <StackPanel>
+                            <TextBlock Text="F9" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="Save &amp; Print" FontSize="11.5"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FnKey}" Click="OnShortcutClick" Tag="F10"
+                            BorderThickness="0">
+                        <StackPanel>
+                            <TextBlock Text="F10" FontSize="12" FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource App.Accent}" />
+                            <TextBlock Text="New Bill" FontSize="11.5"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </ScrollViewer>
+        </Border>
     </Grid>
 </UserControl>

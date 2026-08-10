@@ -25,6 +25,7 @@ public partial class BillingViewModel : ObservableObject
     private readonly IPrintService _print;
     private readonly IDialogService _dialogs;
     private readonly ISessionService _session;
+    private readonly IAppSettings _settings;
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
 
     private CancellationTokenSource? _searchCts;
@@ -36,6 +37,7 @@ public partial class BillingViewModel : ObservableObject
         IPrintService print,
         IDialogService dialogs,
         ISessionService session,
+        IAppSettings settings,
         IDbContextFactory<AppDbContext> dbFactory)
     {
         _lookup = lookup;
@@ -44,6 +46,7 @@ public partial class BillingViewModel : ObservableObject
         _print = print;
         _dialogs = dialogs;
         _session = session;
+        _settings = settings;
         _dbFactory = dbFactory;
 
         NewBill();
@@ -92,7 +95,8 @@ public partial class BillingViewModel : ObservableObject
     public void NewBill()
     {
         var tab = new BillTabViewModel(
-            _session.IsGstEnabled, _session.Company?.StateCode ?? "");
+            _session.IsGstEnabled, _session.Company?.StateCode ?? "",
+            _settings.ScanIncrementsQuantity);
 
         Tabs.Add(tab);
         ActiveTab = tab;
@@ -408,16 +412,10 @@ public partial class BillingViewModel : ObservableObject
     {
         try
         {
-            await using var db = await _dbFactory.CreateDbContextAsync();
-            var invoice = await db.SalesInvoices
-                .Include(i => i.Lines)
-                .Include(i => i.Payments)
-                .FirstOrDefaultAsync(i => i.Id == invoiceId);
+            var (company, invoice) = await LoadForPrintAsync(invoiceId);
+            if (company is null || invoice is null) return;
 
-            var company = _session.Company;
-            if (invoice is null || company is null) return;
-
-            if (!await _print.PrintThermalAsync(company, invoice, copyLabel))
+            if (!await _print.PrintAsync(company, invoice, copyLabel))
             {
                 var path = await _print.SavePdfAsync(company, invoice);
                 _dialogs.Info(
@@ -431,6 +429,38 @@ public partial class BillingViewModel : ObservableObject
             _dialogs.Warn(
                 $"The bill is saved, but printing failed.\n\n{ex.Message}", "Printing failed");
         }
+    }
+
+    /// <summary>
+    /// Prints the configured copies straight after payment, when the owner has asked for that.
+    /// Silent on failure — the buttons on the completion screen remain the fallback.
+    /// </summary>
+    public async Task AutoPrintIfEnabledAsync(long invoiceId)
+    {
+        if (!_settings.AutoPrintAfterPayment) return;
+
+        try
+        {
+            var (company, invoice) = await LoadForPrintAsync(invoiceId);
+            if (company is null || invoice is null) return;
+
+            await _print.PrintCopiesAsync(company, invoice);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Auto-print of invoice {Id} failed", invoiceId);
+        }
+    }
+
+    private async Task<(Company?, SalesInvoice?)> LoadForPrintAsync(long invoiceId)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        var invoice = await db.SalesInvoices
+            .Include(i => i.Lines)
+            .Include(i => i.Payments)
+            .FirstOrDefaultAsync(i => i.Id == invoiceId);
+
+        return (_session.Company, invoice);
     }
 
     /// <summary>Closes a completed tab and opens a clean one for the next customer.</summary>

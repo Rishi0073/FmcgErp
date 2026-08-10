@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
+using FmcgErp.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace FmcgErp.Desktop.ViewModels;
@@ -24,10 +25,14 @@ public sealed record ProductRow(
     decimal WholesalePrice,
     decimal FeriwalaPrice,
     decimal StockOnHand,
-    decimal ReorderLevel)
+    decimal ReorderLevel,
+    int BarcodeCount = 0)
 {
     public bool IsLowStock => ReorderLevel > 0m && StockOnHand <= ReorderLevel;
     public decimal StockValue => StockOnHand * PurchasePrice;
+
+    /// <summary>"+2 more" next to the primary code when a product carries several.</summary>
+    public string ExtraBarcodeLabel => BarcodeCount > 1 ? $"  +{BarcodeCount - 1} more" : "";
 }
 
 public partial class ProductsViewModel : ObservableObject
@@ -37,15 +42,24 @@ public partial class ProductsViewModel : ObservableObject
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ISessionService _session;
 
-    public ProductsViewModel(IDbContextFactory<AppDbContext> dbFactory, ISessionService session)
+    private readonly IAppSettings _settings;
+
+    public ProductsViewModel(
+        IDbContextFactory<AppDbContext> dbFactory, ISessionService session, IAppSettings settings)
     {
         _dbFactory = dbFactory;
         _session = session;
+        _settings = settings;
     }
 
     public ObservableCollection<ProductRow> Products { get; } = new();
 
     public bool IsGstEnabled => _session.IsGstEnabled;
+
+    // Owner-chosen, neutral names for the three price columns.
+    public string PriceLevel1Name => _settings.PriceLevelName(PriceTier.Retail);
+    public string PriceLevel2Name => _settings.PriceLevelName(PriceTier.Wholesale);
+    public string PriceLevel3Name => _settings.PriceLevelName(PriceTier.Feriwala);
 
     [ObservableProperty] private string _filter = "";
     [ObservableProperty] private bool _isBusy;
@@ -104,7 +118,8 @@ public partial class ProductsViewModel : ObservableObject
                     db.StockLevels
                         .Where(s => s.ProductId == p.Id && s.WarehouseId == warehouseId)
                         .Sum(s => (decimal?)s.Quantity) ?? 0m,
-                    p.ReorderLevel))
+                    p.ReorderLevel,
+                    p.Barcodes.Count))
                 .ToListAsync();
 
             Products.Clear();

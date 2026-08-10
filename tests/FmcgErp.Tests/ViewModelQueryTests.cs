@@ -171,7 +171,7 @@ public class ViewModelQueryTests : IAsyncLifetime
     [Fact]
     public async Task ProductListLoadsAndReportsItsCount()
     {
-        var vm = new ProductsViewModel(Factory, _session);
+        var vm = new ProductsViewModel(Factory, _session, new FakeAppSettings());
 
         await vm.LoadAsync();
 
@@ -184,7 +184,7 @@ public class ViewModelQueryTests : IAsyncLifetime
     [Fact]
     public async Task ProductListFiltersByNameSkuAndBarcode()
     {
-        var vm = new ProductsViewModel(Factory, _session);
+        var vm = new ProductsViewModel(Factory, _session, new FakeAppSettings());
 
         vm.Filter = "lays";
         await vm.LoadAsync();
@@ -205,7 +205,7 @@ public class ViewModelQueryTests : IAsyncLifetime
     [Fact]
     public async Task ProductListSurfacesStockAndLowStockFlag()
     {
-        var vm = new ProductsViewModel(Factory, _session);
+        var vm = new ProductsViewModel(Factory, _session, new FakeAppSettings());
 
         vm.Filter = "lays";
         await vm.LoadAsync();
@@ -226,6 +226,7 @@ public class ViewModelQueryTests : IAsyncLifetime
             new FakePrintService(),
             new FakeDialogService(),
             _session,
+            new FakeAppSettings(),
             Factory);
 
         await vm.LoadAsync();

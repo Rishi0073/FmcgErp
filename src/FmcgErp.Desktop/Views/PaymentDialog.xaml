@@ -2,46 +2,101 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Payment"
-        Height="470" Width="440"
+        Height="600" Width="460"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize" ShowInTaskbar="False"
         Background="{DynamicResource App.Background}">
 
+    <Window.Resources>
+        <Style x:Key="PayLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="PayBox" TargetType="TextBox" BasedOn="{StaticResource MoneyBox}">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Height" Value="46" />
+        </Style>
+    </Window.Resources>
+
     <Grid Margin="24">
 
-        <!-- ══════════ take payment ══════════ -->
+        <!-- ══════════ enter what was received ══════════ -->
         <StackPanel x:Name="PayPanel">
             <TextBlock Text="TOTAL" Style="{StaticResource Label}" HorizontalAlignment="Center" />
             <TextBlock x:Name="TotalText" Style="{StaticResource Display}"
                        HorizontalAlignment="Center"
                        Foreground="{DynamicResource App.Accent}" />
-
             <TextBlock x:Name="SummaryText" Style="{StaticResource Muted}"
                        HorizontalAlignment="Center" Margin="0,2,0,0" />
 
-            <Border Style="{StaticResource Divider}" Margin="0,20,0,20" />
+            <Border Style="{StaticResource Divider}" Margin="0,18,0,16" />
 
-            <TextBlock Text="HOW IS THE CUSTOMER PAYING?"
-                       Style="{StaticResource Label}" Margin="0,0,0,10" />
+            <!-- Nothing is pre-filled and nothing is guessed. The cashier types exactly what
+                 the customer handed over, in whatever combination that was. -->
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Cash" Style="{StaticResource PayLabel}" />
+                <TextBox x:Name="CashBox" Grid.Column="1" Style="{StaticResource PayBox}"
+                         TextChanged="OnAmountChanged" />
+            </Grid>
 
-            <UniformGrid x:Name="TenderGrid" Columns="2" Rows="2">
-                <Button x:Name="CashButton" Content="CASH" Style="{StaticResource TenderButton}"
-                        Margin="0,0,6,6" Click="OnTenderClick" Tag="Cash" />
-                <Button Content="UPI" Style="{StaticResource TenderButton}"
-                        Margin="6,0,0,6" Click="OnTenderClick" Tag="Upi" />
-                <Button Content="CARD" Style="{StaticResource TenderButton}"
-                        Margin="0,6,6,0" Click="OnTenderClick" Tag="Card" />
-                <Button x:Name="CreditButton" Content="CREDIT" Style="{StaticResource TenderButton}"
-                        Margin="6,6,0,0" Click="OnTenderClick" Tag="Credit" />
-            </UniformGrid>
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Online / UPI" Style="{StaticResource PayLabel}" />
+                <TextBox x:Name="OnlineBox" Grid.Column="1" Style="{StaticResource PayBox}"
+                         TextChanged="OnAmountChanged" />
+            </Grid>
 
-            <TextBlock x:Name="CreditNote" Style="{StaticResource Muted}"
-                       Margin="0,12,0,0" TextWrapping="Wrap"
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="Credit" Style="{StaticResource PayLabel}" />
+                    <TextBlock Text="Outstanding" Style="{StaticResource Muted}" FontSize="11.5" />
+                </StackPanel>
+                <TextBox x:Name="CreditBox" Grid.Column="1" Style="{StaticResource PayBox}"
+                         VerticalAlignment="Top" TextChanged="OnAmountChanged" />
+            </Grid>
+
+            <TextBlock x:Name="CreditNote" Style="{StaticResource Muted}" FontSize="11.5"
+                       TextWrapping="Wrap" Margin="0,0,0,14"
                        Foreground="{DynamicResource App.TextFaint}" />
 
-            <Button Content="Cancel" Style="{StaticResource GhostButton}"
-                    HorizontalAlignment="Center" Margin="0,14,0,0"
-                    IsCancel="True" Click="OnCancelClick" />
+            <Border Style="{StaticResource Divider}" Margin="0,0,0,12" />
+
+            <Grid Margin="0,0,0,6">
+                <TextBlock Text="Total accounted" Style="{StaticResource PayLabel}" />
+                <TextBlock x:Name="AccountedText" Style="{StaticResource Numeric}"
+                           FontSize="16" FontWeight="SemiBold" />
+            </Grid>
+
+            <Grid Margin="0,0,0,16">
+                <TextBlock x:Name="RemainingLabel" Text="Remaining"
+                           Style="{StaticResource PayLabel}" FontWeight="SemiBold" />
+                <TextBlock x:Name="RemainingText" Style="{StaticResource Numeric}"
+                           FontSize="18" FontWeight="Bold" />
+            </Grid>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="1.6*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Cancel" Height="48"
+                        IsCancel="True" Click="OnCancelClick" />
+                <Button x:Name="ConfirmButton" Grid.Column="2" Content="SAVE BILL"
+                        Style="{StaticResource SuccessButton}" Height="48"
+                        IsDefault="True" Click="OnConfirmClick" />
+            </Grid>
         </StackPanel>
 
         <!-- ══════════ done ══════════ -->
@@ -59,6 +114,9 @@
                        HorizontalAlignment="Center" Margin="0,4,0,0" />
             <TextBlock x:Name="DoneAmountText" Style="{StaticResource Display}"
                        FontSize="34" HorizontalAlignment="Center" Margin="0,10,0,0" />
+            <TextBlock x:Name="DoneBalanceText" Style="{StaticResource Muted}"
+                       HorizontalAlignment="Center" Margin="0,2,0,0"
+                       Foreground="{DynamicResource App.Warning}" />
 
             <Border Style="{StaticResource Divider}" Margin="0,20,0,16" />
 

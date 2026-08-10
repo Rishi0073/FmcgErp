@@ -7,22 +7,65 @@ namespace FmcgErp.Tests;
 public sealed class FakePrintService : IPrintService
 {
     public List<string?> PrintedCopies { get; } = new();
+    public int CopyBatches { get; private set; }
 
-    public Task<bool> PrintThermalAsync(Company company, SalesInvoice invoice,
-        string? copyLabel = null, CancellationToken ct = default)
+    public Task<bool> PrintAsync(Company company, SalesInvoice invoice, string? copyLabel = null,
+        CancellationToken ct = default)
     {
         PrintedCopies.Add(copyLabel);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> PrintCopiesAsync(Company company, SalesInvoice invoice,
+        CancellationToken ct = default)
+    {
+        CopyBatches++;
         return Task.FromResult(true);
     }
 
     public Task<string> SavePdfAsync(Company company, SalesInvoice invoice,
         CancellationToken ct = default) => Task.FromResult("");
 
-    public Task<string?> GetSettingAsync(int companyId, string key, CancellationToken ct = default) =>
-        Task.FromResult<string?>(null);
+    public string PreviewText(Company company, SalesInvoice invoice, PaperFormat format,
+        string? copyLabel = null) => "";
 
-    public Task SetSettingAsync(int companyId, string key, string? value,
-        CancellationToken ct = default) => Task.CompletedTask;
+    public Task TestPrintAsync(Company company, CancellationToken ct = default) =>
+        Task.CompletedTask;
+
+    public IReadOnlyList<string> InstalledPrinters() => Array.Empty<string>();
+}
+
+/// <summary>In-memory settings, so tests can flip behaviour without touching a database.</summary>
+public sealed class FakeAppSettings : IAppSettings
+{
+    private readonly Dictionary<string, string?> _values = new(StringComparer.OrdinalIgnoreCase);
+
+    public Task LoadAsync(int companyId, CancellationToken ct = default) => Task.CompletedTask;
+
+    public string? Get(string key) => _values.TryGetValue(key, out var v) ? v : null;
+
+    public bool GetBool(string key, bool fallback = false) =>
+        Get(key) switch { "1" => true, "0" => false, _ => fallback };
+
+    public int GetInt(string key, int fallback) =>
+        int.TryParse(Get(key), out var v) ? v : fallback;
+
+    public Task SetAsync(string key, string? value, CancellationToken ct = default)
+    {
+        _values[key] = value;
+        return Task.CompletedTask;
+    }
+
+    public PaperFormat Format { get; set; } = PaperFormat.Thermal80;
+    public string? ThermalPrinter { get; set; }
+    public string? A4Printer { get; set; }
+    public int CopyCount { get; set; } = 1;
+    public bool LabelOfficeCopy { get; set; } = true;
+    public bool AutoPrintAfterPayment { get; set; }
+    public bool OpenCashDrawer { get; set; }
+    public bool ScanIncrementsQuantity { get; set; } = true;
+
+    public string PriceLevelName(PriceTier tier) => $"Price Level {(int)tier}";
 }
 
 /// <summary>

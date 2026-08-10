@@ -51,7 +51,7 @@ day of billing. Logs are in `%LOCALAPPDATA%\FmcgErp\logs\`, PDF invoices in
 | `FmcgErp.Core` | Business logic: tax, pricing, billing, stock, seeding, hashing. |
 | `FmcgErp.Printing` | ESC/POS thermal receipts and QuestPDF A4 invoices. |
 | `FmcgErp.Desktop` | WPF UI, view-models, DI host, theming. |
-| `FmcgErp.Tests` | xUnit — 74 tests covering the money maths, the billing screen and a full round-trip. |
+| `FmcgErp.Tests` | xUnit — 89 tests covering the money maths, receipts, the billing screen and a full round-trip. |
 
 ---
 
@@ -77,6 +77,28 @@ For anything not in the catalogue. Only **price and quantity** are required; the
 optional and an unnamed line simply prints as "Item". It lands on the same bill as ordinary
 products, creates no product record, and needs no barcode, stock, category or HSN.
 
+### Barcodes
+
+A product can carry as many barcodes as it needs — the pouch, the display box, the case and a
+re-labelled batch can all scan to the same item. Manage them from **Products → Barcodes**, where
+you can scan straight into the box to add one. A barcode belongs to exactly one product; trying
+to reuse one says which product already owns it, so nobody ends up creating a duplicate.
+
+Products with no manufacturer barcode get a generated `INT-000001` code that scans and prints
+like any other.
+
+Repeat scans of the same item bump the quantity rather than adding rows. Turn that off in
+**Settings → Scanning** if you would rather see one line per scan.
+
+### Payment
+
+Three amounts — Cash, Online/UPI and Credit — all typed by hand. Nothing is pre-filled, split
+or guessed, because only the cashier knows what the customer actually handed over. The screen
+shows **Total accounted** and **Remaining** live as you type, and any combination is accepted.
+
+Overpaying shows the change to return. Leaving a shortfall puts it on the customer's outstanding
+once you confirm — that needs a customer selected, since credit has to be charged to a ledger.
+
 ### Editing the rate
 
 Changing a price on the bill prices **that transaction only** — the product's own price is never
@@ -87,13 +109,20 @@ dangerous one.
 
 Billing runs without the mouse.
 
+A fixed F1–F10 bar sits at the bottom of the billing screen. Every key on it works from the
+keyboard and by clicking. F-keys produce no characters, so they are safe to press while typing.
+
 | Key | Action |
 |---|---|
+| `F1` | Shortcut help |
 | `F2` | Focus the search box |
 | `F3` | Add product |
 | `F4` | Quick Sale |
 | `F5` / `F6` | Edit price / quantity on the selected line |
+| `F7` | Hold this bill and start a new one |
 | `F8` | Payment |
+| `F9` | Save and print |
+| `F10` | New bill |
 | `Del` | Remove the selected line |
 | `Esc` | Close search or popup |
 | `↑` `↓` | Walk the search results without leaving the box |
@@ -139,6 +168,33 @@ state code against the company's.
 
 ---
 
+## Printing
+
+Two independent formats, chosen in **Settings → Printer**:
+
+**Thermal (58 mm / 80 mm)** — a compact vertical receipt built for a roll, not a shrunken A4.
+Shop header, bill number, date and time, customer name, then each item with its name on a full
+line and `qty × rate → amount` beneath it. Long names wrap. It ends shortly after the total and
+feeds only enough to clear the cutter, so no roll is wasted.
+
+**A4** — the detailed tax invoice, generated as a PDF and opened in your PDF viewer.
+
+Settings also covers the Windows print queue, copies per bill, whether the second copy is marked
+**OFFICE COPY**, auto-printing after payment, the cash drawer pulse, and a **test print** that
+prints a full-width ruler so you can confirm the paper size is right.
+
+The **receipt preview** renders the real receipt through the real builder at the real character
+width — it is the exact layout that reaches the paper, never an A4 page.
+
+### Customer price bands are never printed
+
+Retail / wholesale / feriwala pricing still works, but the band a customer sits in is internal.
+It is not shown on the billing screen and never appears on a bill. Bills carry the customer's
+name and nothing about their price category. Name the three columns whatever you like in
+**Settings → Price levels**; those names are for you and appear only in admin screens.
+
+---
+
 ## Hardware
 
 | Device | How it is supported |
@@ -160,7 +216,11 @@ directly for now. With no printer configured, bills fall back to saving a PDF.
 dotnet test
 ```
 
-74 tests, all passing. They cover:
+89 tests, all passing. They cover:
+
+- Every barcode on a product ringing up the same item, and a barcode refusing to move product
+- The receipt fitting the roll at both widths, wrapping long names, hiding price bands, and
+  ending short
 
 - Bill tabs staying independent, holding, cycling and never closing to zero tabs
 - Quick Sale with no name, saving with no product behind it and moving no stock
@@ -221,6 +281,9 @@ Milestone 1 covered the daily-driver billing path. From the original brief, stil
 - Multi-user LAN mode on PostgreSQL/SQL Server (the data layer is provider-agnostic; only the
   SQLite provider is wired up)
 - Backup/restore UI, cloud sync, automatic updates, MSI installer
+- Barcode label printing for the generated internal codes (the codes exist and scan; only the
+  label layout is missing)
+- Printing an A4 invoice straight to a Windows queue — it currently opens as a PDF instead
 - Settings screens for printers, company profile, users, and the GST on/off switch (today it is
   a database flag)
 - Weighing-scale serial integration (weighed items accept manual entry today)

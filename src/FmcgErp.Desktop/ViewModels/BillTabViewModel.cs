@@ -27,10 +27,12 @@ public partial class BillTabViewModel : ObservableObject
 {
     private static int _nextSequence = 1;
 
-    public BillTabViewModel(bool gstEnabled, string companyStateCode)
+    public BillTabViewModel(
+        bool gstEnabled, string companyStateCode, bool scanIncrementsQuantity = true)
     {
         GstEnabled = gstEnabled;
         CompanyStateCode = companyStateCode;
+        ScanIncrementsQuantity = scanIncrementsQuantity;
         Sequence = _nextSequence++;
 
         Lines.CollectionChanged += OnLinesChanged;
@@ -39,6 +41,12 @@ public partial class BillTabViewModel : ObservableObject
     public int Sequence { get; }
     public bool GstEnabled { get; }
     public string CompanyStateCode { get; }
+
+    /// <summary>
+    /// When on, re-scanning an item bumps its quantity instead of adding another row. Wholesale
+    /// counters scan the same line dozens of times, and one row per beep would be unreadable.
+    /// </summary>
+    public bool ScanIncrementsQuantity { get; }
 
     public ObservableCollection<BillLineViewModel> Lines { get; } = new();
 
@@ -88,7 +96,7 @@ public partial class BillTabViewModel : ObservableObject
     /// <summary>Adds a line, merging a repeat scan of the same item at the same rate.</summary>
     public BillLineViewModel Add(BillLineViewModel line)
     {
-        if (!line.IsQuickSale && !line.IsWeighed)
+        if (ScanIncrementsQuantity && !line.IsQuickSale && !line.IsWeighed)
         {
             var existing = Lines.FirstOrDefault(
                 l => l.ProductId == line.ProductId && l.UnitPrice == line.UnitPrice);

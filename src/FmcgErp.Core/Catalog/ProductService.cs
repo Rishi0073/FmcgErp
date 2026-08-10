@@ -30,9 +30,38 @@ public sealed class NewProduct
     public decimal OpeningStock { get; set; }
 }
 
+/// <summary>A barcode row shown in the product's barcode list.</summary>
+public sealed record BarcodeRow(int Id, string Barcode, bool IsPrimary, decimal QuantityPerScan);
+
+/// <summary>Raised when a barcode is already pointing at a different product.</summary>
+public sealed class BarcodeInUseException : Exception
+{
+    public BarcodeInUseException(string barcode, string productName)
+        : base($"This barcode is already assigned to {productName}.")
+    {
+        Barcode = barcode;
+        ProductName = productName;
+    }
+
+    public string Barcode { get; }
+    public string ProductName { get; }
+}
+
 public interface IProductService
 {
     Task<Product> CreateAsync(int companyId, NewProduct input, CancellationToken ct = default);
+
+    Task<IReadOnlyList<BarcodeRow>> GetBarcodesAsync(int productId, CancellationToken ct = default);
+
+    /// <summary>Links another barcode to a product. Throws <see cref="BarcodeInUseException"/>
+    /// when the code already belongs to a different product.</summary>
+    Task<BarcodeRow> AddBarcodeAsync(int companyId, int productId, string barcode,
+        CancellationToken ct = default);
+
+    Task UpdateBarcodeAsync(int companyId, int barcodeId, string barcode,
+        CancellationToken ct = default);
+
+    Task RemoveBarcodeAsync(int barcodeId, CancellationToken ct = default);
 }
 
 public class ProductService : IProductService
@@ -118,6 +147,116 @@ public class ProductService : IProductService
 
         await tx.CommitAsync(ct);
         return product;
+    }
+
+    public async Task<IReadOnlyList<BarcodeRow>> GetBarcodesAsync(
+        int productId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        return await db.ProductBarcodes
+            .AsNoTracking()
+            .Where(b => b.ProductId == productId)
+            .OrderByDescending(b => b.IsPrimary)
+            .ThenBy(b => b.Barcode)
+            .Select(b => new BarcodeRow(b.Id, b.Barcode, b.IsPrimary, b.QuantityPerScan))
+            .ToListAsync(ct);
+    }
+
+    /// <summary>
+    /// Adds another barcode to an existing product. Wholesale stock arrives with different codes
+    /// on the pouch, the box and the case, and every one of them must ring up the same item
+    /// rather than tempt someone into creating a duplicate product.
+    /// </summary>
+    public async Task<BarcodeRow> AddBarcodeAsync(int companyId, int productId, string barcode,
+        CancellationToken ct = default)
+    {
+        barcode = (barcode ?? "").Trim();
+        if (barcode.Length == 0)
+            throw new InvalidOperationException("Enter or scan a barcode.");
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        await GuardBarcodeIsFreeAsync(db, barcode, productId, excludeBarcodeId: null, ct);
+
+        var isFirst = !await db.ProductBarcodes.AnyAsync(b => b.ProductId == productId, ct);
+
+        var row = new ProductBarcode
+        {
+            ProductId = productId,
+            Barcode = barcode,
+            IsPrimary = isFirst,
+            QuantityPerScan = 1m,
+        };
+
+        db.ProductBarcodes.Add(row);
+        await db.SaveChangesAsync(ct);
+
+        return new BarcodeRow(row.Id, row.Barcode, row.IsPrimary, row.QuantityPerScan);
+    }
+
+    public async Task UpdateBarcodeAsync(int companyId, int barcodeId, string barcode,
+        CancellationToken ct = default)
+    {
+        barcode = (barcode ?? "").Trim();
+        if (barcode.Length == 0)
+            throw new InvalidOperationException("Enter or scan a barcode.");
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var row = await db.ProductBarcodes.FirstOrDefaultAsync(b => b.Id == barcodeId, ct)
+                  ?? throw new InvalidOperationException("That barcode no longer exists.");
+
+        await GuardBarcodeIsFreeAsync(db, barcode, row.ProductId, barcodeId, ct);
+
+        row.Barcode = barcode;
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task RemoveBarcodeAsync(int barcodeId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var row = await db.ProductBarcodes.FirstOrDefaultAsync(b => b.Id == barcodeId, ct);
+        if (row is null) return;
+
+        var wasPrimary = row.IsPrimary;
+        var productId = row.ProductId;
+
+        db.ProductBarcodes.Remove(row);
+        await db.SaveChangesAsync(ct);
+
+        // A product should not be left with barcodes but no primary one, or the product list
+        // would show a blank code for an item that scans perfectly well.
+        if (wasPrimary)
+        {
+            var next = await db.ProductBarcodes
+                .Where(b => b.ProductId == productId)
+                .OrderBy(b => b.Id)
+                .FirstOrDefaultAsync(ct);
+
+            if (next is not null)
+            {
+                next.IsPrimary = true;
+                await db.SaveChangesAsync(ct);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A barcode may belong to exactly one product. The unique index would catch a clash anyway,
+    /// but it would surface as an opaque database error rather than naming the culprit.
+    /// </summary>
+    private static async Task GuardBarcodeIsFreeAsync(
+        AppDbContext db, string barcode, int productId, int? excludeBarcodeId, CancellationToken ct)
+    {
+        var clash = await db.ProductBarcodes
+            .Where(b => b.Barcode == barcode && b.Id != (excludeBarcodeId ?? 0))
+            .Select(b => new { b.ProductId, ProductName = b.Product!.Name })
+            .FirstOrDefaultAsync(ct);
+
+        if (clash is null) return;
+
+        throw new BarcodeInUseException(
+            barcode,
+            clash.ProductId == productId ? "this product" : clash.ProductName);
     }
 
     /// <summary>The SKU mirrors the barcode unless that is taken, which keeps it human-readable.</summary>

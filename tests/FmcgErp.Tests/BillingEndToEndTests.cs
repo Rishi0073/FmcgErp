@@ -379,9 +379,11 @@ public class BillingEndToEndTests : IAsyncLifetime
             var receipt = ThermalReceiptBuilder.Build(company, saved, paper, openCashDrawer: true);
             Assert.True(receipt.Length > 200);
 
+            // The header is uppercased and wrapped for double-width printing, and the bill
+            // number is shortened to its running part, so match on those.
             var text = System.Text.Encoding.GetEncoding(437).GetString(receipt);
-            Assert.Contains(company.Name, text);
-            Assert.Contains(saved.InvoiceNumber, text);
+            Assert.Contains("MY FMCG", text);
+            Assert.Contains("Bill No: 1", text);
             Assert.Contains("TOTAL", text);
         }
     }

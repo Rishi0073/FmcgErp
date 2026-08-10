@@ -13,11 +13,14 @@ public partial class LoginViewModel : ObservableObject
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ISessionService _session;
+    private readonly IAppSettings _settings;
 
-    public LoginViewModel(IDbContextFactory<AppDbContext> dbFactory, ISessionService session)
+    public LoginViewModel(
+        IDbContextFactory<AppDbContext> dbFactory, ISessionService session, IAppSettings settings)
     {
         _dbFactory = dbFactory;
         _session = session;
+        _settings = settings;
     }
 
     /// <summary>Raised once the credentials check out, so the window can hand over to the shell.</summary>
@@ -114,6 +117,11 @@ public partial class LoginViewModel : ObservableObject
             await db.SaveChangesAsync();
 
             _session.SignIn(user, SelectedCompany, warehouse);
+
+            // Printer, scanning and price-level settings must be in memory before the till
+            // opens — the billing screen reads them as it builds its first bill.
+            await _settings.LoadAsync(SelectedCompany.Id);
+
             SignedIn?.Invoke();
         }
         finally
