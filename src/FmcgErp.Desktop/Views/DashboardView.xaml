@@ -3,97 +3,88 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <UserControl.Resources>
+        <Style x:Key="StatCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Padding" Value="18" />
+            <Setter Property="MinHeight" Value="108" />
+        </Style>
+
         <Style x:Key="StatValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontFamily" Value="{StaticResource App.DisplayFont}" />
+            <Setter Property="FontSize" Value="30" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Margin" Value="0,8,0,0" />
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="16">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  Background="{DynamicResource App.Background}">
+        <StackPanel Margin="24">
 
-            <TextBlock Text="Dashboard" Style="{StaticResource SectionTitle}" FontSize="20" />
+            <TextBlock Text="Dashboard" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Muted}"
+                       Margin="0,4,0,20" />
 
-            <!-- Headline numbers -->
-            <UniformGrid Columns="4" Margin="0,4,0,14">
-                <Border Style="{StaticResource Card}" Margin="0,0,10,0">
+            <!-- Five numbers, nothing else. Anything that does not change a decision today
+                 belongs in Reports, not here. -->
+            <UniformGrid Columns="3" Margin="0,0,0,14">
+                <Border Style="{StaticResource StatCard}" Margin="0,0,7,7">
                     <StackPanel>
-                        <TextBlock Text="TODAY'S SALES" Style="{StaticResource Caption}" />
+                        <TextBlock Text="TODAY'S SALES" Style="{StaticResource Label}" />
                         <TextBlock Style="{StaticResource StatValue}"
                                    Foreground="{DynamicResource App.Accent}"
-                                   Text="{Binding TodaySales, StringFormat={}{0:N2}}" />
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
-                            <Run Text="{Binding TodayBillCount, Mode=OneWay}" />
-                            <Run Text=" bills" />
-                        </TextBlock>
+                                   Text="{Binding TodaySales, StringFormat=₹{0:N0}}" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,10,0">
+                <Border Style="{StaticResource StatCard}" Margin="7,0,7,7">
                     <StackPanel>
-                        <TextBlock Text="LAST 7 DAYS" Style="{StaticResource Caption}" />
+                        <TextBlock Text="TODAY'S BILLS" Style="{StaticResource Label}" />
                         <TextBlock Style="{StaticResource StatValue}"
-                                   Text="{Binding WeekSales, StringFormat={}{0:N2}}" />
+                                   Text="{Binding TodayBillCount}" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,10,0">
+                <Border Style="{StaticResource StatCard}" Margin="7,0,0,7">
                     <StackPanel>
-                        <TextBlock Text="THIS MONTH" Style="{StaticResource Caption}" />
-                        <TextBlock Style="{StaticResource StatValue}"
-                                   Text="{Binding MonthSales, StringFormat={}{0:N2}}" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="PENDING COLLECTIONS" Style="{StaticResource Caption}" />
+                        <TextBlock Text="PENDING PAYMENTS" Style="{StaticResource Label}" />
                         <TextBlock Style="{StaticResource StatValue}"
                                    Foreground="{DynamicResource App.Warning}"
-                                   Text="{Binding PendingCollections, StringFormat={}{0:N2}}" />
+                                   Text="{Binding PendingCollections, StringFormat=₹{0:N0}}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource StatCard}" Margin="0,7,7,0">
+                    <StackPanel>
+                        <TextBlock Text="FERIWALA OUTSTANDING" Style="{StaticResource Label}" />
+                        <TextBlock Style="{StaticResource StatValue}"
+                                   Foreground="{DynamicResource App.Warning}"
+                                   Text="{Binding FeriwalaOutstanding, StringFormat=₹{0:N0}}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource StatCard}" Margin="7,7,7,0">
+                    <StackPanel>
+                        <TextBlock Text="LOW STOCK" Style="{StaticResource Label}" />
+                        <TextBlock Style="{StaticResource StatValue}"
+                                   Foreground="{DynamicResource App.Danger}"
+                                   Text="{Binding LowStockCount}" />
+                        <TextBlock Text="items at or below reorder level"
+                                   Style="{StaticResource Muted}" FontSize="11.5" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource StatCard}" Margin="7,7,0,0">
+                    <StackPanel>
+                        <TextBlock Text="THIS MONTH" Style="{StaticResource Label}" />
+                        <TextBlock Style="{StaticResource StatValue}"
+                                   Text="{Binding MonthSales, StringFormat=₹{0:N0}}" />
                     </StackPanel>
                 </Border>
             </UniformGrid>
 
-            <!-- Channel split + stock -->
-            <UniformGrid Columns="4" Margin="0,0,0,14">
-                <Border Style="{StaticResource Card}" Margin="0,0,10,0">
-                    <StackPanel>
-                        <TextBlock Text="RETAIL (MONTH)" Style="{StaticResource Caption}" />
-                        <TextBlock Style="{StaticResource StatValue}" FontSize="20"
-                                   Text="{Binding RetailSales, StringFormat={}{0:N2}}" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Margin="0,0,10,0">
-                    <StackPanel>
-                        <TextBlock Text="WHOLESALE (MONTH)" Style="{StaticResource Caption}" />
-                        <TextBlock Style="{StaticResource StatValue}" FontSize="20"
-                                   Text="{Binding WholesaleSales, StringFormat={}{0:N2}}" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Margin="0,0,10,0">
-                    <StackPanel>
-                        <TextBlock Text="FERIWALA (MONTH)" Style="{StaticResource Caption}" />
-                        <TextBlock Style="{StaticResource StatValue}" FontSize="20"
-                                   Text="{Binding FeriwalaSales, StringFormat={}{0:N2}}" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="STOCK VALUE (AT COST)" Style="{StaticResource Caption}" />
-                        <TextBlock Style="{StaticResource StatValue}" FontSize="20"
-                                   Text="{Binding StockValue, StringFormat={}{0:N2}}" />
-                    </StackPanel>
-                </Border>
-            </UniformGrid>
-
-            <!-- Tables -->
-            <Grid>
+            <!-- Two short lists rather than charts: at a counter these are the two questions
+                 actually worth answering — what is selling, and what is running out. -->
+            <Grid Margin="0,10,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="14" />
@@ -104,73 +95,57 @@
                     <StackPanel>
                         <TextBlock Text="Top selling this month"
                                    Style="{StaticResource SectionTitle}" />
-                        <DataGrid ItemsSource="{Binding TopProducts}" IsReadOnly="True"
-                                  BorderThickness="0" MaxHeight="290" Background="Transparent">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="PRODUCT" Width="*"
-                                                    Binding="{Binding Name}" />
-                                <DataGridTextColumn Header="QTY" Width="80"
-                                                    Binding="{Binding Quantity,
-                                                        StringFormat={}{0:0.###}}">
-                                    <DataGridTextColumn.ElementStyle>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="HorizontalAlignment" Value="Right" />
-                                            <Setter Property="FontFamily" Value="Consolas" />
-                                        </Style>
-                                    </DataGridTextColumn.ElementStyle>
-                                </DataGridTextColumn>
-                                <DataGridTextColumn Header="VALUE" Width="100"
-                                                    Binding="{Binding Value,
-                                                        StringFormat={}{0:N2}}">
-                                    <DataGridTextColumn.ElementStyle>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="HorizontalAlignment" Value="Right" />
-                                            <Setter Property="FontFamily" Value="Consolas" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                        </Style>
-                                    </DataGridTextColumn.ElementStyle>
-                                </DataGridTextColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+
+                        <ItemsControl ItemsSource="{Binding TopProducts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,7">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" FontWeight="SemiBold"
+                                                   Margin="12,0,0,0"
+                                                   Text="{Binding Value, StringFormat=₹{0:N0}}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="No sales yet this month" Style="{StaticResource Muted}"
+                                   Visibility="{Binding TopProducts.Count,
+                                       Converter={StaticResource ZeroToVisibility}}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Low stock — reorder soon"
-                                   Style="{StaticResource SectionTitle}" />
-                        <DataGrid ItemsSource="{Binding LowStock}" IsReadOnly="True"
-                                  BorderThickness="0" MaxHeight="290" Background="Transparent">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="PRODUCT" Width="*"
-                                                    Binding="{Binding Name}" />
-                                <DataGridTextColumn Header="ON HAND" Width="90"
-                                                    Binding="{Binding OnHand,
-                                                        StringFormat={}{0:0.###}}">
-                                    <DataGridTextColumn.ElementStyle>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="HorizontalAlignment" Value="Right" />
-                                            <Setter Property="FontFamily" Value="Consolas" />
-                                            <Setter Property="FontWeight" Value="Bold" />
-                                            <Setter Property="Foreground"
-                                                    Value="{DynamicResource App.Danger}" />
-                                        </Style>
-                                    </DataGridTextColumn.ElementStyle>
-                                </DataGridTextColumn>
-                                <DataGridTextColumn Header="REORDER AT" Width="90"
-                                                    Binding="{Binding ReorderLevel,
-                                                        StringFormat={}{0:0.###}}">
-                                    <DataGridTextColumn.ElementStyle>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="HorizontalAlignment" Value="Right" />
-                                            <Setter Property="FontFamily" Value="Consolas" />
-                                            <Setter Property="Foreground"
-                                                    Value="{DynamicResource App.TextMuted}" />
-                                        </Style>
-                                    </DataGridTextColumn.ElementStyle>
-                                </DataGridTextColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <TextBlock Text="Running low" Style="{StaticResource SectionTitle}" />
+
+                        <ItemsControl ItemsSource="{Binding LowStock}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,7">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" FontWeight="SemiBold"
+                                                   Margin="12,0,0,0"
+                                                   Foreground="{DynamicResource App.Danger}"
+                                                   Text="{Binding OnHand, StringFormat={}{0:0.###}}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Nothing is running low" Style="{StaticResource Muted}"
+                                   Visibility="{Binding LowStock.Count,
+                                       Converter={StaticResource ZeroToVisibility}}" />
                     </StackPanel>
                 </Border>
             </Grid>

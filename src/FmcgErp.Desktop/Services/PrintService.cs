@@ -18,7 +18,8 @@ public static class SettingKeys
 public interface IPrintService
 {
     /// <summary>Sends the bill to the configured thermal printer. Returns false if none is set.</summary>
-    Task<bool> PrintThermalAsync(Company company, SalesInvoice invoice, CancellationToken ct = default);
+    Task<bool> PrintThermalAsync(Company company, SalesInvoice invoice, string? copyLabel = null,
+        CancellationToken ct = default);
 
     Task<string> SavePdfAsync(Company company, SalesInvoice invoice, CancellationToken ct = default);
 
@@ -38,7 +39,7 @@ public class PrintService : IPrintService
     }
 
     public async Task<bool> PrintThermalAsync(Company company, SalesInvoice invoice,
-        CancellationToken ct = default)
+        string? copyLabel = null, CancellationToken ct = default)
     {
         var printer = await GetSettingAsync(company.Id, SettingKeys.ThermalPrinterName, ct);
         if (string.IsNullOrWhiteSpace(printer)) return false;
@@ -49,14 +50,14 @@ public class PrintService : IPrintService
         var drawerSetting = await GetSettingAsync(company.Id, SettingKeys.OpenCashDrawer, ct);
         var openDrawer = drawerSetting == "1";
 
-        var bytes = ThermalReceiptBuilder.Build(company, invoice, paper, openDrawer);
+        var bytes = ThermalReceiptBuilder.Build(company, invoice, paper, openDrawer, copyLabel);
 
         // The spooler call blocks, so keep it off the UI thread — a jammed printer must not
         // freeze the till.
         await Task.Run(() => RawPrinter.Send(printer, bytes), ct);
 
-        Log.Information("Printed {Invoice} to {Printer} ({Paper}mm)",
-            invoice.InvoiceNumber, printer, (int)paper);
+        Log.Information("Printed {Invoice} to {Printer} ({Paper}mm) {Copy}",
+            invoice.InvoiceNumber, printer, (int)paper, copyLabel ?? "single copy");
         return true;
     }
 

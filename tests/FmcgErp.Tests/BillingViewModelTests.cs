@@ -1,0 +1,497 @@
+// Explicit: enabling UseWPF drops System.IO from the SDK's implicit usings.
+using System.IO;
+using FmcgErp.Core.Billing;
+using FmcgErp.Core.Catalog;
+using FmcgErp.Core.Inventory;
+using FmcgErp.Core.Setup;
+using FmcgErp.Data;
+using FmcgErp.Desktop.Services;
+using FmcgErp.Desktop.ViewModels;
+using FmcgErp.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FmcgErp.Tests;
+
+/// <summary>
+/// Covers the counter rules that matter: tabs stay independent, nothing blocks a sale, and a
+/// rate edited on a bill never leaks back into the catalogue.
+/// </summary>
+public class BillingViewModelTests : IAsyncLifetime
+{
+    private const string LaysBarcode = "8901234500059";  // MRP 20, wholesale 17
+    private const string FarsanBarcode = "8901234500264"; // loose sev, 260/kg
+
+    private string _dbFile = "";
+    private ServiceProvider _services = null!;
+    private SessionService _session = null!;
+    private FakeDialogService _dialogs = null!;
+
+    public async Task InitializeAsync()
+    {
+        _dbFile = Path.Combine(Path.GetTempPath(), $"fmcgerp-bill-{Guid.NewGuid():N}.db");
+
+        var services = new ServiceCollection();
+        services.AddDbContextFactory<AppDbContext>(o =>
+            o.UseSqlite(DbPaths.BuildConnectionString(_dbFile)));
+        services.AddSingleton<IStockService, StockService>();
+        services.AddSingleton<INumberSeriesService, NumberSeriesService>();
+        services.AddSingleton<IPricingService, PricingService>();
+        services.AddSingleton<IProductLookupService, ProductLookupService>();
+        services.AddSingleton<IInternalCodeService, InternalCodeService>();
+        services.AddSingleton<IProductService, ProductService>();
+        services.AddSingleton<IBillingService, BillingService>();
+        services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+
+        _services = services.BuildServiceProvider();
+        await _services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+
+        await using var db = await Factory.CreateDbContextAsync();
+        _session = new SessionService();
+        _session.SignIn(
+            await db.Users.FirstAsync(),
+            await db.Companies.FirstAsync(),
+            await db.Warehouses.FirstAsync());
+
+        _dialogs = new FakeDialogService();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        try { File.Delete(_dbFile); } catch (IOException) { }
+    }
+
+    private IDbContextFactory<AppDbContext> Factory =>
+        _services.GetRequiredService<IDbContextFactory<AppDbContext>>();
+
+    private BillingViewModel CreateViewModel() => new(
+        _services.GetRequiredService<IProductLookupService>(),
+        _services.GetRequiredService<IPricingService>(),
+        _services.GetRequiredService<IBillingService>(),
+        new FakePrintService(),
+        _dialogs,
+        _session,
+        Factory);
+
+    private async Task<ProductLookup> ProductAsync(string barcode) =>
+        (await _services.GetRequiredService<IProductLookupService>()
+            .FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, barcode))!;
+
+    // ───────────────────────── tabs ─────────────────────────
+
+    [Fact]
+    public void ABillIsAlreadyOpenOnArrival()
+    {
+        var vm = CreateViewModel();
+
+        Assert.Single(vm.Tabs);
+        Assert.NotNull(vm.ActiveTab);
+        Assert.True(vm.ActiveTab!.IsActive);
+        Assert.True(vm.ActiveTab.IsEmpty);
+    }
+
+    [Fact]
+    public async Task TabsNeverShareLinesCustomersOrTotals()
+    {
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+
+        var lays = await ProductAsync(LaysBarcode);
+        var sev = await ProductAsync(FarsanBarcode);
+
+        // Customer 1 is buying chips.
+        vm.AddProduct(lays, 3m);
+        var first = vm.ActiveTab!;
+
+        // Customer 1 is slow, so park them and serve the next.
+        vm.NewBill();
+        var second = vm.ActiveTab!;
+        vm.AddProduct(sev, 1m);
+
+        Assert.NotSame(first, second);
+        Assert.Single(first.Lines);
+        Assert.Single(second.Lines);
+        Assert.Equal(60m, first.Total);   // 3 x 20
+        Assert.Equal(260m, second.Total); // 1 kg at 260
+
+        // Setting a customer on one bill must not touch the other.
+        second.Customer = vm.Customers.First(c => c.Type == PartyType.Customer);
+        Assert.Null(first.Customer);
+    }
+
+    [Fact]
+    public void HoldingABillParksItAndOpensAFreshOne()
+    {
+        var vm = CreateViewModel();
+        var product = new ProductLookup { Id = 0, Name = "x" };
+
+        vm.ActiveTab!.Add(new BillLineViewModel("Item", 10m, 1m));
+        var held = vm.ActiveTab;
+
+        vm.HoldBillCommand.Execute(null);
+
+        Assert.Equal(BillStatus.Held, held.Status);
+        Assert.True(held.IsHeld);
+        Assert.Equal(2, vm.Tabs.Count);
+        Assert.NotSame(held, vm.ActiveTab);
+        Assert.True(vm.ActiveTab!.IsEmpty);
+    }
+
+    [Fact]
+    public void CyclingMovesThroughTabsAndWrapsAround()
+    {
+        var vm = CreateViewModel();
+        vm.NewBill();
+        vm.NewBill();
+
+        var (a, b, c) = (vm.Tabs[0], vm.Tabs[1], vm.Tabs[2]);
+        vm.ActiveTab = a;
+
+        vm.NextBillCommand.Execute(null);
+        Assert.Same(b, vm.ActiveTab);
+
+        vm.NextBillCommand.Execute(null);
+        Assert.Same(c, vm.ActiveTab);
+
+        // Wraps rather than stopping at the end.
+        vm.NextBillCommand.Execute(null);
+        Assert.Same(a, vm.ActiveTab);
+
+        vm.PreviousBillCommand.Execute(null);
+        Assert.Same(c, vm.ActiveTab);
+    }
+
+    [Fact]
+    public void ClosingTheLastTabStillLeavesABillOpen()
+    {
+        var vm = CreateViewModel();
+
+        vm.CloseBillCommand.Execute(vm.ActiveTab);
+
+        // The counter must never be left with nowhere to scan.
+        Assert.Single(vm.Tabs);
+        Assert.NotNull(vm.ActiveTab);
+    }
+
+    [Fact]
+    public void ClosingATabWithItemsAsksFirstAndCancelKeepsIt()
+    {
+        var vm = CreateViewModel();
+        vm.ActiveTab!.Add(new BillLineViewModel("Rice", 60m, 2m));
+        vm.NewBill();
+
+        var withItems = vm.Tabs[0];
+        _dialogs.ConfirmAnswer = false;
+
+        vm.CloseBillCommand.Execute(withItems);
+        Assert.Contains(withItems, vm.Tabs);
+
+        _dialogs.ConfirmAnswer = true;
+        vm.CloseBillCommand.Execute(withItems);
+        Assert.DoesNotContain(withItems, vm.Tabs);
+    }
+
+    [Fact]
+    public void ClosingAnEmptyTabDoesNotNag()
+    {
+        var vm = CreateViewModel();
+        vm.NewBill();
+
+        var empty = vm.Tabs[1];
+        vm.CloseBillCommand.Execute(empty);
+
+        Assert.Empty(_dialogs.Messages);
+        Assert.Single(vm.Tabs);
+    }
+
+    // ───────────────────────── quick sale ─────────────────────────
+
+    [Fact]
+    public void QuickSaleNeedsOnlyAPriceAndQuantity()
+    {
+        var vm = CreateViewModel();
+
+        vm.QuickSaleName = "";
+        vm.QuickSalePrice = "25";
+        vm.QuickSaleQuantity = "5";
+        vm.AddQuickSaleCommand.Execute(null);
+
+        var line = Assert.Single(vm.ActiveTab!.Lines);
+        Assert.True(line.IsQuickSale);
+        Assert.Null(line.ProductId);
+        Assert.Equal("", line.Name);
+        Assert.Equal("Item", line.DisplayName);
+        Assert.Equal(125m, vm.ActiveTab.Total);
+    }
+
+    [Fact]
+    public void QuickSaleWithoutAPriceIsRefusedButNothingBreaks()
+    {
+        var vm = CreateViewModel();
+
+        vm.QuickSalePrice = "";
+        vm.QuickSaleQuantity = "2";
+        vm.AddQuickSaleCommand.Execute(null);
+
+        Assert.Empty(vm.ActiveTab!.Lines);
+        Assert.NotEmpty(_dialogs.Messages);
+    }
+
+    [Fact]
+    public async Task NormalAndQuickSaleItemsLiveOnTheSameBill()
+    {
+        var vm = CreateViewModel();
+        var lays = await ProductAsync(LaysBarcode);
+
+        vm.AddProduct(lays, 10m);              // 10 x 20 = 200
+
+        vm.QuickSaleName = "";
+        vm.QuickSalePrice = "25";
+        vm.QuickSaleQuantity = "5";            // 5 x 25 = 125
+        vm.AddQuickSaleCommand.Execute(null);
+
+        Assert.Equal(2, vm.ActiveTab!.Lines.Count);
+        Assert.Equal(325m, vm.ActiveTab.Total);
+    }
+
+    // ───────────────────────── lines ─────────────────────────
+
+    [Fact]
+    public async Task ScanningTheSameItemTwiceMergesIntoOneLine()
+    {
+        var vm = CreateViewModel();
+        var lays = await ProductAsync(LaysBarcode);
+
+        vm.AddProduct(lays, 2m);
+        vm.AddProduct(lays, 3m);
+
+        var line = Assert.Single(vm.ActiveTab!.Lines);
+        Assert.Equal(5m, line.Quantity);
+        Assert.Equal(100m, vm.ActiveTab.Total);
+    }
+
+    [Fact]
+    public async Task EditingTheRateRepricesTheLineButNotTheProduct()
+    {
+        var vm = CreateViewModel();
+        var lays = await ProductAsync(LaysBarcode);
+
+        vm.AddProduct(lays, 10m);
+        var line = vm.ActiveTab!.Lines[0];
+        Assert.Equal(20m, line.UnitPrice);
+
+        // Knock it down to 18 for this customer only.
+        line.UnitPrice = 18m;
+        Assert.Equal(180m, vm.ActiveTab.Total);
+
+        // The catalogue price is untouched.
+        var reread = await ProductAsync(LaysBarcode);
+        Assert.Equal(20m, reread.RetailPrice);
+    }
+
+    [Fact]
+    public async Task LooseGoodsBillByFractionalWeight()
+    {
+        var vm = CreateViewModel();
+        var sev = await ProductAsync(FarsanBarcode);
+
+        vm.AddProduct(sev, 0.25m);
+
+        Assert.Equal(65m, vm.ActiveTab!.Total);
+    }
+
+    [Fact]
+    public async Task WholesaleCustomersGetTheWholesaleRate()
+    {
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+
+        var shop = vm.Customers.First(c => c.PriceTier == PriceTier.Wholesale);
+        vm.ActiveTab!.Customer = shop;
+
+        var lays = await ProductAsync(LaysBarcode);
+        vm.AddProduct(lays, 1m);
+
+        // Seeded wholesale rate is 17.00 against a 20.00 MRP.
+        Assert.Equal(PriceTier.Wholesale, vm.ActiveTab.PriceTier);
+        Assert.Equal(17m, vm.ActiveTab.Lines[0].UnitPrice);
+    }
+
+    [Fact]
+    public async Task GstOffMeansTheTotalIsSimplyPriceTimesQuantity()
+    {
+        var vm = CreateViewModel();
+        var lays = await ProductAsync(LaysBarcode);
+
+        Assert.False(vm.IsGstEnabled);
+
+        vm.AddProduct(lays, 3m);
+
+        Assert.Equal(0m, vm.ActiveTab!.Cgst);
+        Assert.Equal(0m, vm.ActiveTab.Sgst);
+        Assert.Equal(60m, vm.ActiveTab.Total);
+    }
+
+    // ───────────────────────── checkout ─────────────────────────
+
+    [Fact]
+    public async Task CheckoutSavesTheBillAndMarksTheTabComplete()
+    {
+        var vm = CreateViewModel();
+        var lays = await ProductAsync(LaysBarcode);
+        vm.AddProduct(lays, 3m);
+
+        var tab = vm.ActiveTab!;
+        var invoice = await vm.CheckoutAsync(
+            [new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 60m }]);
+
+        Assert.NotNull(invoice);
+        Assert.Equal(60m, invoice!.GrandTotal);
+        Assert.Equal(BillStatus.Completed, tab.Status);
+        Assert.Equal(invoice.Id, tab.SavedInvoiceId);
+        Assert.Contains("Bill", tab.Title);
+    }
+
+    [Fact]
+    public async Task AQuickSaleLineSavesWithNoProductAndMovesNoStock()
+    {
+        var vm = CreateViewModel();
+
+        vm.QuickSalePrice = "25";
+        vm.QuickSaleQuantity = "5";
+        vm.AddQuickSaleCommand.Execute(null);
+
+        var invoice = await vm.CheckoutAsync(
+            [new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 125m }]);
+
+        Assert.NotNull(invoice);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var line = await db.SalesInvoiceLines.SingleAsync(l => l.SalesInvoiceId == invoice!.Id);
+
+        Assert.Null(line.ProductId);
+        Assert.True(line.IsQuickSale);
+        Assert.Equal(125m, line.LineTotal);
+
+        // Nothing to deduct: there is no product behind the line.
+        Assert.False(await db.StockLedgers.AnyAsync(l => l.ReferenceId == invoice!.Id));
+    }
+
+    [Fact]
+    public async Task SellingDoesNotRequireStockToHaveBeenEntered()
+    {
+        var vm = CreateViewModel();
+        var products = _services.GetRequiredService<IProductService>();
+
+        // Created with no opening stock at all.
+        var created = await products.CreateAsync(_session.CompanyId, new NewProduct
+        {
+            Name = "Unstocked Local Namkeen",
+            RetailPrice = 40m,
+        });
+
+        var lookup = await _services.GetRequiredService<IProductLookupService>()
+            .GetByIdAsync(_session.CompanyId, _session.WarehouseId, created.Id);
+
+        Assert.Equal(0m, lookup!.StockOnHand);
+
+        vm.AddProduct(lookup, 3m);
+        var invoice = await vm.CheckoutAsync(
+            [new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 120m }]);
+
+        // The sale goes through and stock simply goes negative.
+        Assert.NotNull(invoice);
+        Assert.Equal(120m, invoice!.GrandTotal);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var onHand = await db.StockLevels
+            .Where(s => s.ProductId == created.Id)
+            .SumAsync(s => s.Quantity);
+        Assert.Equal(-3m, onHand);
+    }
+
+    [Fact]
+    public async Task CreditSaleLeavesTheBalanceOnTheCustomerLedger()
+    {
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+
+        var shop = vm.Customers.First(c => c.Type == PartyType.Customer);
+        vm.ActiveTab!.Customer = shop;
+
+        var lays = await ProductAsync(LaysBarcode);
+        vm.AddProduct(lays, 10m); // wholesale 17 x 10 = 170
+
+        var invoice = await vm.CheckoutAsync(Array.Empty<BillDraftPayment>());
+
+        Assert.NotNull(invoice);
+        Assert.Equal(invoice!.GrandTotal, invoice.BalanceAmount);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var updated = await db.Parties.FirstAsync(p => p.Id == shop.Id);
+        Assert.Equal(invoice.GrandTotal, updated.OutstandingBalance);
+    }
+
+    // ───────────────────────── products ─────────────────────────
+
+    [Fact]
+    public async Task AProductWithNoBarcodeGetsAGeneratedInternalCode()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+
+        var first = await products.CreateAsync(_session.CompanyId,
+            new NewProduct { Name = "Loose Poha", RetailPrice = 55m });
+        var second = await products.CreateAsync(_session.CompanyId,
+            new NewProduct { Name = "Loose Rava", RetailPrice = 48m });
+
+        await using var db = await Factory.CreateDbContextAsync();
+
+        var firstCode = await db.ProductBarcodes
+            .Where(b => b.ProductId == first.Id).Select(b => b.Barcode).SingleAsync();
+        var secondCode = await db.ProductBarcodes
+            .Where(b => b.ProductId == second.Id).Select(b => b.Barcode).SingleAsync();
+
+        Assert.StartsWith("INT-", firstCode);
+        Assert.StartsWith("INT-", secondCode);
+        Assert.NotEqual(firstCode, secondCode);
+
+        // And the generated code scans like any other barcode.
+        var scanned = await _services.GetRequiredService<IProductLookupService>()
+            .FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, firstCode);
+        Assert.Equal(first.Id, scanned!.Id);
+    }
+
+    [Fact]
+    public async Task AManufacturerBarcodeIsKeptAsGiven()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+
+        var product = await products.CreateAsync(_session.CompanyId, new NewProduct
+        {
+            Name = "Imported Wafers",
+            RetailPrice = 90m,
+            Barcode = "5012345678900",
+        });
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var code = await db.ProductBarcodes
+            .Where(b => b.ProductId == product.Id).Select(b => b.Barcode).SingleAsync();
+
+        Assert.Equal("5012345678900", code);
+    }
+
+    [Fact]
+    public async Task TierPricesFallBackToRetailWhenLeftBlank()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+        var pricing = _services.GetRequiredService<IPricingService>();
+
+        var product = await products.CreateAsync(_session.CompanyId,
+            new NewProduct { Name = "Hurried Entry", RetailPrice = 30m });
+
+        // Billing at zero would be far worse than billing at retail.
+        Assert.Equal(30m, pricing.GetUnitPrice(product, PriceTier.Wholesale));
+        Assert.Equal(30m, pricing.GetUnitPrice(product, PriceTier.Feriwala));
+    }
+}

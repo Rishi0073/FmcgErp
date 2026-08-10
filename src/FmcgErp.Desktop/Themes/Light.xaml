@@ -1,34 +1,53 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <SolidColorBrush x:Key="App.Background" Color="#F2F4F7" />
+    <!-- Windows 11 light. Surfaces sit ABOVE the background, so the page is grey and the
+         content cards are white — that is what gives depth without drawing borders. -->
+    <SolidColorBrush x:Key="App.Background" Color="#F3F3F3" />
     <SolidColorBrush x:Key="App.Surface" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="App.SurfaceAlt" Color="#F7F9FC" />
-    <SolidColorBrush x:Key="App.Border" Color="#D8DEE7" />
-    <SolidColorBrush x:Key="App.BorderStrong" Color="#B9C3D0" />
+    <SolidColorBrush x:Key="App.SurfaceAlt" Color="#FAFAFA" />
+    <SolidColorBrush x:Key="App.SurfaceSunken" Color="#EDEDED" />
 
-    <SolidColorBrush x:Key="App.Text" Color="#111827" />
-    <SolidColorBrush x:Key="App.TextMuted" Color="#5F6B7C" />
+    <!-- Borders are hairlines that separate, never boxes that decorate. -->
+    <SolidColorBrush x:Key="App.Border" Color="#E5E5E5" />
+    <SolidColorBrush x:Key="App.BorderStrong" Color="#D0D0D0" />
+
+    <SolidColorBrush x:Key="App.Text" Color="#1B1B1B" />
+    <SolidColorBrush x:Key="App.TextMuted" Color="#616161" />
+    <SolidColorBrush x:Key="App.TextFaint" Color="#909090" />
     <SolidColorBrush x:Key="App.TextInverse" Color="#FFFFFF" />
 
-    <SolidColorBrush x:Key="App.Accent" Color="#1B5FA8" />
-    <SolidColorBrush x:Key="App.AccentHover" Color="#17518F" />
-    <SolidColorBrush x:Key="App.AccentSoft" Color="#E4EEF9" />
+    <!-- One accent. Everything interactive is this blue and nothing else is. -->
+    <SolidColorBrush x:Key="App.Accent" Color="#0F6CBD" />
+    <SolidColorBrush x:Key="App.AccentHover" Color="#115EA3" />
+    <SolidColorBrush x:Key="App.AccentSoft" Color="#EFF6FC" />
+    <SolidColorBrush x:Key="App.AccentBorder" Color="#C7E0F4" />
 
-    <SolidColorBrush x:Key="App.Success" Color="#137333" />
-    <SolidColorBrush x:Key="App.SuccessSoft" Color="#E3F3E8" />
-    <SolidColorBrush x:Key="App.Danger" Color="#C5221F" />
-    <SolidColorBrush x:Key="App.DangerSoft" Color="#FCE8E6" />
-    <SolidColorBrush x:Key="App.Warning" Color="#B45309" />
-    <SolidColorBrush x:Key="App.WarningSoft" Color="#FEF3C7" />
+    <!-- Status colours carry meaning only: paid, held, cancelled. -->
+    <SolidColorBrush x:Key="App.Success" Color="#0F7B0F" />
+    <SolidColorBrush x:Key="App.SuccessSoft" Color="#E8F5E9" />
+    <SolidColorBrush x:Key="App.Warning" Color="#9D5D00" />
+    <SolidColorBrush x:Key="App.WarningSoft" Color="#FFF6E5" />
+    <SolidColorBrush x:Key="App.Danger" Color="#C42B1C" />
+    <SolidColorBrush x:Key="App.DangerSoft" Color="#FDF0EF" />
 
-    <SolidColorBrush x:Key="App.NavBackground" Color="#12294A" />
-    <SolidColorBrush x:Key="App.NavText" Color="#C7D6E9" />
-    <SolidColorBrush x:Key="App.NavTextActive" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="App.NavActive" Color="#1B5FA8" />
+    <!-- Sidebar shares the page background; the active pill does the work. -->
+    <SolidColorBrush x:Key="App.NavBackground" Color="#EDEDED" />
+    <SolidColorBrush x:Key="App.NavText" Color="#3B3B3B" />
+    <SolidColorBrush x:Key="App.NavTextActive" Color="#0F6CBD" />
+    <SolidColorBrush x:Key="App.NavActive" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.NavHover" Color="#E3E3E3" />
 
-    <SolidColorBrush x:Key="App.GridHeader" Color="#EDF1F6" />
-    <SolidColorBrush x:Key="App.RowAlt" Color="#FAFBFD" />
-    <SolidColorBrush x:Key="App.Selection" Color="#D6E6F7" />
+    <!-- Chrome-style tab strip: inactive tabs recede into the strip, active tab joins the page. -->
+    <SolidColorBrush x:Key="App.TabStrip" Color="#E6E6E6" />
+    <SolidColorBrush x:Key="App.TabActive" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.TabHover" Color="#F0F0F0" />
+    <SolidColorBrush x:Key="App.TabText" Color="#5A5A5A" />
+    <SolidColorBrush x:Key="App.TabTextActive" Color="#1B1B1B" />
+
+    <SolidColorBrush x:Key="App.GridHeader" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.RowAlt" Color="#FCFCFC" />
+    <SolidColorBrush x:Key="App.RowHover" Color="#F5F9FD" />
+    <SolidColorBrush x:Key="App.Selection" Color="#EFF6FC" />
 
 </ResourceDictionary>

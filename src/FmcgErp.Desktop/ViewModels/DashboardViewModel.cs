@@ -30,9 +30,14 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private decimal _wholesaleSales;
     [ObservableProperty] private decimal _feriwalaSales;
     [ObservableProperty] private decimal _pendingCollections;
+
+    /// <summary>Owed by route vendors specifically — kept apart from ordinary customer credit.</summary>
+    [ObservableProperty] private decimal _feriwalaOutstanding;
     [ObservableProperty] private decimal _stockValue;
     [ObservableProperty] private int _lowStockCount;
     [ObservableProperty] private bool _isBusy;
+
+    public string TodayLabel => DateTime.Now.ToString("dddd, dd MMMM yyyy");
 
     public ObservableCollection<TopProductRow> TopProducts { get; } = new();
     public ObservableCollection<LowStockRow> LowStock { get; } = new();
@@ -77,7 +82,14 @@ public partial class DashboardViewModel : ObservableObject
 
             PendingCollections = await db.Parties
                 .AsNoTracking()
-                .Where(p => p.CompanyId == companyId && p.OutstandingBalance > 0m)
+                .Where(p => p.CompanyId == companyId && p.OutstandingBalance > 0m
+                            && p.Type == PartyType.Customer)
+                .SumAsync(p => (decimal?)p.OutstandingBalance) ?? 0m;
+
+            FeriwalaOutstanding = await db.Parties
+                .AsNoTracking()
+                .Where(p => p.CompanyId == companyId && p.OutstandingBalance > 0m
+                            && p.Type == PartyType.Feriwala)
                 .SumAsync(p => (decimal?)p.OutstandingBalance) ?? 0m;
 
             StockValue = await db.StockLevels

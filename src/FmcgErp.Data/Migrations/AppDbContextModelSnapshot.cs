@@ -635,6 +635,9 @@ namespace FmcgErp.Data.Migrations
                     b.Property<bool>("IsPriceInclusiveOfTax")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsQuickSale")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("LineNumber")
                         .HasColumnType("INTEGER");
 
@@ -644,7 +647,7 @@ namespace FmcgErp.Data.Migrations
                     b.Property<double>("Mrp")
                         .HasColumnType("REAL");
 
-                    b.Property<int>("ProductId")
+                    b.Property<int?>("ProductId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("ProductName")
@@ -981,8 +984,7 @@ namespace FmcgErp.Data.Migrations
                     b.HasOne("FmcgErp.Domain.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("FmcgErp.Domain.SalesInvoice", "Invoice")
                         .WithMany("Lines")

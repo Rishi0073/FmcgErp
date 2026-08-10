@@ -1,0 +1,460 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FmcgErp.Core.Billing;
+using FmcgErp.Core.Catalog;
+using FmcgErp.Data;
+using FmcgErp.Desktop.Services;
+using FmcgErp.Domain;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+
+namespace FmcgErp.Desktop.ViewModels;
+
+/// <summary>
+/// The billing screen. Holds every open bill tab and the shared search box above them.
+///
+/// The guiding rule throughout is that nothing may block a sale: an unknown product becomes a
+/// Quick Sale, a product with no barcode gets a generated one, and stock is never a gate.
+/// </summary>
+public partial class BillingViewModel : ObservableObject
+{
+    private readonly IProductLookupService _lookup;
+    private readonly IPricingService _pricing;
+    private readonly IBillingService _billing;
+    private readonly IPrintService _print;
+    private readonly IDialogService _dialogs;
+    private readonly ISessionService _session;
+    private readonly IDbContextFactory<AppDbContext> _dbFactory;
+
+    private CancellationTokenSource? _searchCts;
+
+    public BillingViewModel(
+        IProductLookupService lookup,
+        IPricingService pricing,
+        IBillingService billing,
+        IPrintService print,
+        IDialogService dialogs,
+        ISessionService session,
+        IDbContextFactory<AppDbContext> dbFactory)
+    {
+        _lookup = lookup;
+        _pricing = pricing;
+        _billing = billing;
+        _print = print;
+        _dialogs = dialogs;
+        _session = session;
+        _dbFactory = dbFactory;
+
+        NewBill();
+    }
+
+    public ObservableCollection<BillTabViewModel> Tabs { get; } = new();
+    public ObservableCollection<ProductLookup> SearchResults { get; } = new();
+    public ObservableCollection<Party> Customers { get; } = new();
+
+    [ObservableProperty] private BillTabViewModel? _activeTab;
+
+    [ObservableProperty] private string _scanText = "";
+    [ObservableProperty] private bool _isSearchOpen;
+    [ObservableProperty] private ProductLookup? _selectedSearchResult;
+
+    [ObservableProperty] private bool _isQuickSaleOpen;
+    [ObservableProperty] private string _quickSaleName = "";
+    [ObservableProperty] private string _quickSalePrice = "";
+    [ObservableProperty] private string _quickSaleQuantity = "1";
+
+    [ObservableProperty] private bool _isBusy;
+
+    public bool IsGstEnabled => _session.IsGstEnabled;
+    public bool CanCloseTab => Tabs.Count > 1;
+
+    public IReadOnlyList<PriceTier> PriceTiers { get; } =
+        [PriceTier.Retail, PriceTier.Wholesale, PriceTier.Feriwala];
+
+    public async Task LoadAsync()
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        var parties = await db.Parties
+            .AsNoTracking()
+            .Where(p => p.CompanyId == _session.CompanyId && p.IsActive
+                        && p.Type != PartyType.Supplier)
+            .OrderBy(p => p.Name)
+            .ToListAsync();
+
+        Customers.Clear();
+        foreach (var party in parties) Customers.Add(party);
+    }
+
+    // ───────────────────────── tabs ─────────────────────────
+
+    [RelayCommand]
+    public void NewBill()
+    {
+        var tab = new BillTabViewModel(
+            _session.IsGstEnabled, _session.Company?.StateCode ?? "");
+
+        Tabs.Add(tab);
+        ActiveTab = tab;
+        OnPropertyChanged(nameof(CanCloseTab));
+    }
+
+    /// <summary>
+    /// Closes a tab. Confirmation is asked only when real work would be lost — an empty or
+    /// already-completed bill just closes.
+    /// </summary>
+    [RelayCommand]
+    public void CloseBill(BillTabViewModel? tab)
+    {
+        tab ??= ActiveTab;
+        if (tab is null) return;
+
+        var hasUnsavedWork = !tab.IsEmpty && tab.Status is BillStatus.Draft or BillStatus.Held;
+        if (hasUnsavedWork
+            && !_dialogs.Confirm($"Discard {tab.Title} with {tab.ItemCount} item(s)?", "Close bill"))
+        {
+            return;
+        }
+
+        var index = Tabs.IndexOf(tab);
+        Tabs.Remove(tab);
+
+        // Never leave the counter with no bill open.
+        if (Tabs.Count == 0) NewBill();
+        else if (ActiveTab == tab) ActiveTab = Tabs[Math.Clamp(index, 0, Tabs.Count - 1)];
+
+        OnPropertyChanged(nameof(CanCloseTab));
+    }
+
+    [RelayCommand]
+    private void NextBill() => CycleTab(1);
+
+    [RelayCommand]
+    private void PreviousBill() => CycleTab(-1);
+
+    private void CycleTab(int delta)
+    {
+        if (ActiveTab is null || Tabs.Count < 2) return;
+
+        var index = (Tabs.IndexOf(ActiveTab) + delta + Tabs.Count) % Tabs.Count;
+        ActiveTab = Tabs[index];
+    }
+
+    /// <summary>Parks the current bill and opens a fresh one for the next customer.</summary>
+    [RelayCommand]
+    private void HoldBill()
+    {
+        if (ActiveTab is null || ActiveTab.IsEmpty) return;
+
+        ActiveTab.Status = BillStatus.Held;
+        NewBill();
+    }
+
+    [RelayCommand]
+    private void ClearBill()
+    {
+        if (ActiveTab is null || ActiveTab.IsEmpty) return;
+        if (!_dialogs.Confirm("Remove every item from this bill?", "Clear bill")) return;
+
+        ActiveTab.Clear();
+    }
+
+    [RelayCommand]
+    private void RemoveLine(BillLineViewModel? line)
+    {
+        line ??= ActiveTab?.SelectedLine;
+        if (ActiveTab is null || line is null) return;
+
+        ActiveTab.Remove(line);
+    }
+
+    // ───────────────────────── search ─────────────────────────
+
+    /// <summary>
+    /// Enter in the search box. A barcode match is added instantly; anything else falls through
+    /// to a name search, so the cashier never has to tell the box which one they meant.
+    /// </summary>
+    [RelayCommand]
+    private async Task SubmitScanAsync()
+    {
+        var text = ScanText.Trim();
+        if (text.Length == 0) return;
+
+        // "3*" before a code adds three of it — the usual counter shorthand.
+        var quantity = 1m;
+        var star = text.IndexOf('*');
+        if (star > 0 && decimal.TryParse(text[..star], out var typed) && typed > 0m)
+        {
+            quantity = typed;
+            text = text[(star + 1)..].Trim();
+        }
+
+        if (text.Length == 0) return;
+
+        var product = await _lookup.FindByBarcodeAsync(
+            _session.CompanyId, _session.WarehouseId, text);
+
+        if (product is not null)
+        {
+            AddProduct(product, product.QuantityPerScan * quantity);
+            ResetSearch();
+            return;
+        }
+
+        var results = await _lookup.SearchAsync(
+            _session.CompanyId, _session.WarehouseId, text, 30);
+        ShowResults(results);
+
+        if (SearchResults.Count == 1)
+        {
+            AddProduct(SearchResults[0], quantity);
+            ResetSearch();
+        }
+    }
+
+    partial void OnScanTextChanged(string value)
+    {
+        // Debounced type-ahead. A scanner delivers the whole code in milliseconds and ends with
+        // Enter, so this path only ever runs for a human typing.
+        _searchCts?.Cancel();
+
+        if (value.Trim().Length < 2)
+        {
+            CloseSearch();
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(150, cts.Token);
+                if (cts.Token.IsCancellationRequested) return;
+
+                var results = await _lookup.SearchAsync(
+                    _session.CompanyId, _session.WarehouseId, value.Trim(), 30, cts.Token);
+
+                if (cts.Token.IsCancellationRequested) return;
+
+                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+                {
+                    if (!cts.Token.IsCancellationRequested) ShowResults(results);
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by a later keystroke.
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Product search failed for {Query}", value);
+            }
+        });
+    }
+
+    private void ShowResults(IReadOnlyList<ProductLookup> results)
+    {
+        SearchResults.Clear();
+        foreach (var r in results) SearchResults.Add(r);
+
+        IsSearchOpen = SearchResults.Count > 0;
+        SelectedSearchResult = SearchResults.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    public void CloseSearch()
+    {
+        IsSearchOpen = false;
+        SearchResults.Clear();
+    }
+
+    private void ResetSearch()
+    {
+        ScanText = "";
+        CloseSearch();
+    }
+
+    /// <summary>Adds whatever is highlighted in the results list. One keystroke, no dialog.</summary>
+    [RelayCommand]
+    public void AddSelectedSearchResult()
+    {
+        if (SelectedSearchResult is null) return;
+
+        AddProduct(SelectedSearchResult, 1m);
+        ResetSearch();
+    }
+
+    public void AddProduct(ProductLookup product, decimal quantity)
+    {
+        if (ActiveTab is null) return;
+        if (quantity <= 0m) quantity = 1m;
+
+        var rate = _pricing.GetUnitPrice(ToProduct(product), ActiveTab.PriceTier);
+        ActiveTab.Add(new BillLineViewModel(product, quantity, rate));
+    }
+
+    // ───────────────────────── quick sale ─────────────────────────
+
+    [RelayCommand]
+    private void OpenQuickSale()
+    {
+        QuickSaleName = "";
+        QuickSalePrice = "";
+        QuickSaleQuantity = "1";
+        IsQuickSaleOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseQuickSale() => IsQuickSaleOpen = false;
+
+    /// <summary>
+    /// Adds a Quick Sale item to the current bill. Price and quantity are the only requirements —
+    /// the name is optional and nothing is written to the catalogue.
+    /// </summary>
+    [RelayCommand]
+    public void AddQuickSale()
+    {
+        if (ActiveTab is null) return;
+
+        if (!decimal.TryParse(QuickSalePrice, out var price) || price <= 0m)
+        {
+            _dialogs.Warn("Enter a price for the item.", "Quick Sale");
+            return;
+        }
+
+        if (!decimal.TryParse(QuickSaleQuantity, out var quantity) || quantity <= 0m)
+            quantity = 1m;
+
+        ActiveTab.Add(new BillLineViewModel(QuickSaleName, price, quantity));
+
+        QuickSaleName = "";
+        QuickSalePrice = "";
+        QuickSaleQuantity = "1";
+        IsQuickSaleOpen = false;
+    }
+
+    // ───────────────────────── customer ─────────────────────────
+
+    partial void OnActiveTabChanged(BillTabViewModel? value)
+    {
+        foreach (var tab in Tabs) tab.IsActive = ReferenceEquals(tab, value);
+        CloseSearch();
+    }
+
+    /// <summary>Re-prices the open bill when the tier changes, leaving edited rates behind.</summary>
+    public async Task RepriceActiveTabAsync()
+    {
+        if (ActiveTab is null) return;
+
+        var rates = new Dictionary<int, decimal>();
+        foreach (var line in ActiveTab.Lines.Where(l => l.ProductId is not null))
+        {
+            var id = line.ProductId!.Value;
+            if (rates.ContainsKey(id)) continue;
+
+            var product = await _lookup.GetByIdAsync(
+                _session.CompanyId, _session.WarehouseId, id);
+            if (product is not null)
+                rates[id] = _pricing.GetUnitPrice(ToProduct(product), ActiveTab.PriceTier);
+        }
+
+        ActiveTab.Reprice(id => rates.TryGetValue(id, out var rate) ? rate : null);
+    }
+
+    // ───────────────────────── checkout ─────────────────────────
+
+    /// <summary>Saves the active bill against the given tenders and marks the tab completed.</summary>
+    public async Task<SalesInvoice?> CheckoutAsync(IReadOnlyList<BillDraftPayment> payments)
+    {
+        if (ActiveTab is null || ActiveTab.IsEmpty || IsBusy) return null;
+
+        IsBusy = true;
+        try
+        {
+            var draft = ActiveTab.ToDraft(
+                _session.CompanyId, _session.WarehouseId, _session.User?.Id);
+
+            var invoice = await _billing.SaveAsync(draft);
+
+            ActiveTab.Status = BillStatus.Completed;
+            ActiveTab.SavedInvoiceId = invoice.Id;
+            ActiveTab.SavedInvoiceNumber = invoice.InvoiceNumber;
+
+            Log.Information("Bill {Number} saved for {Total}",
+                invoice.InvoiceNumber, invoice.GrandTotal);
+
+            return invoice;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to save bill");
+            _dialogs.Error($"The bill could not be saved.\n\n{ex.Message}");
+            return null;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>
+    /// Prints a saved bill. Failures are reported but never thrown: the invoice is already
+    /// committed and can always be reprinted.
+    /// </summary>
+    public async Task PrintAsync(long invoiceId, string? copyLabel)
+    {
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var invoice = await db.SalesInvoices
+                .Include(i => i.Lines)
+                .Include(i => i.Payments)
+                .FirstOrDefaultAsync(i => i.Id == invoiceId);
+
+            var company = _session.Company;
+            if (invoice is null || company is null) return;
+
+            if (!await _print.PrintThermalAsync(company, invoice, copyLabel))
+            {
+                var path = await _print.SavePdfAsync(company, invoice);
+                _dialogs.Info(
+                    $"No thermal printer is configured, so the bill was saved as a PDF:\n\n{path}",
+                    "Printed to PDF");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Printing invoice {Id} failed", invoiceId);
+            _dialogs.Warn(
+                $"The bill is saved, but printing failed.\n\n{ex.Message}", "Printing failed");
+        }
+    }
+
+    /// <summary>Closes a completed tab and opens a clean one for the next customer.</summary>
+    public void FinishActiveBill()
+    {
+        if (ActiveTab is null) return;
+
+        if (Tabs.Count == 1)
+        {
+            Tabs.Remove(ActiveTab);
+            NewBill();
+        }
+        else
+        {
+            CloseBill(ActiveTab);
+        }
+    }
+
+    private static Product ToProduct(ProductLookup p) => new()
+    {
+        Id = p.Id,
+        Mrp = p.Mrp,
+        RetailPrice = p.RetailPrice,
+        WholesalePrice = p.WholesalePrice,
+        FeriwalaPrice = p.FeriwalaPrice,
+    };
+}

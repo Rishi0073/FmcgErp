@@ -216,24 +216,15 @@ public class ViewModelQueryTests : IAsyncLifetime
         Assert.Equal(row.StockOnHand * row.PurchasePrice, row.StockValue);
     }
 
-    /// <summary>Stands in for the modal quantity dialog, which cannot open in a test run.</summary>
-    private sealed class StubQuantityPrompt : IQuantityPrompt
-    {
-        public QuantityPromptResult Ask(
-            ProductLookup product, decimal suggestedPrice, decimal initialQuantity = 1m) =>
-            new(true, initialQuantity, suggestedPrice);
-    }
-
     [Fact]
-    public async Task PosCustomerListExcludesSuppliers()
+    public async Task BillingCustomerListExcludesSuppliers()
     {
-        var vm = new PosViewModel(
+        var vm = new BillingViewModel(
             _services.GetRequiredService<IProductLookupService>(),
             _services.GetRequiredService<IPricingService>(),
             _services.GetRequiredService<IBillingService>(),
-            print: null!,
-            dialogs: null!,
-            new StubQuantityPrompt(),
+            new FakePrintService(),
+            new FakeDialogService(),
             _session,
             Factory);
 

@@ -87,6 +87,7 @@ public class BillingService : IBillingService
                 LineNumber = i + 1,
                 ProductId = src.ProductId,
                 BatchId = src.BatchId,
+                IsQuickSale = src.IsQuickSale || src.ProductId is null,
                 ProductName = src.ProductName,
                 HsnCode = src.HsnCode,
                 UomCode = src.UomCode,
@@ -126,12 +127,14 @@ public class BillingService : IBillingService
         db.SalesInvoices.Add(invoice);
         await db.SaveChangesAsync(ct);
 
-        foreach (var line in invoice.Lines)
+        // Quick Sale lines have no product to move, so they are simply skipped. Stock is a
+        // convenience here, never a gate on billing.
+        foreach (var line in invoice.Lines.Where(l => l.ProductId is not null))
         {
             await _stock.ApplyMovementAsync(db, new StockMovement
             {
                 CompanyId = draft.CompanyId,
-                ProductId = line.ProductId,
+                ProductId = line.ProductId!.Value,
                 WarehouseId = draft.WarehouseId,
                 BatchId = line.BatchId,
                 Type = StockMovementType.Sale,

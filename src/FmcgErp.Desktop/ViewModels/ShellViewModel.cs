@@ -6,9 +6,14 @@ namespace FmcgErp.Desktop.ViewModels;
 
 public enum ShellPage
 {
-    Pos,
-    Products,
     Dashboard,
+    Billing,
+    Customers,
+    Feriwalas,
+    Products,
+    Purchases,
+    Reports,
+    Settings,
 }
 
 public partial class ShellViewModel : ObservableObject
@@ -19,57 +24,83 @@ public partial class ShellViewModel : ObservableObject
     public ShellViewModel(
         IThemeService theme,
         ISessionService session,
-        PosViewModel pos,
+        BillingViewModel billing,
         ProductsViewModel products,
         DashboardViewModel dashboard)
     {
         _theme = theme;
         _session = session;
 
-        Pos = pos;
+        Billing = billing;
         Products = products;
         Dashboard = dashboard;
     }
 
-    public PosViewModel Pos { get; }
+    public BillingViewModel Billing { get; }
     public ProductsViewModel Products { get; }
     public DashboardViewModel Dashboard { get; }
 
-    [ObservableProperty] private ShellPage _currentPage = ShellPage.Pos;
+    // Billing opens first: it is what the app is for.
+    [ObservableProperty] private ShellPage _currentPage = ShellPage.Billing;
     [ObservableProperty] private bool _isDarkTheme;
 
     public string CompanyName => _session.Company?.Name ?? "";
     public string UserName => _session.User?.FullName ?? "";
     public string UserRole => _session.User?.Role.ToString() ?? "";
-    public string WarehouseName => _session.Warehouse?.Name ?? "";
-    public string TodayLabel => DateTime.Now.ToString("dddd, dd MMM yyyy");
 
-    public bool IsPosPage => CurrentPage == ShellPage.Pos;
-    public bool IsProductsPage => CurrentPage == ShellPage.Products;
-    public bool IsDashboardPage => CurrentPage == ShellPage.Dashboard;
+    public bool IsDashboard => CurrentPage == ShellPage.Dashboard;
+    public bool IsBilling => CurrentPage == ShellPage.Billing;
+    public bool IsProducts => CurrentPage == ShellPage.Products;
+
+    /// <summary>True for the sections that are still to be built, which show a placeholder.</summary>
+    public bool IsPlaceholder =>
+        CurrentPage is ShellPage.Customers or ShellPage.Feriwalas
+            or ShellPage.Purchases or ShellPage.Reports or ShellPage.Settings;
+
+    public string PlaceholderTitle => CurrentPage switch
+    {
+        ShellPage.Customers => "Customers",
+        ShellPage.Feriwalas => "Feriwalas",
+        ShellPage.Purchases => "Purchases",
+        ShellPage.Reports => "Reports",
+        ShellPage.Settings => "Settings",
+        _ => "",
+    };
+
+    public string PlaceholderDetail => CurrentPage switch
+    {
+        ShellPage.Customers => "Customer ledgers, outstanding balances and purchase history.",
+        ShellPage.Feriwalas => "Stock issue and return, daily settlement, vendor ledger and route management.",
+        ShellPage.Purchases => "Purchase entry, supplier ledgers and purchase returns.",
+        ShellPage.Reports => "Sales, profit, stock and GST reports with Excel and PDF export.",
+        ShellPage.Settings => "Printers, company profile, users and backup.",
+        _ => "",
+    };
 
     public async Task LoadAsync()
     {
-        await Pos.LoadAsync();
+        await Billing.LoadAsync();
         await Dashboard.LoadAsync();
     }
 
     [RelayCommand]
-    private async Task NavigateAsync(ShellPage page)
+    public async Task NavigateAsync(ShellPage page)
     {
         CurrentPage = page;
 
-        // Refresh on arrival rather than on a timer — the data is only ever looked at when the
-        // page is actually open.
+        // Refresh on arrival rather than on a timer — this data is only read when visible.
         if (page == ShellPage.Dashboard) await Dashboard.LoadAsync();
         if (page == ShellPage.Products) await Products.LoadAsync();
     }
 
     partial void OnCurrentPageChanged(ShellPage value)
     {
-        OnPropertyChanged(nameof(IsPosPage));
-        OnPropertyChanged(nameof(IsProductsPage));
-        OnPropertyChanged(nameof(IsDashboardPage));
+        OnPropertyChanged(nameof(IsDashboard));
+        OnPropertyChanged(nameof(IsBilling));
+        OnPropertyChanged(nameof(IsProducts));
+        OnPropertyChanged(nameof(IsPlaceholder));
+        OnPropertyChanged(nameof(PlaceholderTitle));
+        OnPropertyChanged(nameof(PlaceholderDetail));
     }
 
     [RelayCommand]

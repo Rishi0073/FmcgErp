@@ -43,6 +43,29 @@ public class NullToVisibilityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>
+/// Shows an element only while the bound string is empty — used for the search box placeholder,
+/// which WPF's TextBox has no native support for.
+/// </summary>
+public class EmptyToVisibilityConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object parameter, CultureInfo culture) =>
+        string.IsNullOrEmpty(value as string) ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Shows an element only when a count is zero — for "nothing here yet" messages.</summary>
+public class ZeroToVisibilityConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object parameter, CultureInfo culture) =>
+        value is int and 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Picks between two brushes/values by a boolean, e.g. "True|False" in the parameter.</summary>
 public class BoolToBrushConverter : IValueConverter
 {

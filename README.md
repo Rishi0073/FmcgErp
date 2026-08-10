@@ -51,39 +51,63 @@ day of billing. Logs are in `%LOCALAPPDATA%\FmcgErp\logs\`, PDF invoices in
 | `FmcgErp.Core` | Business logic: tax, pricing, billing, stock, seeding, hashing. |
 | `FmcgErp.Printing` | ESC/POS thermal receipts and QuestPDF A4 invoices. |
 | `FmcgErp.Desktop` | WPF UI, view-models, DI host, theming. |
-| `FmcgErp.Tests` | xUnit — 39 tests covering the money maths and a full billing round-trip. |
+| `FmcgErp.Tests` | xUnit — 74 tests covering the money maths, the billing screen and a full round-trip. |
 
 ---
 
+## The billing screen
+
+Chrome-style tabs across the top, search and the bill in the middle, total and payment on the
+right. The whole counter workflow is **search → add → price → quantity → total → payment →
+print**, and nothing else is allowed on screen.
+
+The bill table has four columns — **Name, Price, Quantity, Total** — and the first three are
+editable in place. There is no discount, GST, HSN, SKU, barcode, stock or MRP column: the
+counter negotiates by editing the rate, not by entering a discount.
+
+### Multiple bills at once
+
+Each tab is a completely separate bill with its own items, customer and total. When one customer
+is slow, hold their bill and open a new tab for the next — nothing is shared between tabs. A held
+bill shows an amber dot, a paid one a green dot.
+
+### Quick Sale
+
+For anything not in the catalogue. Only **price and quantity** are required; the name is
+optional and an unnamed line simply prints as "Item". It lands on the same bill as ordinary
+products, creates no product record, and needs no barcode, stock, category or HSN.
+
+### Editing the rate
+
+Changing a price on the bill prices **that transaction only** — the product's own price is never
+touched. There is no confirmation prompt, because at a counter that is a normal act, not a
+dangerous one.
+
 ## Keyboard map
 
-Billing is designed to be run without touching the mouse.
+Billing runs without the mouse.
 
 | Key | Action |
 |---|---|
-| `F2` | Focus the scan / search box |
-| `F9` | Cash — save & print |
-| `F10` | Payment options (split tender) |
+| `F2` | Focus the search box |
+| `F3` | Add product |
+| `F4` | Quick Sale |
+| `F5` / `F6` | Edit price / quantity on the selected line |
+| `F8` | Payment |
 | `Del` | Remove the selected line |
-| `Ctrl`+`N` | New bill |
-| `Esc` | Close search / clear the box |
+| `Esc` | Close search or popup |
 | `↑` `↓` | Walk the search results without leaving the box |
-| `Enter` | Pick the highlighted result — opens the quantity prompt |
-| `Ctrl`+`1/2/3` | Billing / Products / Dashboard |
+| `Ctrl`+`N` | New bill |
+| `Ctrl`+`Tab` / `Ctrl`+`Shift`+`Tab` | Next / previous bill |
+| `Ctrl`+`W` | Close current bill |
 | `Ctrl`+`D` | Toggle dark & light theme |
 
 **Scanner shorthand:** typing `3*` before a barcode adds three of that item.
 
-### Adding an item
-
-Picking a product from the search list — with `Enter` or a mouse click — opens a quantity prompt
-showing the name, MRP, stock on hand and the tier rate, with the quantity box focused so you can
-type a number and press `Enter`. Loose goods get quick-weight buttons (100 g / 250 g / 500 g /
-1 kg / 2 kg) and the rate is editable per line.
-
-A **barcode scan adds instantly with no prompt** — that is the point of a scanner. The one
-exception is loose goods sold by weight, which always ask, because there is nothing to bill
-until the weight comes off the scale.
+**Type anywhere.** Characters typed while focus is not in a text field are redirected into the
+search box. A USB scanner is just a fast keyboard and fires wherever focus happens to be, so
+without this a scan could be swallowed — or trigger whatever had focus. For the same reason the
+sidebar buttons are deliberately not focusable.
 
 ---
 
@@ -136,7 +160,13 @@ directly for now. With no printer configured, bills fall back to saving a PDF.
 dotnet test
 ```
 
-39 tests, all passing. They cover:
+74 tests, all passing. They cover:
+
+- Bill tabs staying independent, holding, cycling and never closing to zero tabs
+- Quick Sale with no name, saving with no product behind it and moving no stock
+- Selling a product that has no stock entered at all
+- Internal barcode generation (`INT-000001`) and that generated codes scan
+- A rate edited on a bill not leaking back into the catalogue
 
 - GST inclusive/exclusive, intra vs inter-state, cess, zero-rated
 - The invariant that an MRP bill totals exactly the MRP, across many rates

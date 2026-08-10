@@ -79,12 +79,13 @@ public partial class App : Application
         services.AddSingleton<ISessionService, SessionService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IDialogService, DialogService>();
-        services.AddSingleton<IQuantityPrompt, QuantityPromptService>();
 
         services.AddSingleton<IStockService, StockService>();
         services.AddSingleton<INumberSeriesService, NumberSeriesService>();
         services.AddSingleton<IPricingService, PricingService>();
         services.AddSingleton<IProductLookupService, ProductLookupService>();
+        services.AddSingleton<IInternalCodeService, InternalCodeService>();
+        services.AddSingleton<IProductService, ProductService>();
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
 
@@ -93,7 +94,7 @@ public partial class App : Application
 
         services.AddTransient<LoginViewModel>();
         services.AddTransient<ShellViewModel>();
-        services.AddTransient<PosViewModel>();
+        services.AddTransient<BillingViewModel>();
         services.AddTransient<ProductsViewModel>();
         services.AddTransient<DashboardViewModel>();
 

@@ -30,8 +30,10 @@ public sealed class BillDraft
 
 public sealed class BillDraftLine : IBillLineInput
 {
-    public int ProductId { get; set; }
+    /// <summary>Null for a Quick Sale line, which has no catalogue product behind it.</summary>
+    public int? ProductId { get; set; }
     public int? BatchId { get; set; }
+    public bool IsQuickSale { get; set; }
     public string ProductName { get; set; } = "";
     public string? HsnCode { get; set; }
     public string UomCode { get; set; } = "PCS";

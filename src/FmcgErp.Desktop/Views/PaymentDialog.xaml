@@ -2,111 +2,75 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Payment"
-        Height="560" Width="440"
+        Height="470" Width="440"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
-        ShowInTaskbar="False"
+        ResizeMode="NoResize" ShowInTaskbar="False"
         Background="{DynamicResource App.Background}">
 
-    <Border Margin="16" Style="{StaticResource Card}">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Top">
-                <TextBlock Text="AMOUNT PAYABLE" Style="{StaticResource Caption}" />
-                <TextBlock x:Name="TotalText" FontSize="36" FontWeight="Bold" FontFamily="Consolas"
-                           Foreground="{DynamicResource App.Accent}" />
-                <Border Height="1" Background="{DynamicResource App.Border}" Margin="0,12" />
-            </StackPanel>
+    <Grid Margin="24">
 
-            <StackPanel DockPanel.Dock="Bottom">
-                <Border Height="1" Background="{DynamicResource App.Border}" Margin="0,12" />
+        <!-- ══════════ take payment ══════════ -->
+        <StackPanel x:Name="PayPanel">
+            <TextBlock Text="TOTAL" Style="{StaticResource Label}" HorizontalAlignment="Center" />
+            <TextBlock x:Name="TotalText" Style="{StaticResource Display}"
+                       HorizontalAlignment="Center"
+                       Foreground="{DynamicResource App.Accent}" />
 
-                <Grid Margin="0,0,0,6">
-                    <TextBlock Text="Tendered" Foreground="{DynamicResource App.TextMuted}" />
-                    <TextBlock x:Name="TenderedText" Style="{StaticResource Numeric}"
-                               FontWeight="SemiBold" />
-                </Grid>
+            <TextBlock x:Name="SummaryText" Style="{StaticResource Muted}"
+                       HorizontalAlignment="Center" Margin="0,2,0,0" />
 
-                <Grid Margin="0,0,0,12">
-                    <TextBlock x:Name="BalanceLabel" Text="Change due" FontWeight="SemiBold" />
-                    <TextBlock x:Name="BalanceText" Style="{StaticResource Numeric}"
-                               FontWeight="Bold" FontSize="16" />
-                </Grid>
+            <Border Style="{StaticResource Divider}" Margin="0,20,0,20" />
 
-                <CheckBox x:Name="PrintCheck" Content="Print receipt" IsChecked="True"
-                          Foreground="{DynamicResource App.Text}" Margin="0,0,0,12" />
+            <TextBlock Text="HOW IS THE CUSTOMER PAYING?"
+                       Style="{StaticResource Label}" Margin="0,0,0,10" />
 
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="1.4*" />
-                    </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" Content="Cancel" Click="OnCancelClick"
-                            IsCancel="True" Height="42" />
-                    <Button x:Name="ConfirmButton" Grid.Column="2" Content="Save Bill"
-                            Style="{StaticResource SuccessButton}"
-                            Click="OnConfirmClick" IsDefault="True" Height="42" />
-                </Grid>
-            </StackPanel>
+            <UniformGrid x:Name="TenderGrid" Columns="2" Rows="2">
+                <Button x:Name="CashButton" Content="CASH" Style="{StaticResource TenderButton}"
+                        Margin="0,0,6,6" Click="OnTenderClick" Tag="Cash" />
+                <Button Content="UPI" Style="{StaticResource TenderButton}"
+                        Margin="6,0,0,6" Click="OnTenderClick" Tag="Upi" />
+                <Button Content="CARD" Style="{StaticResource TenderButton}"
+                        Margin="0,6,6,0" Click="OnTenderClick" Tag="Card" />
+                <Button x:Name="CreditButton" Content="CREDIT" Style="{StaticResource TenderButton}"
+                        Margin="6,6,0,0" Click="OnTenderClick" Tag="Credit" />
+            </UniformGrid>
 
-            <StackPanel>
-                <TextBlock Text="SPLIT THE PAYMENT ACROSS ANY OF THESE"
-                           Style="{StaticResource Caption}" Margin="0,0,0,10" />
+            <TextBlock x:Name="CreditNote" Style="{StaticResource Muted}"
+                       Margin="0,12,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource App.TextFaint}" />
 
-                <Grid Margin="0,0,0,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="90" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Cash" VerticalAlignment="Center" />
-                    <TextBox x:Name="CashBox" Grid.Column="1" FontFamily="Consolas"
-                             HorizontalContentAlignment="Right"
-                             TextChanged="OnAmountChanged" />
-                </Grid>
+            <Button Content="Cancel" Style="{StaticResource GhostButton}"
+                    HorizontalAlignment="Center" Margin="0,14,0,0"
+                    IsCancel="True" Click="OnCancelClick" />
+        </StackPanel>
 
-                <Grid Margin="0,0,0,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="90" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="UPI" VerticalAlignment="Center" />
-                    <TextBox x:Name="UpiBox" Grid.Column="1" FontFamily="Consolas"
-                             HorizontalContentAlignment="Right"
-                             TextChanged="OnAmountChanged" />
-                </Grid>
+        <!-- ══════════ done ══════════ -->
+        <StackPanel x:Name="DonePanel" Visibility="Collapsed" VerticalAlignment="Center">
+            <Border Width="60" Height="60" CornerRadius="30" HorizontalAlignment="Center"
+                    Background="{DynamicResource App.SuccessSoft}">
+                <TextBlock Text="✓" FontSize="32" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource App.Success}" />
+            </Border>
 
-                <Grid Margin="0,0,0,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="90" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Card" VerticalAlignment="Center" />
-                    <TextBox x:Name="CardBox" Grid.Column="1" FontFamily="Consolas"
-                             HorizontalContentAlignment="Right"
-                             TextChanged="OnAmountChanged" />
-                </Grid>
+            <TextBlock Text="PAYMENT COMPLETE" FontSize="18" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" Margin="0,16,0,0" />
+            <TextBlock x:Name="DoneNumberText" Style="{StaticResource Muted}"
+                       HorizontalAlignment="Center" Margin="0,4,0,0" />
+            <TextBlock x:Name="DoneAmountText" Style="{StaticResource Display}"
+                       FontSize="34" HorizontalAlignment="Center" Margin="0,10,0,0" />
 
-                <Grid Margin="0,0,0,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="90" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock Text="Credit" VerticalAlignment="Center" />
-                        <TextBlock x:Name="CreditHint" FontSize="10"
-                                   Foreground="{DynamicResource App.TextMuted}"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
-                    <TextBox x:Name="CreditBox" Grid.Column="1" FontFamily="Consolas"
-                             HorizontalContentAlignment="Right"
-                             VerticalAlignment="Top"
-                             TextChanged="OnAmountChanged" />
-                </Grid>
+            <Border Style="{StaticResource Divider}" Margin="0,20,0,16" />
 
-                <TextBlock Text="Tip: leave everything blank to tender the full amount in cash."
-                           FontSize="11" TextWrapping="Wrap"
-                           Foreground="{DynamicResource App.TextMuted}" Margin="0,4,0,0" />
-            </StackPanel>
-        </DockPanel>
-    </Border>
+            <Button x:Name="CustomerCopyButton" Content="PRINT CUSTOMER COPY"
+                    Style="{StaticResource PrimaryButton}" Height="46"
+                    Click="OnPrintCustomerClick" Margin="0,0,0,8" />
+            <Button x:Name="OfficeCopyButton" Content="PRINT OFFICE COPY"
+                    Height="46" Click="OnPrintOfficeClick" />
+
+            <Button Content="Done" Style="{StaticResource GhostButton}"
+                    HorizontalAlignment="Center" Margin="0,14,0,0"
+                    IsDefault="True" Click="OnDoneClick" />
+        </StackPanel>
+    </Grid>
 </Window>

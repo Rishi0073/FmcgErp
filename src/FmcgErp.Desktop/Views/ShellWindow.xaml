@@ -3,153 +3,116 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:FmcgErp.Desktop.Views"
         xmlns:vm="clr-namespace:FmcgErp.Desktop.ViewModels"
-        Title="FMCG ERP"
-        Height="820" Width="1440"
-        MinHeight="700" MinWidth="1180"
+        Title="FMCG POS"
+        Height="880" Width="1500"
+        MinHeight="620" MinWidth="1024"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         Background="{DynamicResource App.Background}">
 
-    <Window.Resources>
-        <Style x:Key="NavButton" TargetType="Button">
-            <Setter Property="Height" Value="42" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="Padding" Value="16,0" />
-            <Setter Property="Margin" Value="8,2" />
-            <Setter Property="FontSize" Value="13.5" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Foreground" Value="{DynamicResource App.NavText}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="5">
-                            <ContentPresenter VerticalAlignment="Center"
-                                              Margin="{TemplateBinding Padding}" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1A2C46" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="NavButtonActive" TargetType="Button" BasedOn="{StaticResource NavButton}">
-            <Setter Property="Background" Value="{DynamicResource App.NavActive}" />
-            <Setter Property="Foreground" Value="{DynamicResource App.NavTextActive}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-    </Window.Resources>
-
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="196" />
+            <ColumnDefinition Width="216" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Navigation rail -->
+        <!-- ══════════ SIDEBAR ══════════ -->
         <Border Grid.Column="0" Background="{DynamicResource App.NavBackground}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="16,20,16,18">
-                    <TextBlock Text="FMCG ERP" FontSize="18" FontWeight="Bold"
-                               Foreground="{DynamicResource App.NavTextActive}" />
-                    <TextBlock Text="{Binding CompanyName}" FontSize="11.5" TextWrapping="Wrap"
-                               Foreground="{DynamicResource App.NavText}" Margin="0,3,0,0" />
+
+                <StackPanel DockPanel.Dock="Top" Margin="18,20,18,16">
+                    <TextBlock Text="FMCG POS" FontSize="17" FontWeight="Bold" />
+                    <TextBlock Text="{Binding CompanyName}" Style="{StaticResource Muted}"
+                               FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Bottom" Margin="16,0,16,16">
-                    <Border Height="1" Background="#22354F" Margin="0,0,0,12" />
-                    <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" FontSize="12.5"
-                               Foreground="{DynamicResource App.NavTextActive}" />
-                    <TextBlock Text="{Binding UserRole}" FontSize="11"
-                               Foreground="{DynamicResource App.NavText}" />
-                    <TextBlock Text="{Binding WarehouseName}" FontSize="11" Margin="0,2,0,0"
-                               Foreground="{DynamicResource App.NavText}" />
-                    <Button Content="Switch theme (Ctrl+D)"
-                            Command="{Binding ToggleThemeCommand}"
-                            Style="{StaticResource NavButton}"
-                            Margin="-8,10,0,0" Height="34" FontSize="12" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="18,0,18,16">
+                    <Border Style="{StaticResource Divider}" Margin="0,0,0,12" />
+                    <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" FontSize="13" />
+                    <TextBlock Text="{Binding UserRole}" Style="{StaticResource Muted}"
+                               FontSize="11.5" />
+                    <Button Content="Switch theme" Style="{StaticResource GhostButton}"
+                            HorizontalAlignment="Left" Margin="-10,8,0,0" FontSize="12"
+                            Command="{Binding ToggleThemeCommand}" />
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Top">
-                    <Button Content="Billing  (Ctrl+1)"
-                            Command="{Binding NavigateCommand}"
-                            CommandParameter="{x:Static vm:ShellPage.Pos}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsPosPage}" Value="True">
-                                        <Setter Property="Background"
-                                                Value="{DynamicResource App.NavActive}" />
-                                        <Setter Property="Foreground"
-                                                Value="{DynamicResource App.NavTextActive}" />
-                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="🏠   Dashboard"
+                                 IsChecked="{Binding IsDashboard, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Dashboard}" />
 
-                    <Button Content="Products  (Ctrl+2)"
-                            Command="{Binding NavigateCommand}"
-                            CommandParameter="{x:Static vm:ShellPage.Products}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsProductsPage}" Value="True">
-                                        <Setter Property="Background"
-                                                Value="{DynamicResource App.NavActive}" />
-                                        <Setter Property="Foreground"
-                                                Value="{DynamicResource App.NavTextActive}" />
-                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="🧾   Billing"
+                                 IsChecked="{Binding IsBilling, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Billing}" />
 
-                    <Button Content="Dashboard  (Ctrl+3)"
-                            Command="{Binding NavigateCommand}"
-                            CommandParameter="{x:Static vm:ShellPage.Dashboard}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsDashboardPage}" Value="True">
-                                        <Setter Property="Background"
-                                                Value="{DynamicResource App.NavActive}" />
-                                        <Setter Property="Foreground"
-                                                Value="{DynamicResource App.NavTextActive}" />
-                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="👥   Customers"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Customers}" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="🚚   Feriwalas"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Feriwalas}" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="📦   Products"
+                                 IsChecked="{Binding IsProducts, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Products}" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="🛒   Purchases"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Purchases}" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="📊   Reports"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Reports}" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="⚙   Settings"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Settings}" />
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- Content -->
+        <!-- ══════════ CONTENT ══════════ -->
         <Grid Grid.Column="1">
-            <views:PosView DataContext="{Binding Pos}"
-                           Visibility="{Binding DataContext.IsPosPage,
-                                RelativeSource={RelativeSource AncestorType=Window},
-                                Converter={StaticResource BoolToVisibility}}" />
+            <views:BillingView DataContext="{Binding Billing}"
+                               Visibility="{Binding DataContext.IsBilling,
+                                   RelativeSource={RelativeSource AncestorType=Window},
+                                   Converter={StaticResource BoolToVisibility}}" />
 
             <views:ProductsView DataContext="{Binding Products}"
-                                Visibility="{Binding DataContext.IsProductsPage,
+                                Visibility="{Binding DataContext.IsProducts,
+                                    RelativeSource={RelativeSource AncestorType=Window},
+                                    Converter={StaticResource BoolToVisibility}}" />
+
+            <views:DashboardView DataContext="{Binding Dashboard}"
+                                 Visibility="{Binding DataContext.IsDashboard,
                                      RelativeSource={RelativeSource AncestorType=Window},
                                      Converter={StaticResource BoolToVisibility}}" />
 
-            <views:DashboardView DataContext="{Binding Dashboard}"
-                                 Visibility="{Binding DataContext.IsDashboardPage,
-                                      RelativeSource={RelativeSource AncestorType=Window},
-                                      Converter={StaticResource BoolToVisibility}}" />
+            <!-- Sections still to be built say so plainly rather than showing an empty screen. -->
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420"
+                        Visibility="{Binding IsPlaceholder,
+                            Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding PlaceholderTitle}" Style="{StaticResource PageTitle}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding PlaceholderDetail}" Style="{StaticResource Muted}"
+                           TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0" />
+                <Border Style="{StaticResource Chip}" HorizontalAlignment="Center" Margin="0,18,0,0">
+                    <TextBlock Text="Not built yet" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource App.Accent}" />
+                </Border>
+            </StackPanel>
         </Grid>
     </Grid>
 </Window>

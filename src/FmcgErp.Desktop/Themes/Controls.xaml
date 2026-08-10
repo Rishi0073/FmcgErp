@@ -5,78 +5,146 @@
     <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
     <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
     <conv:NullToVisibilityConverter x:Key="NullToVisibility" />
+    <conv:EmptyToVisibilityConverter x:Key="EmptyToVisibility" />
+    <conv:ZeroToVisibilityConverter x:Key="ZeroToVisibility" />
     <conv:BoolToBrushConverter x:Key="BoolToBrush" />
     <conv:EnumEqualsConverter x:Key="EnumEquals" />
 
-    <FontFamily x:Key="App.Font">Segoe UI</FontFamily>
-    <!-- Tabular figures keep rupee columns vertically aligned as digits change. -->
-    <FontFamily x:Key="App.NumericFont">Consolas</FontFamily>
+    <!-- ══════════════ TYPE ══════════════
+         Segoe UI Variable is the Windows 11 UI face and falls back cleanly on Windows 10.
+         Numbers use the same family: a POS reads amounts constantly, and Segoe's lining
+         figures are already tabular-width, so columns stay aligned without a mono font. -->
+    <FontFamily x:Key="App.Font">Segoe UI Variable Text, Segoe UI, Inter</FontFamily>
+    <FontFamily x:Key="App.DisplayFont">Segoe UI Variable Display, Segoe UI, Inter</FontFamily>
+
+    <CornerRadius x:Key="App.CornerSmall">4</CornerRadius>
+    <CornerRadius x:Key="App.Corner">8</CornerRadius>
+    <CornerRadius x:Key="App.CornerLarge">12</CornerRadius>
+
+    <!-- ══════════════ TEXT ══════════════ -->
+
+    <Style TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+
+    <!-- Small uppercase label above a value. Letter-spacing keeps caps legible at 11px. -->
+    <Style x:Key="Label" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+    </Style>
+
+    <!-- Kept under the old name so existing views keep rendering. -->
+    <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource Label}" />
+
+    <Style x:Key="Muted" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+    </Style>
+
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource App.DisplayFont}" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+    </Style>
+
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+
+    <!-- The bill total. Deliberately the largest thing on the screen. -->
+    <Style x:Key="Display" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource App.DisplayFont}" />
+        <Setter Property="FontSize" Value="46" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+
+    <Style x:Key="Numeric" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+    </Style>
+
+    <!-- ══════════════ SURFACES ══════════════ -->
 
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource App.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding" Value="14" />
+        <Setter Property="CornerRadius" Value="{StaticResource App.Corner}" />
+        <Setter Property="Padding" Value="16" />
     </Style>
 
-    <Style TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    <!-- No border at all: for cards that sit on the page background and need no separation. -->
+    <Style x:Key="Panel" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource App.Surface}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource App.Corner}" />
+        <Setter Property="Padding" Value="16" />
     </Style>
 
-    <Style x:Key="Caption" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+    <Style x:Key="Divider" TargetType="Border">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource App.Border}" />
     </Style>
 
-    <Style x:Key="SectionTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="Margin" Value="0,0,0,10" />
-    </Style>
-
-    <Style x:Key="Numeric" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource App.NumericFont}" />
-        <Setter Property="HorizontalAlignment" Value="Right" />
-        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-    </Style>
+    <!-- ══════════════ INPUTS ══════════════ -->
 
     <Style TargetType="TextBox">
         <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="10,8" />
         <Setter Property="Background" Value="{DynamicResource App.Surface}" />
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="CaretBrush" Value="{DynamicResource App.Text}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource App.Accent}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource App.Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource App.BorderStrong}" />
         <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="Bd"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="4">
+                    <Grid>
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource App.CornerSmall}" />
+                        <!-- Fluent's focus affordance: a 2px accent rule along the bottom edge
+                             rather than a heavier box, so the field does not jump on focus. -->
+                        <Border x:Name="Focus" Height="2" VerticalAlignment="Bottom"
+                                Margin="1,0,1,0" Visibility="Collapsed"
+                                Background="{DynamicResource App.Accent}"
+                                CornerRadius="0,0,3,3" />
                         <ScrollViewer x:Name="PART_ContentHost"
                                       Margin="{TemplateBinding Padding}"
-                                      VerticalAlignment="Center" />
-                    </Border>
+                                      VerticalAlignment="Center"
+                                      Focusable="False" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
                             <Setter TargetName="Bd" Property="BorderBrush"
                                     Value="{DynamicResource App.Accent}" />
-                            <Setter TargetName="Bd" Property="BorderThickness" Value="1.6" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Background"
                                     Value="{DynamicResource App.SurfaceAlt}" />
-                            <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+                            <Setter Property="Foreground" Value="{DynamicResource App.TextFaint}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -84,38 +152,54 @@
         </Setter>
     </Style>
 
-    <Style x:Key="ScanBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-        <Setter Property="FontSize" Value="19" />
-        <Setter Property="FontFamily" Value="{StaticResource App.NumericFont}" />
-        <Setter Property="Padding" Value="12,10" />
+    <!-- The one input the cashier lives in. Big enough to read across the counter. -->
+    <Style x:Key="SearchBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="Padding" Value="16,13" />
+        <Setter Property="Background" Value="{DynamicResource App.Surface}" />
+    </Style>
+
+    <!-- Alias kept so views still on the old name keep building during the redesign. -->
+    <Style x:Key="ScanBox" TargetType="TextBox" BasedOn="{StaticResource SearchBox}" />
+    <FontFamily x:Key="App.NumericFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+
+    <!-- Right-aligned money entry, used in the bill grid and Quick Sale. -->
+    <Style x:Key="MoneyBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+        <Setter Property="FontSize" Value="15" />
     </Style>
 
     <Style TargetType="PasswordBox">
         <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="10,8" />
         <Setter Property="Background" Value="{DynamicResource App.Surface}" />
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="CaretBrush" Value="{DynamicResource App.Text}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource App.Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource App.BorderStrong}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
-                    <Border x:Name="Bd"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="4">
+                    <Grid>
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource App.CornerSmall}" />
+                        <Border x:Name="Focus" Height="2" VerticalAlignment="Bottom"
+                                Margin="1,0,1,0" Visibility="Collapsed"
+                                Background="{DynamicResource App.Accent}"
+                                CornerRadius="0,0,3,3" />
                         <ScrollViewer x:Name="PART_ContentHost"
                                       Margin="{TemplateBinding Padding}"
-                                      VerticalAlignment="Center" />
-                    </Border>
+                                      VerticalAlignment="Center" Focusable="False" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
                             <Setter TargetName="Bd" Property="BorderBrush"
                                     Value="{DynamicResource App.Accent}" />
-                            <Setter TargetName="Bd" Property="BorderThickness" Value="1.6" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -123,11 +207,24 @@
         </Setter>
     </Style>
 
+    <Style TargetType="ComboBox">
+        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+        <Setter Property="Background" Value="{DynamicResource App.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource App.BorderStrong}" />
+    </Style>
+
+    <!-- ══════════════ BUTTONS ══════════════ -->
+
+    <!-- Default is Fluent's "standard" button: subtle, for secondary actions. -->
     <Style TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="Padding" Value="16,9" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Background" Value="{DynamicResource App.Surface}" />
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
@@ -140,20 +237,23 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="4">
-                        <ContentPresenter HorizontalAlignment="Center"
-                                          VerticalAlignment="Center"
-                                          Margin="{TemplateBinding Padding}" />
+                            CornerRadius="{StaticResource App.CornerSmall}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Margin="{TemplateBinding Padding}"
+                                          RecognizesAccessKey="True" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.9" />
                         </Trigger>
+                        <!-- Press feedback is instant opacity, not an animation: at a busy
+                             counter a transition is latency the cashier can feel. -->
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.75" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -164,52 +264,113 @@
 
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{DynamicResource App.Accent}" />
-        <Setter Property="Foreground" Value="{DynamicResource App.TextInverse}" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
         <Setter Property="BorderBrush" Value="{DynamicResource App.Accent}" />
     </Style>
 
+    <!-- Borderless text button for low-emphasis actions inside a panel. -->
+    <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource App.Accent}" />
+        <Setter Property="Padding" Value="10,7" />
+    </Style>
+
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
+    </Style>
+
+    <!-- The one green thing in the app: payment complete. -->
     <Style x:Key="SuccessButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{DynamicResource App.Success}" />
         <Setter Property="Foreground" Value="#FFFFFF" />
         <Setter Property="BorderBrush" Value="{DynamicResource App.Success}" />
-        <Setter Property="FontSize" Value="15" />
-        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Padding" Value="18,14" />
     </Style>
 
-    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{DynamicResource App.DangerSoft}" />
-        <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource App.Danger}" />
-    </Style>
-
-    <Style TargetType="ComboBox">
-        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="Padding" Value="8,5" />
-        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+    <!-- Big square tender buttons in the payment dialog. -->
+    <Style x:Key="TenderButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Height" Value="64" />
         <Setter Property="Background" Value="{DynamicResource App.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource App.BorderStrong}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource App.Accent}" />
+                <Setter Property="Background" Value="{DynamicResource App.AccentSoft}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
+
+    <!-- ══════════════ SIDEBAR ══════════════ -->
+
+    <Style x:Key="NavItem" TargetType="RadioButton">
+        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource App.NavText}" />
+        <Setter Property="Height" Value="40" />
+        <!-- Never take keyboard focus. A barcode scanner types like a keyboard, and if focus
+             ever rested here a scan would page through the app instead of adding an item. -->
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Margin" Value="8,2" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid>
+                        <Border x:Name="Bd" CornerRadius="{StaticResource App.CornerSmall}"
+                                Background="Transparent" />
+                        <!-- Win11 marks the selected nav item with a rounded accent bar on the
+                             leading edge rather than filling the whole row with colour. -->
+                        <Border x:Name="Marker" Width="3" Height="18" Margin="4,0,0,0"
+                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                CornerRadius="2" Background="{DynamicResource App.Accent}"
+                                Visibility="Collapsed" />
+                        <ContentPresenter VerticalAlignment="Center" Margin="18,0,12,0" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background"
+                                    Value="{DynamicResource App.NavHover}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background"
+                                    Value="{DynamicResource App.NavActive}" />
+                            <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ══════════════ GRID ══════════════ -->
 
     <Style TargetType="DataGridColumnHeader">
         <Setter Property="Background" Value="{DynamicResource App.GridHeader}" />
         <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
         <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
-        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Padding" Value="9,8" />
+        <Setter Property="Padding" Value="12,10" />
         <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
-        <Setter Property="BorderThickness" Value="0,0,1,1" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
 
     <Style TargetType="DataGridRow">
-        <Setter Property="Background" Value="{DynamicResource App.Surface}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="15" />
         <Style.Triggers>
-            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                <Setter Property="Background" Value="{DynamicResource App.RowAlt}" />
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource App.RowHover}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource App.Selection}" />
@@ -220,13 +381,13 @@
 
     <Style TargetType="DataGridCell">
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="8,7" />
+        <Setter Property="Padding" Value="12,10" />
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridCell">
-                    <Border Background="{TemplateBinding Background}"
-                            BorderThickness="0"
+                    <Border Background="{TemplateBinding Background}" BorderThickness="0"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter VerticalAlignment="Center" />
                     </Border>
@@ -241,21 +402,21 @@
     </Style>
 
     <Style TargetType="DataGrid">
-        <Setter Property="Background" Value="{DynamicResource App.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="RowBackground" Value="{DynamicResource App.Surface}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="RowBackground" Value="Transparent" />
+        <Setter Property="AlternatingRowBackground" Value="Transparent" />
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource App.Border}" />
         <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HeadersVisibility" Value="Column" />
-        <Setter Property="AlternationCount" Value="2" />
-        <Setter Property="RowHeight" Value="34" />
+        <Setter Property="RowHeight" Value="48" />
         <Setter Property="AutoGenerateColumns" Value="False" />
         <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserResizeRows" Value="False" />
+        <Setter Property="CanUserSortColumns" Value="False" />
         <Setter Property="SelectionMode" Value="Single" />
         <Setter Property="SelectionUnit" Value="FullRow" />
-        <!-- Virtualisation is what keeps a 100k-row product grid scrolling smoothly. -->
         <Setter Property="EnableRowVirtualization" Value="True" />
         <Setter Property="EnableColumnVirtualization" Value="True" />
         <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
@@ -263,19 +424,31 @@
         <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
     </Style>
 
-    <Style x:Key="ChipBorder" TargetType="Border">
+    <!-- ══════════════ BITS ══════════════ -->
+
+    <Style x:Key="Chip" TargetType="Border">
         <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="Padding" Value="9,3" />
         <Setter Property="Background" Value="{DynamicResource App.AccentSoft}" />
     </Style>
 
+    <!-- Retained under its old name for views not yet migrated. -->
+    <Style x:Key="ChipBorder" TargetType="Border" BasedOn="{StaticResource Chip}" />
+
     <Style x:Key="KeyHint" TargetType="Border">
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="6,2" />
         <Setter Property="Margin" Value="0,0,6,0" />
         <Setter Property="Background" Value="{DynamicResource App.SurfaceAlt}" />
         <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
         <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style x:Key="KeyHintText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource App.Font}" />
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource App.TextFaint}" />
     </Style>
 
 </ResourceDictionary>

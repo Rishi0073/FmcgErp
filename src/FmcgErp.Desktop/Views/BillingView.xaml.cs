@@ -1,0 +1,314 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Threading;
+using FmcgErp.Core.Catalog;
+using FmcgErp.Desktop.ViewModels;
+
+namespace FmcgErp.Desktop.Views;
+
+public partial class BillingView : UserControl
+{
+    public BillingView()
+    {
+        InitializeComponent();
+
+        Loaded += (_, _) => FocusSearch();
+        PreviewKeyDown += OnPreviewKeyDown;
+        PreviewTextInput += OnPreviewTextInput;
+
+        // Coming back from another screen, the caret belongs in the search box.
+        IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is true) FocusSearch();
+        };
+    }
+
+    private BillingViewModel? Vm => DataContext as BillingViewModel;
+
+    private void FocusSearch() =>
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+        }), DispatcherPriority.Input);
+
+    /// <summary>
+    /// Sends stray typing to the search box.
+    ///
+    /// A USB scanner is just a fast keyboard, and it fires wherever focus happens to be. Without
+    /// this, a scan made while focus sat on a button or the grid would be silently swallowed —
+    /// or worse, activate whatever had focus. Anything typed outside a real text field is
+    /// therefore redirected here, which also means the cashier can simply start typing.
+    /// </summary>
+    private void OnPreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.Text)) return;
+
+        // Already typing into a field — leave it alone.
+        if (Keyboard.FocusedElement is TextBox or PasswordBox) return;
+
+        SearchBox.Focus();
+        SearchBox.Text += e.Text;
+        SearchBox.CaretIndex = SearchBox.Text.Length;
+        e.Handled = true;
+    }
+
+    // ───────────────────────── search ─────────────────────────
+
+    private async void OnSearchKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Vm is null) return;
+
+        switch (e.Key)
+        {
+            case Key.Enter:
+                e.Handled = true;
+                if (Vm.IsSearchOpen && Vm.SelectedSearchResult is not null)
+                    Vm.AddSelectedSearchResultCommand.Execute(null);
+                else
+                    await Vm.SubmitScanCommand.ExecuteAsync(null);
+                break;
+
+            // Down/Up walk the results without the caret leaving the box, so the whole
+            // search-and-pick runs from the home row.
+            case Key.Down when Vm.IsSearchOpen:
+                e.Handled = true;
+                MoveSelection(1);
+                break;
+
+            case Key.Up when Vm.IsSearchOpen:
+                e.Handled = true;
+                MoveSelection(-1);
+                break;
+
+            case Key.Escape:
+                e.Handled = true;
+                if (Vm.IsSearchOpen) Vm.CloseSearchCommand.Execute(null);
+                else Vm.ScanText = "";
+                break;
+        }
+    }
+
+    private void MoveSelection(int delta)
+    {
+        if (Vm is null || Vm.SearchResults.Count == 0) return;
+
+        var index = Vm.SelectedSearchResult is null
+            ? -1
+            : Vm.SearchResults.IndexOf(Vm.SelectedSearchResult);
+
+        index = Math.Clamp(index + delta, 0, Vm.SearchResults.Count - 1);
+        Vm.SelectedSearchResult = Vm.SearchResults[index];
+        ResultsList.ScrollIntoView(Vm.SelectedSearchResult);
+    }
+
+    /// <summary>
+    /// Adds the clicked result. The popup keeps focus in the search box by design, so no
+    /// selection event reaches the view-model on a click — this supplies it. Resolving the row
+    /// container means clicks on the scrollbar or padding are ignored.
+    /// </summary>
+    private void OnSearchResultClicked(object sender, MouseButtonEventArgs e)
+    {
+        if (Vm is null || e.OriginalSource is not DependencyObject source) return;
+
+        if (ItemsControl.ContainerFromElement(ResultsList, source)
+            is not ListBoxItem { DataContext: ProductLookup product })
+        {
+            return;
+        }
+
+        e.Handled = true;
+        Vm.SelectedSearchResult = product;
+        Vm.AddSelectedSearchResultCommand.Execute(null);
+        FocusSearch();
+    }
+
+    // ───────────────────────── tabs ─────────────────────────
+
+    private void OnTabClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null || sender is not ToggleButton { DataContext: BillTabViewModel tab }) return;
+
+        Vm.ActiveTab = tab;
+        FocusSearch();
+    }
+
+    private void OnCloseTabClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null || sender is not Button { DataContext: BillTabViewModel tab }) return;
+
+        // Stop the click bubbling to the tab underneath, which would select what we just closed.
+        e.Handled = true;
+        Vm.CloseBillCommand.Execute(tab);
+        FocusSearch();
+    }
+
+    // ───────────────────────── quick sale ─────────────────────────
+
+    private void OnQuickSaleKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Vm is null) return;
+
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            Vm.AddQuickSaleCommand.Execute(null);
+            FocusSearch();
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            Vm.CloseQuickSaleCommand.Execute(null);
+            FocusSearch();
+        }
+    }
+
+    private void OpenQuickSale()
+    {
+        if (Vm is null) return;
+
+        Vm.OpenQuickSaleCommand.Execute(null);
+
+        // Price is the first thing worth typing; the name is optional.
+        Dispatcher.BeginInvoke(new Action(() => QuickPrice.Focus()), DispatcherPriority.Input);
+    }
+
+    // ───────────────────────── products ─────────────────────────
+
+    private async void OnAddProductClick(object sender, RoutedEventArgs e) =>
+        await AddProductAsync();
+
+    private async Task AddProductAsync()
+    {
+        if (Vm is null) return;
+
+        var dialog = new AddProductDialog { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() != true || dialog.Created is null) return;
+
+        // Straight onto the bill: the point of adding it here was to sell it now.
+        Vm.AddProduct(dialog.Created, 1m);
+        FocusSearch();
+    }
+
+    private async void OnPriceTierChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Vm is null || !IsLoaded) return;
+
+        await Vm.RepriceActiveTabAsync();
+    }
+
+    // ───────────────────────── payment ─────────────────────────
+
+    private async void OnPaymentClick(object sender, RoutedEventArgs e) => await TakePaymentAsync();
+
+    private async Task TakePaymentAsync()
+    {
+        if (Vm?.ActiveTab is null || Vm.ActiveTab.IsEmpty) return;
+
+        // Commit a half-typed cell before the total is read.
+        LinesGrid.CommitEdit(DataGridEditingUnit.Row, true);
+
+        var dialog = new PaymentDialog(Vm, Vm.ActiveTab) { Owner = Window.GetWindow(this) };
+        dialog.ShowDialog();
+
+        FocusSearch();
+    }
+
+    // ───────────────────────── keyboard ─────────────────────────
+
+    private async void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Vm is null) return;
+
+        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+
+        if (ctrl)
+        {
+            switch (e.Key)
+            {
+                case Key.N:
+                    e.Handled = true;
+                    Vm.NewBillCommand.Execute(null);
+                    FocusSearch();
+                    return;
+
+                case Key.W:
+                    e.Handled = true;
+                    Vm.CloseBillCommand.Execute(null);
+                    FocusSearch();
+                    return;
+
+                case Key.Tab:
+                    e.Handled = true;
+                    if (shift) Vm.PreviousBillCommand.Execute(null);
+                    else Vm.NextBillCommand.Execute(null);
+                    FocusSearch();
+                    return;
+            }
+        }
+
+        switch (e.Key)
+        {
+            case Key.F2:
+                e.Handled = true;
+                FocusSearch();
+                break;
+
+            case Key.F3:
+                e.Handled = true;
+                await AddProductAsync();
+                break;
+
+            case Key.F4:
+                e.Handled = true;
+                OpenQuickSale();
+                break;
+
+            // F5 and F6 drop straight into the price / quantity cell of the selected line.
+            case Key.F5:
+                e.Handled = true;
+                EditSelectedCell(1);
+                break;
+
+            case Key.F6:
+                e.Handled = true;
+                EditSelectedCell(2);
+                break;
+
+            case Key.F8:
+                e.Handled = true;
+                await TakePaymentAsync();
+                break;
+
+            case Key.Delete when CanDeleteLine():
+                e.Handled = true;
+                Vm.RemoveLineCommand.Execute(null);
+                break;
+        }
+    }
+
+    private void EditSelectedCell(int columnIndex)
+    {
+        if (Vm?.ActiveTab?.SelectedLine is null) return;
+
+        LinesGrid.CurrentCell = new DataGridCellInfo(
+            Vm.ActiveTab.SelectedLine, LinesGrid.Columns[columnIndex]);
+        LinesGrid.Focus();
+        LinesGrid.BeginEdit();
+    }
+
+    /// <summary>
+    /// Delete removes a line only when the grid really has focus and no cell is mid-edit —
+    /// otherwise it would swallow the keystroke while a quantity is being corrected.
+    /// </summary>
+    private bool CanDeleteLine()
+    {
+        if (Vm?.ActiveTab?.SelectedLine is null) return false;
+        if (Keyboard.FocusedElement is TextBox) return false;
+
+        return LinesGrid.IsKeyboardFocusWithin;
+    }
+}

@@ -33,8 +33,13 @@ public class ThermalReceiptBuilder
 
     public int Width => _width;
 
+    /// <param name="copyLabel">
+    /// Printed under the header to tell two otherwise identical copies apart, e.g. "CUSTOMER COPY"
+    /// or "OFFICE COPY". Null prints a single unlabelled receipt.
+    /// </param>
     public static byte[] Build(
-        Company company, SalesInvoice invoice, ThermalPaper paper, bool openCashDrawer)
+        Company company, SalesInvoice invoice, ThermalPaper paper, bool openCashDrawer,
+        string? copyLabel = null)
     {
         var b = new ThermalReceiptBuilder(paper);
 
@@ -48,6 +53,13 @@ public class ThermalReceiptBuilder
         if (!string.IsNullOrWhiteSpace(company.City)) b.Line(company.City);
         if (!string.IsNullOrWhiteSpace(company.Phone)) b.Line($"Ph: {company.Phone}");
         if (!string.IsNullOrWhiteSpace(company.Gstin)) b.Line($"GSTIN: {company.Gstin}");
+
+        if (!string.IsNullOrWhiteSpace(copyLabel))
+        {
+            b.Bold(true);
+            b.Line(copyLabel.ToUpperInvariant());
+            b.Bold(false);
+        }
 
         b.Left();
         b.Divider();
@@ -173,7 +185,8 @@ public class ThermalReceiptBuilder
         var amount = $"{line.LineTotal:0.00}";
 
         // Name on its own row keeps long FMCG names ("Balaji Simply Salted Wafers 30g") readable.
-        Line(Truncate(line.ProductName, _width));
+        // DisplayName covers Quick Sale lines that were never given a name.
+        Line(Truncate(line.DisplayName, _width));
 
         var right = $"{qty} x {rate}".PadRight(_width - amount.Length - 2);
         Line("  " + right[..Math.Max(0, _width - amount.Length - 2)] + amount);

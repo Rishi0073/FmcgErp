@@ -1,104 +1,94 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using FmcgErp.Core.Billing;
+using FmcgErp.Desktop.ViewModels;
 using FmcgErp.Domain;
 
 namespace FmcgErp.Desktop.Views;
 
+/// <summary>
+/// Two steps and no typing: pick how the customer paid, then print. The whole bill goes to the
+/// chosen tender — splitting a wholesale counter bill across two methods is rare enough that
+/// making it a special case would slow down every ordinary sale.
+/// </summary>
 public partial class PaymentDialog : Window
 {
-    private readonly decimal _grandTotal;
-    private readonly bool _customerSelected;
+    private readonly BillingViewModel _vm;
+    private readonly BillTabViewModel _tab;
 
-    public PaymentDialog(decimal grandTotal, bool customerSelected)
+    private long? _invoiceId;
+
+    public PaymentDialog(BillingViewModel vm, BillTabViewModel tab)
     {
         InitializeComponent();
 
-        _grandTotal = grandTotal;
-        _customerSelected = customerSelected;
+        _vm = vm;
+        _tab = tab;
 
-        TotalText.Text = grandTotal.ToString("N2");
-        CashBox.Text = grandTotal.ToString("0.00");
+        TotalText.Text = tab.Total.ToString("₹#,##0.00");
+        SummaryText.Text = $"{tab.ItemCount} item(s) · {tab.CustomerLabel}";
 
-        CreditHint.Text = customerSelected
-            ? "Added to the customer's ledger"
-            : "Pick a customer first";
-        CreditBox.IsEnabled = customerSelected;
+        // Credit needs a ledger to charge, which means a named customer.
+        var hasCustomer = tab.Customer is not null;
+        CreditButton.IsEnabled = hasCustomer;
+        CreditNote.Text = hasCustomer
+            ? $"Credit adds ₹{tab.Total:N2} to {tab.Customer!.Name}'s outstanding."
+            : "Select a customer on the bill to sell on credit.";
 
-        Loaded += (_, _) =>
-        {
-            CashBox.Focus();
-            CashBox.SelectAll();
-        };
-
-        UpdateTotals();
+        Loaded += (_, _) => CashButton.Focus();
     }
 
-    public List<BillDraftPayment> Payments { get; } = new();
-    public bool PrintReceipt => PrintCheck.IsChecked == true;
-
-    private void OnAmountChanged(object sender, TextChangedEventArgs e) => UpdateTotals();
-
-    private void UpdateTotals()
+    private async void OnTenderClick(object sender, RoutedEventArgs e)
     {
-        // Guard against the handler firing while XAML is still initialising the fields.
-        if (TenderedText is null) return;
+        if (sender is not Button { Tag: string tag }) return;
+        if (!Enum.TryParse<PaymentMode>(tag, out var mode)) return;
 
-        var tendered = Parse(CashBox) + Parse(UpiBox) + Parse(CardBox) + Parse(CreditBox);
-        var difference = tendered - _grandTotal;
+        foreach (var button in FindTenderButtons()) button.IsEnabled = false;
 
-        TenderedText.Text = tendered.ToString("N2");
+        // Credit is recorded as unpaid so the balance lands on the customer's ledger.
+        var payments = mode == PaymentMode.Credit
+            ? Array.Empty<BillDraftPayment>()
+            : [new BillDraftPayment { Mode = mode, Amount = _tab.Total }];
 
-        if (difference >= 0m)
+        var invoice = await _vm.CheckoutAsync(payments);
+
+        if (invoice is null)
         {
-            BalanceLabel.Text = "Change due";
-            BalanceText.Text = difference.ToString("N2");
-            BalanceText.Foreground = Brush("App.Success");
-        }
-        else
-        {
-            BalanceLabel.Text = _customerSelected ? "Goes on credit" : "Short by";
-            BalanceText.Text = Math.Abs(difference).ToString("N2");
-            BalanceText.Foreground = Brush(_customerSelected ? "App.Warning" : "App.Danger");
+            foreach (var button in FindTenderButtons()) button.IsEnabled = true;
+            CreditButton.IsEnabled = _tab.Customer is not null;
+            return;
         }
 
-        // An unpaid remainder is only allowed when there is a customer ledger to charge it to.
-        ConfirmButton.IsEnabled = difference >= 0m || _customerSelected;
+        _invoiceId = invoice.Id;
+
+        DoneNumberText.Text = invoice.InvoiceNumber;
+        DoneAmountText.Text = invoice.GrandTotal.ToString("₹#,##0.00");
+
+        PayPanel.Visibility = Visibility.Collapsed;
+        DonePanel.Visibility = Visibility.Visible;
+        CustomerCopyButton.Focus();
     }
 
-    private void OnConfirmClick(object sender, RoutedEventArgs e)
+    private IEnumerable<Button> FindTenderButtons() => TenderGrid.Children.OfType<Button>();
+
+    private async void OnPrintCustomerClick(object sender, RoutedEventArgs e)
     {
-        Payments.Clear();
+        if (_invoiceId is null) return;
+        await _vm.PrintAsync(_invoiceId.Value, "Customer Copy");
+    }
 
-        var cash = Parse(CashBox);
-        var upi = Parse(UpiBox);
-        var card = Parse(CardBox);
-        var credit = Parse(CreditBox);
-        var tendered = cash + upi + card + credit;
+    private async void OnPrintOfficeClick(object sender, RoutedEventArgs e)
+    {
+        if (_invoiceId is null) return;
+        await _vm.PrintAsync(_invoiceId.Value, "Office Copy");
+    }
 
-        // Change given back is not revenue: record only what the bill was actually worth.
-        if (cash > 0m)
-        {
-            var overpaid = Math.Max(0m, tendered - _grandTotal);
-            var recordedCash = Math.Max(0m, cash - overpaid);
-            if (recordedCash > 0m)
-                Payments.Add(new BillDraftPayment { Mode = PaymentMode.Cash, Amount = recordedCash });
-        }
-
-        if (upi > 0m) Payments.Add(new BillDraftPayment { Mode = PaymentMode.Upi, Amount = upi });
-        if (card > 0m) Payments.Add(new BillDraftPayment { Mode = PaymentMode.Card, Amount = card });
-        if (credit > 0m)
-            Payments.Add(new BillDraftPayment { Mode = PaymentMode.Credit, Amount = credit });
-
+    private void OnDoneClick(object sender, RoutedEventArgs e)
+    {
+        // The bill is settled, so retire the tab and leave a clean one ready.
+        _vm.FinishActiveBill();
         DialogResult = true;
     }
 
     private void OnCancelClick(object sender, RoutedEventArgs e) => DialogResult = false;
-
-    private static decimal Parse(TextBox box) =>
-        decimal.TryParse(box.Text, out var value) && value > 0m ? value : 0m;
-
-    private static Brush Brush(string key) =>
-        (Brush)(Application.Current.TryFindResource(key) ?? Brushes.Gray);
 }

@@ -56,11 +56,26 @@ public class SalesInvoiceLine
     public long SalesInvoiceId { get; set; }
     public int LineNumber { get; set; }
 
-    public int ProductId { get; set; }
+    /// <summary>
+    /// Null for a Quick Sale line — an item rung up with just a price and a quantity, with no
+    /// product record behind it. The counter must never be blocked because something has not
+    /// been added to the catalogue yet.
+    /// </summary>
+    public int? ProductId { get; set; }
     public int? BatchId { get; set; }
 
-    /// <summary>Snapshot of the product name at billing time so history survives renames.</summary>
+    /// <summary>
+    /// Snapshot of the product name at billing time so history survives renames. May be empty
+    /// on a Quick Sale line, where naming the item is optional.
+    /// </summary>
     public string ProductName { get; set; } = "";
+
+    /// <summary>True when this line was rung up as a Quick Sale rather than from the catalogue.</summary>
+    public bool IsQuickSale { get; set; }
+
+    /// <summary>What to show on screen and on the receipt when the item was never named.</summary>
+    public string DisplayName =>
+        string.IsNullOrWhiteSpace(ProductName) ? "Item" : ProductName;
     public string? HsnCode { get; set; }
     public string UomCode { get; set; } = "PCS";
 

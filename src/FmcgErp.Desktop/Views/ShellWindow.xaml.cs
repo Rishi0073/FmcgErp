@@ -20,33 +20,15 @@ public partial class ShellWindow : Window
     }
 
     /// <summary>
-    /// Global navigation keys. They are handled at preview level so they work no matter which
-    /// control has focus, but F-keys the billing screen owns are left for it to handle.
+    /// Only the theme toggle lives here. Ctrl+N/W/Tab belong to the billing screen's tabs, and
+    /// the F-keys are the counter's, so the shell deliberately stays out of their way.
     /// </summary>
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-
-        if (!ctrl) return;
-
-        switch (e.Key)
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && e.Key == Key.D)
         {
-            case Key.D1:
-                _vm.NavigateCommand.Execute(ShellPage.Pos);
-                e.Handled = true;
-                break;
-            case Key.D2:
-                _vm.NavigateCommand.Execute(ShellPage.Products);
-                e.Handled = true;
-                break;
-            case Key.D3:
-                _vm.NavigateCommand.Execute(ShellPage.Dashboard);
-                e.Handled = true;
-                break;
-            case Key.D:
-                _vm.ToggleThemeCommand.Execute(null);
-                e.Handled = true;
-                break;
+            e.Handled = true;
+            _vm.ToggleThemeCommand.Execute(null);
         }
     }
 }
