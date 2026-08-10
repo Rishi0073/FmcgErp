@@ -381,6 +381,11 @@ public partial class BillingViewModel : ObservableObject
             var draft = ActiveTab.ToDraft(
                 _session.CompanyId, _session.WarehouseId, _session.User?.Id);
 
+            // The tender has to travel with the draft. Without this the bill saves as fully
+            // unpaid however much the customer actually handed over, and every cash sale looks
+            // like credit.
+            draft.Payments = payments.ToList();
+
             var invoice = await _billing.SaveAsync(draft);
 
             ActiveTab.Status = BillStatus.Completed;

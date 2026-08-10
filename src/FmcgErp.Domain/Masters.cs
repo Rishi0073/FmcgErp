@@ -108,6 +108,33 @@ public class Party
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>
+/// Money collected against what a party owes, separate from any single bill.
+///
+/// A customer settles several bills with one payment far more often than they settle exactly
+/// one, so a receipt is recorded against the party and the outstanding balance is reduced —
+/// rather than pretending the money belongs to a particular invoice.
+/// </summary>
+public class PartyPayment
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+    public int PartyId { get; set; }
+
+    public decimal Amount { get; set; }
+    public PaymentMode Mode { get; set; } = PaymentMode.Cash;
+    public string? ReferenceNumber { get; set; }
+    public string? Notes { get; set; }
+
+    /// <summary>Party balance immediately after this receipt, so the ledger reads straight down.</summary>
+    public decimal BalanceAfter { get; set; }
+
+    public int? UserId { get; set; }
+    public DateTime PaidAtUtc { get; set; } = DateTime.UtcNow;
+
+    public Party? Party { get; set; }
+}
+
 public class Product
 {
     public int Id { get; set; }

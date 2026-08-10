@@ -130,9 +130,15 @@
                                 Margin="1,0,1,0" Visibility="Collapsed"
                                 Background="{DynamicResource App.Accent}"
                                 CornerRadius="0,0,3,3" />
+                        <!-- Stretch, not Center. A centred content host takes its own desired
+                             height, and when the box is given a fixed Height with a larger font
+                             the text gets cropped instead of the box growing. Stretching lets
+                             VerticalContentAlignment place the text inside the full padded area. -->
                         <ScrollViewer x:Name="PART_ContentHost"
                                       Margin="{TemplateBinding Padding}"
-                                      VerticalAlignment="Center"
+                                      VerticalAlignment="Stretch"
+                                      VerticalContentAlignment="Center"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                       Focusable="False" />
                     </Grid>
                     <ControlTemplate.Triggers>

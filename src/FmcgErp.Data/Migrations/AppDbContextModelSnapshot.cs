@@ -346,6 +346,49 @@ namespace FmcgErp.Data.Migrations
                     b.ToTable("Parties");
                 });
 
+            modelBuilder.Entity("FmcgErp.Domain.PartyPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("BalanceAfter")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PaidAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PartyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartyId");
+
+                    b.HasIndex("CompanyId", "PartyId", "PaidAtUtc");
+
+                    b.ToTable("PartyPayments");
+                });
+
             modelBuilder.Entity("FmcgErp.Domain.Product", b =>
                 {
                     b.Property<int>("Id")
@@ -941,6 +984,17 @@ namespace FmcgErp.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("FmcgErp.Domain.PartyPayment", b =>
+                {
+                    b.HasOne("FmcgErp.Domain.Party", "Party")
+                        .WithMany()
+                        .HasForeignKey("PartyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Party");
                 });
 
             modelBuilder.Entity("FmcgErp.Domain.Product", b =>

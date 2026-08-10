@@ -450,6 +450,57 @@ public class BillingViewModelTests : IAsyncLifetime
         Assert.Contains("Bill", tab.Title);
     }
 
+    /// <summary>
+    /// Regression: the tender has to reach the saved invoice. It was once accepted by checkout
+    /// and dropped on the floor, which recorded every cash sale as fully unpaid credit.
+    /// </summary>
+    [Fact]
+    public async Task WhatTheCustomerPaidIsRecordedOnTheBill()
+    {
+        var vm = CreateViewModel();
+        var lays = await ProductAsync(LaysBarcode);
+        vm.AddProduct(lays, 3m); // 60.00
+
+        var invoice = await vm.CheckoutAsync(
+            [new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 60m }]);
+
+        Assert.NotNull(invoice);
+        Assert.Equal(60m, invoice!.PaidAmount);
+        Assert.Equal(0m, invoice.BalanceAmount);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var payment = await db.SalesPayments.SingleAsync(p => p.SalesInvoiceId == invoice.Id);
+
+        Assert.Equal(PaymentMode.Cash, payment.Mode);
+        Assert.Equal(60m, payment.Amount);
+    }
+
+    [Fact]
+    public async Task ASplitTenderIsRecordedAsSeparateRows()
+    {
+        var vm = CreateViewModel();
+        var lays = await ProductAsync(LaysBarcode);
+        vm.AddProduct(lays, 5m); // 100.00
+
+        var invoice = await vm.CheckoutAsync(
+        [
+            new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 40m },
+            new BillDraftPayment { Mode = PaymentMode.Upi, Amount = 60m },
+        ]);
+
+        Assert.Equal(100m, invoice!.PaidAmount);
+        Assert.Equal(0m, invoice.BalanceAmount);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var rows = await db.SalesPayments
+            .Where(p => p.SalesInvoiceId == invoice.Id)
+            .ToListAsync();
+
+        Assert.Equal(2, rows.Count);
+        Assert.Contains(rows, p => p.Mode == PaymentMode.Cash && p.Amount == 40m);
+        Assert.Contains(rows, p => p.Mode == PaymentMode.Upi && p.Amount == 60m);
+    }
+
     [Fact]
     public async Task AQuickSaleLineSavesWithNoProductAndMovesNoStock()
     {

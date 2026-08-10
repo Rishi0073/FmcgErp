@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using FmcgErp.Core.Billing;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Core.Inventory;
+using FmcgErp.Core.Ledger;
 using FmcgErp.Core.Setup;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
@@ -89,6 +90,7 @@ public partial class App : Application
         services.AddSingleton<IProductService, ProductService>();
         services.AddSingleton<IProductCsvService, ProductCsvService>();
         services.AddSingleton<IBillingService, BillingService>();
+        services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
 
         services.AddSingleton<IInvoicePdfService, InvoicePdfService>();
@@ -100,6 +102,7 @@ public partial class App : Application
         services.AddTransient<ProductsViewModel>();
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient<CustomersViewModel>();
 
         services.AddTransient<LoginWindow>();
         services.AddTransient<ShellWindow>();

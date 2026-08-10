@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Uom> Uoms => Set<Uom>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<Party> Parties => Set<Party>();
+    public DbSet<PartyPayment> PartyPayments => Set<PartyPayment>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
     public DbSet<Batch> Batches => Set<Batch>();
@@ -72,6 +73,14 @@ public class AppDbContext : DbContext
             e.HasIndex(x => new { x.CompanyId, x.Type, x.Name });
             // Customers are looked up by phone number at the till constantly.
             e.HasIndex(x => new { x.CompanyId, x.Mobile });
+        });
+
+        b.Entity<PartyPayment>(e =>
+        {
+            e.Property(x => x.ReferenceNumber).HasMaxLength(60);
+            e.HasIndex(x => new { x.CompanyId, x.PartyId, x.PaidAtUtc });
+            e.HasOne(x => x.Party).WithMany().HasForeignKey(x => x.PartyId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<Product>(e =>

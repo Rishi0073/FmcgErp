@@ -27,7 +27,8 @@ public partial class ShellViewModel : ObservableObject
         BillingViewModel billing,
         ProductsViewModel products,
         DashboardViewModel dashboard,
-        SettingsViewModel settings)
+        SettingsViewModel settings,
+        CustomersViewModel customers)
     {
         _theme = theme;
         _session = session;
@@ -36,12 +37,14 @@ public partial class ShellViewModel : ObservableObject
         Products = products;
         Dashboard = dashboard;
         Settings = settings;
+        Customers = customers;
     }
 
     public BillingViewModel Billing { get; }
     public ProductsViewModel Products { get; }
     public DashboardViewModel Dashboard { get; }
     public SettingsViewModel Settings { get; }
+    public CustomersViewModel Customers { get; }
 
     // Billing opens first: it is what the app is for.
     [ObservableProperty] private ShellPage _currentPage = ShellPage.Billing;
@@ -55,15 +58,14 @@ public partial class ShellViewModel : ObservableObject
     public bool IsBilling => CurrentPage == ShellPage.Billing;
     public bool IsProducts => CurrentPage == ShellPage.Products;
     public bool IsSettings => CurrentPage == ShellPage.Settings;
+    public bool IsCustomers => CurrentPage == ShellPage.Customers;
 
     /// <summary>True for the sections that are still to be built, which show a placeholder.</summary>
     public bool IsPlaceholder =>
-        CurrentPage is ShellPage.Customers or ShellPage.Feriwalas
-            or ShellPage.Purchases or ShellPage.Reports;
+        CurrentPage is ShellPage.Feriwalas or ShellPage.Purchases or ShellPage.Reports;
 
     public string PlaceholderTitle => CurrentPage switch
     {
-        ShellPage.Customers => "Customers",
         ShellPage.Feriwalas => "Feriwalas",
         ShellPage.Purchases => "Purchases",
         ShellPage.Reports => "Reports",
@@ -72,7 +74,6 @@ public partial class ShellViewModel : ObservableObject
 
     public string PlaceholderDetail => CurrentPage switch
     {
-        ShellPage.Customers => "Customer ledgers, outstanding balances and purchase history.",
         ShellPage.Feriwalas => "Stock issue and return, daily settlement, vendor ledger and route management.",
         ShellPage.Purchases => "Purchase entry, supplier ledgers and purchase returns.",
         ShellPage.Reports => "Sales, profit, stock and GST reports with Excel and PDF export.",
@@ -93,6 +94,7 @@ public partial class ShellViewModel : ObservableObject
         // Refresh on arrival rather than on a timer — this data is only read when visible.
         if (page == ShellPage.Dashboard) await Dashboard.LoadAsync();
         if (page == ShellPage.Products) await Products.LoadAsync();
+        if (page == ShellPage.Customers) await Customers.LoadAsync();
     }
 
     partial void OnCurrentPageChanged(ShellPage value)

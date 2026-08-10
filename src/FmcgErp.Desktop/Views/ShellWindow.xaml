@@ -51,6 +51,7 @@
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
                                  Content="👥   Customers"
+                                 IsChecked="{Binding IsCustomers, Mode=OneWay}"
                                  Command="{Binding NavigateCommand}"
                                  CommandParameter="{x:Static vm:ShellPage.Customers}" />
 
@@ -98,6 +99,11 @@
 
             <views:DashboardView DataContext="{Binding Dashboard}"
                                  Visibility="{Binding DataContext.IsDashboard,
+                                     RelativeSource={RelativeSource AncestorType=Window},
+                                     Converter={StaticResource BoolToVisibility}}" />
+
+            <views:CustomersView DataContext="{Binding Customers}"
+                                 Visibility="{Binding DataContext.IsCustomers,
                                      RelativeSource={RelativeSource AncestorType=Window},
                                      Converter={StaticResource BoolToVisibility}}" />
 

@@ -1,0 +1,273 @@
+<UserControl x:Class="FmcgErp.Desktop.Views.CustomersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Margin="24" Background="{DynamicResource App.Background}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" MinWidth="420" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,16">
+            <TextBlock Text="Customers" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0">
+                <Run Text="{Binding DueCount, Mode=OneWay}" />
+                <Run Text="with dues ·" />
+                <Run Text="{Binding TotalOutstanding, Mode=OneWay, StringFormat=₹{0:N2}}"
+                     FontWeight="SemiBold" />
+                <Run Text="outstanding" />
+            </TextBlock>
+        </StackPanel>
+
+        <!-- ══════════ list ══════════ -->
+        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="14,14,14,10">
+                    <Grid>
+                        <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged,
+                            Delay=250}" />
+                        <TextBlock Text="Search name or mobile…" IsHitTestVisible="False"
+                                   Margin="12,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource App.TextFaint}"
+                                   Visibility="{Binding Search,
+                                       Converter={StaticResource EmptyToVisibility}}" />
+                    </Grid>
+                    <CheckBox Content="Only those who owe" IsChecked="{Binding DuesOnly}"
+                              Foreground="{DynamicResource App.Text}" Margin="0,10,0,0" />
+                </StackPanel>
+
+                <ListBox ItemsSource="{Binding Parties}"
+                         SelectedItem="{Binding SelectedParty}"
+                         Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="14,10" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Background="Transparent"
+                                                Padding="{TemplateBinding Padding}"
+                                                BorderThickness="0,0,0,1"
+                                                BorderBrush="{DynamicResource App.Border}">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background"
+                                                        Value="{DynamicResource App.RowHover}" />
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="Background"
+                                                        Value="{DynamicResource App.AccentSoft}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Mobile}" FontSize="11.5"
+                                               Foreground="{DynamicResource App.TextMuted}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                    <TextBlock HorizontalAlignment="Right" FontWeight="SemiBold"
+                                               Text="{Binding Outstanding, StringFormat=₹{0:N0}}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground"
+                                                        Value="{DynamicResource App.TextMuted}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasDues}"
+                                                                 Value="True">
+                                                        <Setter Property="Foreground"
+                                                                Value="{DynamicResource App.Warning}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsOverLimit}"
+                                                                 Value="True">
+                                                        <Setter Property="Foreground"
+                                                                Value="{DynamicResource App.Danger}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+
+                                    <TextBlock Text="over limit" FontSize="10.5"
+                                               HorizontalAlignment="Right"
+                                               Foreground="{DynamicResource App.Danger}"
+                                               Visibility="{Binding IsOverLimit,
+                                                   Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- ══════════ ledger ══════════ -->
+        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+            <Grid>
+                <DockPanel Visibility="{Binding HasSelection,
+                    Converter={StaticResource BoolToVisibility}}">
+
+                    <Border DockPanel.Dock="Top" Padding="18,16"
+                            BorderThickness="0,0,0,1"
+                            BorderBrush="{DynamicResource App.Border}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{Binding SelectedName}" FontSize="18"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource Muted}" FontSize="12">
+                                    <Run Text="{Binding SelectedMobile, Mode=OneWay}" />
+                                    <Run Text="  ·  " />
+                                    <Run Text="{Binding SelectedType, Mode=OneWay}" />
+                                    <Run Text="  ·  " />
+                                    <Run Text="{Binding CreditLimitLabel, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                <TextBlock Text="OUTSTANDING" Style="{StaticResource Label}"
+                                           HorizontalAlignment="Right" />
+                                <TextBlock FontSize="30" FontWeight="Bold"
+                                           HorizontalAlignment="Right"
+                                           FontFamily="{StaticResource App.DisplayFont}"
+                                           Text="{Binding SelectedOutstanding, StringFormat=₹{0:N2}}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource App.Success}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedHasDues}"
+                                                             Value="True">
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource App.Warning}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border DockPanel.Dock="Bottom" Padding="18,14"
+                            BorderThickness="0,1,0,0"
+                            BorderBrush="{DynamicResource App.Border}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Muted}" FontSize="12">
+                                    <Run Text="Billed" />
+                                    <Run Text="{Binding SelectedBilled, Mode=OneWay,
+                                        StringFormat=₹{0:N2}}" FontWeight="SemiBold" />
+                                    <Run Text="   ·   Received" />
+                                    <Run Text="{Binding SelectedPaid, Mode=OneWay,
+                                        StringFormat=₹{0:N2}}" FontWeight="SemiBold" />
+                                </TextBlock>
+                            </StackPanel>
+
+                            <Button Grid.Column="1" Content="Record payment" Height="42"
+                                    Style="{StaticResource SuccessButton}"
+                                    Click="OnRecordPaymentClick"
+                                    IsEnabled="{Binding SelectedHasDues}" />
+                        </Grid>
+                    </Border>
+
+                    <DataGrid ItemsSource="{Binding Entries}" IsReadOnly="True"
+                              BorderThickness="0" RowHeight="42">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="DATE" Width="130"
+                                                Binding="{Binding AtUtc, StringFormat=dd-MM-yyyy HH:mm,
+                                                    ConverterCulture=en-IN}" />
+                            <DataGridTextColumn Header="ENTRY" Width="110"
+                                                Binding="{Binding Kind}" />
+                            <DataGridTextColumn Header="REFERENCE" Width="*"
+                                                Binding="{Binding Reference}" />
+
+                            <DataGridTextColumn Header="CHARGED" Width="100"
+                                                Binding="{Binding Charged, StringFormat={}{0:N2}}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Charged}" Value="0">
+                                                <Setter Property="Text" Value="" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+
+                            <DataGridTextColumn Header="RECEIVED" Width="100"
+                                                Binding="{Binding Paid, StringFormat={}{0:N2}}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                        <Setter Property="Foreground"
+                                                Value="{DynamicResource App.Success}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Paid}" Value="0">
+                                                <Setter Property="Text" Value="" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+
+                            <DataGridTextColumn Header="BALANCE" Width="110"
+                                                Binding="{Binding Balance, StringFormat={}{0:N2}}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding HasSelection,
+                                Converter={StaticResource InverseBoolToVisibility}}">
+                    <TextBlock Text="No customer selected" FontSize="16"
+                               HorizontalAlignment="Center"
+                               Foreground="{DynamicResource App.TextMuted}" />
+                    <TextBlock Text="Pick someone on the left to see their bills and balance"
+                               FontSize="12" Margin="0,6,0,0" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource App.TextFaint}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
