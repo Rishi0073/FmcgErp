@@ -51,7 +51,7 @@ day of billing. Logs are in `%LOCALAPPDATA%\FmcgErp\logs\`, PDF invoices in
 | `FmcgErp.Core` | Business logic: tax, pricing, billing, stock, seeding, hashing. |
 | `FmcgErp.Printing` | ESC/POS thermal receipts and QuestPDF A4 invoices. |
 | `FmcgErp.Desktop` | WPF UI, view-models, DI host, theming. |
-| `FmcgErp.Tests` | xUnit — 89 tests covering the money maths, receipts, the billing screen and a full round-trip. |
+| `FmcgErp.Tests` | xUnit — 105 tests covering the money maths, receipts, pricing, CSV and a full round-trip. |
 
 ---
 
@@ -186,12 +186,46 @@ prints a full-width ruler so you can confirm the paper size is right.
 The **receipt preview** renders the real receipt through the real builder at the real character
 width — it is the exact layout that reaches the paper, never an A4 page.
 
-### Customer price bands are never printed
+### Customer type is internal, never printed
 
-Retail / wholesale / feriwala pricing still works, but the band a customer sits in is internal.
-It is not shown on the billing screen and never appears on a bill. Bills carry the customer's
-name and nothing about their price category. Name the three columns whatever you like in
-**Settings → Price levels**; those names are for you and appear only in admin screens.
+Every product stores **three separate prices** — Wholesale, Retail and Feriwala. Each customer
+has a type, and selecting them loads the matching price automatically:
+
+| Customer type | Lays 50g bills at |
+|---|---|
+| Wholesale | ₹17 |
+| Retail | ₹18 |
+| Feriwala | ₹16 |
+
+The type is shown on the billing screen so the cashier can see which price is being applied, and
+the cashier can still override the rate on any line — that prices the bill only and never changes
+the product's stored price.
+
+**The type never leaves the software.** It does not appear on a thermal receipt, a PDF invoice or
+any other customer-facing document, and neither do the two prices that were not used. A bill
+carries the customer's name and the rate actually charged, nothing more. A test renders a
+wholesale customer's receipt at both paper widths and fails if the words "wholesale", "retail",
+"feriwala", "type" or "category" appear anywhere in it, or if either unused price does.
+
+---
+
+## CSV import and export
+
+**Products → Import CSV** takes the three prices as separate columns:
+
+```text
+Product Name,Barcode,Wholesale Price,Retail Price,Feriwala Price
+Lays 50g,890123456001,17,18,16
+Parle-G,890123456002,9,10,8
+```
+
+A barcode already in the catalogue updates that product's prices rather than creating a second
+copy of it. Rupee signs, thousands separators and stray spaces are tolerated. A bad row is
+reported and skipped rather than aborting the file — one typo in a 2,000-line price list must not
+cost the whole import. **Template** writes a starter file.
+
+**Export CSV** writes Product Name, Internal Barcode, Manufacturer Barcode, the three prices and
+Status. Generated `INT-` codes and manufacturer codes go to separate columns.
 
 ---
 
@@ -216,7 +250,11 @@ directly for now. With no printer configured, bills fall back to saving a PDF.
 dotnet test
 ```
 
-89 tests, all passing. They cover:
+105 tests, all passing. They cover:
+
+- Each customer type loading its own price, and an edited rate never reaching the product
+- No printed document leaking a customer type or an unused price level
+- CSV import into three separate price fields, bad rows skipped, and a full export round-trip
 
 - Every barcode on a product ringing up the same item, and a barcode refusing to move product
 - The receipt fitting the roll at both widths, wrapping long names, hiding price bands, and

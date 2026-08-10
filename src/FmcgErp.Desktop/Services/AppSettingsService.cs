@@ -2,6 +2,7 @@ using FmcgErp.Data;
 using FmcgErp.Domain;
 using Microsoft.EntityFrameworkCore;
 
+
 namespace FmcgErp.Desktop.Services;
 
 public static class SettingKeys
@@ -17,10 +18,6 @@ public static class SettingKeys
 
     /// <summary>Repeat scans of the same item bump the quantity instead of adding a row.</summary>
     public const string ScanIncrementsQuantity = "scan.increment";
-
-    public const string PriceLevel1Name = "price.level.1";
-    public const string PriceLevel2Name = "price.level.2";
-    public const string PriceLevel3Name = "price.level.3";
 }
 
 public enum PaperFormat
@@ -55,12 +52,6 @@ public interface IAppSettings
     bool AutoPrintAfterPayment { get; }
     bool OpenCashDrawer { get; }
     bool ScanIncrementsQuantity { get; }
-
-    /// <summary>
-    /// Owner-facing names for the three price columns. Deliberately neutral: the customer's
-    /// price band is an internal matter and must never surface as a label on their bill.
-    /// </summary>
-    string PriceLevelName(PriceTier tier);
 }
 
 public class AppSettingsService : IAppSettings
@@ -131,11 +122,4 @@ public class AppSettingsService : IAppSettings
     public bool AutoPrintAfterPayment => GetBool(SettingKeys.AutoPrintAfterPayment, true);
     public bool OpenCashDrawer => GetBool(SettingKeys.OpenCashDrawer);
     public bool ScanIncrementsQuantity => GetBool(SettingKeys.ScanIncrementsQuantity, true);
-
-    public string PriceLevelName(PriceTier tier) => tier switch
-    {
-        PriceTier.Retail => Get(SettingKeys.PriceLevel1Name) is { Length: > 0 } a ? a : "Price Level 1",
-        PriceTier.Wholesale => Get(SettingKeys.PriceLevel2Name) is { Length: > 0 } b ? b : "Price Level 2",
-        _ => Get(SettingKeys.PriceLevel3Name) is { Length: > 0 } c ? c : "Price Level 3",
-    };
 }

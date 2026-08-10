@@ -184,19 +184,26 @@ public partial class BillingView : UserControl
     {
         if (Vm is null) return;
 
-        var dialog = new AddProductDialog { Owner = Window.GetWindow(this) };
-        if (dialog.ShowDialog() != true || dialog.Created is null) return;
+        var dialog = new ProductDialog { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() != true || dialog.Saved is null) return;
 
         // Straight onto the bill: the point of adding it here was to sell it now.
-        Vm.AddProduct(dialog.Created, 1m);
+        Vm.AddProduct(dialog.Saved, 1m);
         FocusSearch();
     }
 
     /// <summary>
-    /// Re-prices the bill for the chosen customer. The price band itself is never shown — the
-    /// cashier picks a name and the correct rate simply appears.
+    /// Picking a customer adopts their type, which in turn re-prices the bill. Selecting the
+    /// customer sets the type, and the type change below does the actual repricing.
     /// </summary>
-    private async void OnCustomerChanged(object sender, SelectionChangedEventArgs e)
+    private void OnCustomerChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // BillTabViewModel.OnCustomerChanged assigns the customer's tier, which raises
+        // OnPriceTierChanged — so there is deliberately nothing to do here.
+    }
+
+    /// <summary>Re-prices every catalogue line onto the newly selected type.</summary>
+    private async void OnPriceTierChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Vm is null || !IsLoaded) return;
 

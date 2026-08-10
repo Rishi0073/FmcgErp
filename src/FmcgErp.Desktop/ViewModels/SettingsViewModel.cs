@@ -38,10 +38,6 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _openCashDrawer;
     [ObservableProperty] private bool _scanIncrementsQuantity = true;
 
-    [ObservableProperty] private string _priceLevel1 = "";
-    [ObservableProperty] private string _priceLevel2 = "";
-    [ObservableProperty] private string _priceLevel3 = "";
-
     /// <summary>Monospace text of a sample receipt at the selected width.</summary>
     [ObservableProperty] private string _preview = "";
 
@@ -70,10 +66,6 @@ public partial class SettingsViewModel : ObservableObject
             AutoPrintAfterPayment = _settings.AutoPrintAfterPayment;
             OpenCashDrawer = _settings.OpenCashDrawer;
             ScanIncrementsQuantity = _settings.ScanIncrementsQuantity;
-
-            PriceLevel1 = _settings.PriceLevelName(PriceTier.Retail);
-            PriceLevel2 = _settings.PriceLevelName(PriceTier.Wholesale);
-            PriceLevel3 = _settings.PriceLevelName(PriceTier.Feriwala);
         }
         finally
         {
@@ -114,10 +106,6 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnScanIncrementsQuantityChanged(bool value) =>
         Persist(SettingKeys.ScanIncrementsQuantity, value ? "1" : "0");
-
-    partial void OnPriceLevel1Changed(string value) => Persist(SettingKeys.PriceLevel1Name, value);
-    partial void OnPriceLevel2Changed(string value) => Persist(SettingKeys.PriceLevel2Name, value);
-    partial void OnPriceLevel3Changed(string value) => Persist(SettingKeys.PriceLevel3Name, value);
 
     private void Persist(string key, string? value)
     {

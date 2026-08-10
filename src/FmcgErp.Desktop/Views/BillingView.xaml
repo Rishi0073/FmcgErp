@@ -423,8 +423,9 @@
                     Style="{StaticResource Card}" Padding="0">
                 <DockPanel>
 
-                    <!-- Customer name only. The price band that customer sits in is an internal
-                         matter and is never shown here or printed on their bill. -->
+                    <!-- Type is shown here so the cashier can see which of the three prices is
+                         being applied. It is strictly internal: it never reaches a receipt, a
+                         PDF or any other customer-facing document. -->
                     <StackPanel DockPanel.Dock="Top" Margin="16,16,16,0">
                         <TextBlock Text="CUSTOMER" Style="{StaticResource Label}"
                                    Margin="0,0,0,5" />
@@ -433,6 +434,19 @@
                                   SelectedItem="{Binding ActiveTab.Customer}"
                                   DisplayMemberPath="Name"
                                   SelectionChanged="OnCustomerChanged" />
+
+                        <Grid Margin="0,12,0,0">
+                            <TextBlock Text="TYPE" Style="{StaticResource Label}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock HorizontalAlignment="Right" FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource App.TextFaint}"
+                                       Text="internal only — never printed" />
+                        </Grid>
+                        <ComboBox x:Name="TypeBox" Margin="0,5,0,0"
+                                  ItemsSource="{Binding PriceTiers}"
+                                  SelectedItem="{Binding ActiveTab.PriceTier}"
+                                  SelectionChanged="OnPriceTierChanged" />
                     </StackPanel>
 
                     <!-- actions -->

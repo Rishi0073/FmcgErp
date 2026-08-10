@@ -1,0 +1,176 @@
+<Window x:Class="FmcgErp.Desktop.Views.ProductDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Product"
+        Height="720" Width="560"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource App.Background}">
+
+    <Window.Resources>
+        <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource Label}">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Foreground" Value="{DynamicResource App.Accent}" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock x:Name="TitleText" Text="Add product" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Name and at least one price are required."
+                       Style="{StaticResource Muted}" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,10,0">
+
+                <!-- ══════════ basic information ══════════ -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="BASIC INFORMATION" Style="{StaticResource Section}" />
+
+                        <TextBlock Text="Product name" Style="{StaticResource FieldLabel}"
+                                   Margin="0,0,0,4" />
+                        <TextBox x:Name="NameBox" Margin="0,0,0,12" />
+
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Barcode" Style="{StaticResource FieldLabel}"
+                                           Margin="0,0,0,4" />
+                                <TextBox x:Name="BarcodeBox" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Internal barcode"
+                                           Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                <TextBox x:Name="InternalBox" IsReadOnly="True"
+                                         Background="{DynamicResource App.SurfaceAlt}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock x:Name="InternalHint" Style="{StaticResource Muted}"
+                                   FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Foreground="{DynamicResource App.TextFaint}"
+                                   Text="Leave the barcode blank and an internal code (INT-000001) is generated automatically." />
+
+                        <TextBlock Text="Category" Style="{StaticResource FieldLabel}"
+                                   Margin="0,0,0,4" />
+                        <ComboBox x:Name="CategoryBox" DisplayMemberPath="Name" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ══════════ pricing ══════════ -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="PRICING" Style="{StaticResource Section}" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5"
+                                   TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="Three separate prices. The right one loads automatically from the customer's type, and the cashier can still change it on any bill." />
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Wholesale Price"
+                                       Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="WholesaleBox" Grid.Column="1"
+                                     Style="{StaticResource MoneyBox}" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Retail Price"
+                                       Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="RetailBox" Grid.Column="1"
+                                     Style="{StaticResource MoneyBox}" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Feriwala Price"
+                                       Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="FeriwalaBox" Grid.Column="1"
+                                     Style="{StaticResource MoneyBox}" />
+                        </Grid>
+
+                        <Border Style="{StaticResource Divider}" Margin="0,6,0,10" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Purchase cost"
+                                       Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="CostBox" Grid.Column="1"
+                                     Style="{StaticResource MoneyBox}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ══════════ barcodes ══════════ -->
+                <Border x:Name="BarcodeCard" Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="BARCODES" Style="{StaticResource Section}" />
+                        <TextBlock x:Name="BarcodeSummary" Style="{StaticResource Muted}"
+                                   FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <Button Content="＋ Add Barcode" HorizontalAlignment="Left"
+                                Click="OnManageBarcodesClick" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ══════════ status ══════════ -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="STATUS" Style="{StaticResource Section}" />
+                        <CheckBox x:Name="ActiveCheck" IsChecked="True"
+                                  Content="Active — available for billing"
+                                  Foreground="{DynamicResource App.Text}" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5"
+                                   TextWrapping="Wrap" Margin="26,4,0,0"
+                                   Foreground="{DynamicResource App.TextFaint}"
+                                   Text="A disabled product stays in the records and on old bills, but stops appearing in search." />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="ErrorText" Foreground="{DynamicResource App.Danger}"
+                           TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="1.5*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Content="Cancel" Height="44"
+                    IsCancel="True" Click="OnCancelClick" />
+            <Button x:Name="SaveButton" Grid.Column="2" Content="Save" Height="44"
+                    Style="{StaticResource PrimaryButton}"
+                    IsDefault="True" Click="OnSaveClick" />
+        </Grid>
+    </Grid>
+</Window>

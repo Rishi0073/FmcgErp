@@ -26,10 +26,12 @@ public sealed record ProductRow(
     decimal FeriwalaPrice,
     decimal StockOnHand,
     decimal ReorderLevel,
-    int BarcodeCount = 0)
+    int BarcodeCount = 0,
+    bool IsActive = true)
 {
     public bool IsLowStock => ReorderLevel > 0m && StockOnHand <= ReorderLevel;
     public decimal StockValue => StockOnHand * PurchasePrice;
+    public string StatusLabel => IsActive ? "Active" : "Disabled";
 
     /// <summary>"+2 more" next to the primary code when a product carries several.</summary>
     public string ExtraBarcodeLabel => BarcodeCount > 1 ? $"  +{BarcodeCount - 1} more" : "";
@@ -55,11 +57,7 @@ public partial class ProductsViewModel : ObservableObject
     public ObservableCollection<ProductRow> Products { get; } = new();
 
     public bool IsGstEnabled => _session.IsGstEnabled;
-
-    // Owner-chosen, neutral names for the three price columns.
-    public string PriceLevel1Name => _settings.PriceLevelName(PriceTier.Retail);
-    public string PriceLevel2Name => _settings.PriceLevelName(PriceTier.Wholesale);
-    public string PriceLevel3Name => _settings.PriceLevelName(PriceTier.Feriwala);
+    public int CompanyId => _session.CompanyId;
 
     [ObservableProperty] private string _filter = "";
     [ObservableProperty] private bool _isBusy;
@@ -119,7 +117,8 @@ public partial class ProductsViewModel : ObservableObject
                         .Where(s => s.ProductId == p.Id && s.WarehouseId == warehouseId)
                         .Sum(s => (decimal?)s.Quantity) ?? 0m,
                     p.ReorderLevel,
-                    p.Barcodes.Count))
+                    p.Barcodes.Count,
+                    p.IsActive))
                 .ToListAsync();
 
             Products.Clear();

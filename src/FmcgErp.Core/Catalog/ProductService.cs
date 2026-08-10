@@ -51,6 +51,11 @@ public interface IProductService
 {
     Task<Product> CreateAsync(int companyId, NewProduct input, CancellationToken ct = default);
 
+    Task<Product?> GetAsync(int productId, CancellationToken ct = default);
+
+    /// <summary>Saves edits to an existing product. Never touches its barcodes.</summary>
+    Task UpdateAsync(int productId, NewProduct input, bool isActive, CancellationToken ct = default);
+
     Task<IReadOnlyList<BarcodeRow>> GetBarcodesAsync(int productId, CancellationToken ct = default);
 
     /// <summary>Links another barcode to a product. Throws <see cref="BarcodeInUseException"/>
@@ -147,6 +152,44 @@ public class ProductService : IProductService
 
         await tx.CommitAsync(ct);
         return product;
+    }
+
+    public async Task<Product?> GetAsync(int productId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        return await db.Products
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == productId, ct);
+    }
+
+    public async Task UpdateAsync(
+        int productId, NewProduct input, bool isActive, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(input.Name))
+            throw new InvalidOperationException("A product needs a name.");
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var product = await db.Products.FirstOrDefaultAsync(p => p.Id == productId, ct)
+                      ?? throw new InvalidOperationException("That product no longer exists.");
+
+        product.Name = input.Name.Trim();
+        product.SearchKey = SearchKeys.Normalize(input.Name);
+        product.CategoryId = input.CategoryId;
+        product.BrandId = input.BrandId;
+        product.HsnCode = input.HsnCode;
+        product.GstRate = input.GstRate;
+        product.PurchasePrice = input.PurchasePrice;
+
+        // The three tier prices are stored separately and are never derived from one another.
+        product.RetailPrice = input.RetailPrice;
+        product.WholesalePrice = input.WholesalePrice;
+        product.FeriwalaPrice = input.FeriwalaPrice;
+        if (product.Mrp < input.RetailPrice) product.Mrp = input.RetailPrice;
+
+        product.IsActive = isActive;
+        product.UpdatedAtUtc = DateTime.UtcNow;
+
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task<IReadOnlyList<BarcodeRow>> GetBarcodesAsync(

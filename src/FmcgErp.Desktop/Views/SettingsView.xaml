@@ -98,24 +98,16 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ══════════ price levels ══════════ -->
+                <!-- ══════════ pricing ══════════ -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Price levels" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="Pricing" Style="{StaticResource SectionTitle}" />
                         <TextBlock TextWrapping="Wrap" Style="{StaticResource Muted}"
-                                   Margin="0,0,0,14"
-                                   Text="Name the three price columns however you like. These names are for you — they never appear on the billing screen or on a customer's bill." />
-
-                        <TextBlock Text="LEVEL 1" Style="{StaticResource Label}" Margin="0,0,0,5" />
-                        <TextBox Text="{Binding PriceLevel1, UpdateSourceTrigger=LostFocus}"
-                                 Margin="0,0,0,10" />
-
-                        <TextBlock Text="LEVEL 2" Style="{StaticResource Label}" Margin="0,0,0,5" />
-                        <TextBox Text="{Binding PriceLevel2, UpdateSourceTrigger=LostFocus}"
-                                 Margin="0,0,0,10" />
-
-                        <TextBlock Text="LEVEL 3" Style="{StaticResource Label}" Margin="0,0,0,5" />
-                        <TextBox Text="{Binding PriceLevel3, UpdateSourceTrigger=LostFocus}" />
+                                   Text="Every product stores a wholesale, retail and feriwala price. Selecting a customer loads the price for their type automatically, and the cashier can still change it on any bill." />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource Muted}"
+                                   FontSize="11.5" Margin="0,10,0,0"
+                                   Foreground="{DynamicResource App.TextFaint}"
+                                   Text="Customer type is internal. It is never printed on a receipt, a PDF or any other customer-facing document." />
                     </StackPanel>
                 </Border>
 

@@ -87,6 +87,7 @@ public partial class App : Application
         services.AddSingleton<IProductLookupService, ProductLookupService>();
         services.AddSingleton<IInternalCodeService, InternalCodeService>();
         services.AddSingleton<IProductService, ProductService>();
+        services.AddSingleton<IProductCsvService, ProductCsvService>();
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
 
