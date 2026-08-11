@@ -112,7 +112,7 @@
                 <Button Grid.Column="0" Content="Cancel" Height="48"
                         IsCancel="True" Click="OnCancelClick" />
                 <Button x:Name="ConfirmButton" Grid.Column="2" Content="SAVE BILL"
-                        Style="{StaticResource SuccessButton}" Height="48"
+                        Style="{StaticResource SuccessButton}" MinHeight="48"
                         IsDefault="True" Click="OnConfirmClick" />
             </Grid>
         </StackPanel>

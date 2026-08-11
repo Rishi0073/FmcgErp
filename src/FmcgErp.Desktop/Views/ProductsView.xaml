@@ -78,7 +78,7 @@
                     <DataGridTextColumn Header="BRAND" Width="100" Binding="{Binding Brand}" />
                     <DataGridTextColumn Header="CATEGORY" Width="100" Binding="{Binding Category}" />
 
-                    <DataGridTemplateColumn Header="BARCODES" Width="160">
+                    <DataGridTemplateColumn Header="BARCODES" Width="215">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Button Click="OnBarcodesClick" HorizontalAlignment="Left"

@@ -61,7 +61,7 @@
             </Grid.ColumnDefinitions>
             <Button Grid.Column="0" Content="Cancel" Height="46"
                     IsCancel="True" Click="OnCancelClick" />
-            <Button Grid.Column="2" Content="RECORD PAYMENT" Height="46"
+            <Button Grid.Column="2" Content="RECORD PAYMENT" MinHeight="46"
                     Style="{StaticResource SuccessButton}"
                     IsDefault="True" Click="OnSaveClick" />
         </Grid>

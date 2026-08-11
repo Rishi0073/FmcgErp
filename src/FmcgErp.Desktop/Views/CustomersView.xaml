@@ -186,7 +186,7 @@
                         </Grid>
                     </Border>
 
-                    <Border DockPanel.Dock="Bottom" Padding="18,14"
+                    <Border DockPanel.Dock="Bottom" Padding="18,14,18,18"
                             BorderThickness="0,1,0,0"
                             BorderBrush="{DynamicResource App.Border}">
                         <Grid>
@@ -206,7 +206,7 @@
                                 </TextBlock>
                             </StackPanel>
 
-                            <Button Grid.Column="1" Content="Record payment" Height="42"
+                            <Button Grid.Column="1" Content="Record payment" MinHeight="44"
                                     Style="{StaticResource SuccessButton}"
                                     Click="OnRecordPaymentClick"
                                     IsEnabled="{Binding SelectedHasDues}" />
@@ -216,10 +216,12 @@
                     <DataGrid ItemsSource="{Binding Entries}" IsReadOnly="True"
                               BorderThickness="0" RowHeight="42">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="DATE" Width="130"
-                                                Binding="{Binding AtUtc, StringFormat=dd-MM-yyyy HH:mm,
+                            <!-- Wide enough for the whole stamp: a truncated date is worse than
+                                 a short one, so the year is shortened rather than cut off. -->
+                            <DataGridTextColumn Header="DATE" Width="140"
+                                                Binding="{Binding AtUtc, StringFormat=dd-MM-yy HH:mm,
                                                     ConverterCulture=en-IN}" />
-                            <DataGridTextColumn Header="ENTRY" Width="110"
+                            <DataGridTextColumn Header="ENTRY" Width="130"
                                                 Binding="{Binding Kind}" />
                             <DataGridTextColumn Header="REFERENCE" Width="*"
                                                 Binding="{Binding Reference}" />

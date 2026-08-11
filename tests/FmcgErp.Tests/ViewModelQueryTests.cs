@@ -4,6 +4,7 @@ using System.IO;
 using FmcgErp.Core.Billing;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Core.Inventory;
+using FmcgErp.Core.Ledger;
 using FmcgErp.Core.Setup;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
@@ -40,6 +41,7 @@ public class ViewModelQueryTests : IAsyncLifetime
         services.AddSingleton<IPricingService, PricingService>();
         services.AddSingleton<IProductLookupService, ProductLookupService>();
         services.AddSingleton<IBillingService, BillingService>();
+        services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
 
         _services = services.BuildServiceProvider();
@@ -219,6 +221,56 @@ public class ViewModelQueryTests : IAsyncLifetime
         Assert.True(row.RetailPrice > 0m);
         Assert.Equal("Active", row.StatusLabel);
         Assert.True(row.BarcodeCount >= 1);
+    }
+
+    /// <summary>
+    /// Every sidebar entry must actually show its page. This exists because Customers once
+    /// navigated to a blank screen: its visibility flag was never raised, and nothing failed —
+    /// the page simply did not appear.
+    /// </summary>
+    [Theory]
+    [InlineData(ShellPage.Dashboard)]
+    [InlineData(ShellPage.Billing)]
+    [InlineData(ShellPage.Customers)]
+    [InlineData(ShellPage.Products)]
+    [InlineData(ShellPage.Settings)]
+    [InlineData(ShellPage.Feriwalas)]
+    [InlineData(ShellPage.Purchases)]
+    [InlineData(ShellPage.Reports)]
+    public void EverySidebarEntryShowsSomething(ShellPage page)
+    {
+        var raised = new List<string?>();
+
+        var vm = new ShellViewModel(
+            new ThemeService(), _session,
+            new BillingViewModel(
+                _services.GetRequiredService<IProductLookupService>(),
+                _services.GetRequiredService<IPricingService>(),
+                _services.GetRequiredService<IBillingService>(),
+                new FakePrintService(), new FakeDialogService(), _session,
+                new FakeAppSettings(), Factory),
+            new ProductsViewModel(Factory, _session, new FakeAppSettings()),
+            new DashboardViewModel(Factory, _session),
+            new SettingsViewModel(
+                new FakeAppSettings(), new FakePrintService(), new FakeDialogService(), _session),
+            new CustomersViewModel(
+                _services.GetRequiredService<ICustomerLedgerService>(),
+                _session, new FakeDialogService()));
+
+        // Park somewhere else first: assigning a property its existing value raises nothing,
+        // and Billing is where the shell already starts.
+        vm.CurrentPage = page == ShellPage.Dashboard ? ShellPage.Billing : ShellPage.Dashboard;
+
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.CurrentPage = page;
+
+        // Either a real page claims the screen, or the placeholder does. Never neither.
+        var shown = vm.IsDashboard || vm.IsBilling || vm.IsCustomers || vm.IsProducts
+                    || vm.IsSettings || vm.IsPlaceholder;
+        Assert.True(shown, $"{page} shows no content at all.");
+
+        // And the change has to be announced, or the binding never repaints.
+        Assert.Contains(raised, name => string.IsNullOrEmpty(name) || name == $"Is{page}");
     }
 
     [Fact]

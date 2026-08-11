@@ -99,11 +99,10 @@ public partial class ShellViewModel : ObservableObject
 
     partial void OnCurrentPageChanged(ShellPage value)
     {
-        OnPropertyChanged(nameof(IsDashboard));
-        OnPropertyChanged(nameof(IsBilling));
-        OnPropertyChanged(nameof(IsProducts));
-        OnPropertyChanged(nameof(IsSettings));
-        OnPropertyChanged(nameof(IsPlaceholder));
+        // An empty name means "everything changed", which repaints every Is… flag and the
+        // placeholder text in one go. Listing them by hand meant adding a page and silently
+        // forgetting its line, leaving the screen blank with no error anywhere.
+        OnPropertyChanged(string.Empty);
         OnPropertyChanged(nameof(PlaceholderTitle));
         OnPropertyChanged(nameof(PlaceholderDetail));
     }
