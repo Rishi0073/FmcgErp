@@ -33,6 +33,12 @@ public partial class PaymentDialog : Window
         TotalText.Text = _total.ToString("₹#,##0.00");
         SummaryText.Text = $"{tab.ItemCount} item(s) · {tab.CustomerLabel}";
 
+        if (tab.HasCustomerDues)
+        {
+            DuesBanner.Visibility = Visibility.Visible;
+            DuesText.Text = tab.CustomerOutstanding.ToString("₹#,##0.00");
+        }
+
         // Credit needs a ledger to charge it to.
         var hasCustomer = tab.Customer is not null;
         CreditBox.IsEnabled = hasCustomer;

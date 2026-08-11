@@ -348,6 +348,37 @@ public partial class BillingViewModel : ObservableObject
         CloseSearch();
     }
 
+    /// <summary>
+    /// Refreshes what the selected customer already owes.
+    ///
+    /// Read live rather than taken from the Party loaded at startup, because that copy goes
+    /// stale the moment a bill is saved — and a stale due figure is worse than none.
+    /// </summary>
+    public async Task RefreshCustomerDuesAsync()
+    {
+        if (ActiveTab is null) return;
+
+        if (ActiveTab.Customer is null)
+        {
+            ActiveTab.CustomerOutstanding = 0m;
+            return;
+        }
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            ActiveTab.CustomerOutstanding = await db.Parties
+                .Where(p => p.Id == ActiveTab.Customer.Id)
+                .Select(p => p.OutstandingBalance)
+                .FirstOrDefaultAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not read dues for customer {Id}", ActiveTab.Customer.Id);
+            ActiveTab.CustomerOutstanding = 0m;
+        }
+    }
+
     /// <summary>Re-prices the open bill when the tier changes, leaving edited rates behind.</summary>
     public async Task RepriceActiveTabAsync()
     {

@@ -225,6 +225,198 @@ public class CustomerLedgerTests : IAsyncLifetime
                 null, null, null));
     }
 
+    // ───────────────────────── opening balance ─────────────────────────
+
+    [Fact]
+    public async Task AShopThatAlreadyOwedStartsWithThatBalance()
+    {
+        var shop = await Ledger.CreateAsync(_session.CompanyId, new CustomerDetails
+        {
+            Name = "Old Dues Kirana",
+            Mobile = "9820099887",
+            PriceTier = PriceTier.Wholesale,
+            OpeningBalance = 4500m,
+        });
+
+        Assert.Equal(4500m, shop.OpeningBalance);
+        Assert.Equal(4500m, shop.OutstandingBalance);
+
+        var ledger = await Ledger.GetLedgerAsync(_session.CompanyId, shop.Id);
+
+        var opening = Assert.Single(ledger!.Entries, e => e.Kind == "Opening balance");
+        Assert.Equal(4500m, opening.Charged);
+        Assert.Equal(4500m, opening.Balance);
+        Assert.Equal(4500m, ledger.Outstanding);
+    }
+
+    [Fact]
+    public async Task TheOpeningBalanceSortsFirstAndTheRunningBalanceCarriesOn()
+    {
+        var shop = await Ledger.CreateAsync(_session.CompanyId, new CustomerDetails
+        {
+            Name = "Carry Forward Stores",
+            PriceTier = PriceTier.Wholesale,
+            OpeningBalance = 1000m,
+        });
+
+        // Bill them 170 on credit on top of the carried-forward dues.
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+        vm.ActiveTab!.Customer = vm.Customers.First(c => c.Id == shop.Id);
+        await vm.RepriceActiveTabAsync();
+
+        var lays = (await _services.GetRequiredService<IProductLookupService>()
+            .FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, LaysBarcode))!;
+        vm.AddProduct(lays, 10m);
+
+        var invoice = await vm.CheckoutAsync(Array.Empty<BillDraftPayment>());
+
+        var ledger = await Ledger.GetLedgerAsync(_session.CompanyId, shop.Id);
+
+        // Opening balance opens the account, so the running total reconciles.
+        Assert.Equal("Opening balance", ledger!.Entries[0].Kind);
+        Assert.Equal(1000m, ledger.Entries[0].Balance);
+        Assert.Equal(1000m + invoice!.GrandTotal, ledger.Outstanding);
+        Assert.Equal(ledger.Outstanding, ledger.Entries[^1].Balance);
+    }
+
+    [Fact]
+    public async Task ACollectionClearsCarriedForwardDues()
+    {
+        var shop = await Ledger.CreateAsync(_session.CompanyId, new CustomerDetails
+        {
+            Name = "Settling Up", OpeningBalance = 2500m,
+        });
+
+        await Ledger.RecordPaymentAsync(
+            _session.CompanyId, shop.Id, 2500m, PaymentMode.Cash, null, null, null);
+
+        var ledger = await Ledger.GetLedgerAsync(_session.CompanyId, shop.Id);
+        Assert.Equal(0m, ledger!.Outstanding);
+    }
+
+    [Fact]
+    public async Task CorrectingAMistypedOpeningBalanceMovesTheBalanceByTheDifference()
+    {
+        var shop = await Ledger.CreateAsync(_session.CompanyId, new CustomerDetails
+        {
+            Name = "Typo Traders", OpeningBalance = 5000m,
+        });
+
+        // Then they are billed 170 on credit.
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+        vm.ActiveTab!.Customer = vm.Customers.First(c => c.Id == shop.Id);
+        await vm.RepriceActiveTabAsync();
+
+        var lays = (await _services.GetRequiredService<IProductLookupService>()
+            .FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, LaysBarcode))!;
+        vm.AddProduct(lays, 10m);
+        var invoice = await vm.CheckoutAsync(Array.Empty<BillDraftPayment>());
+
+        // The carry-forward should have been 500, not 5000.
+        await Ledger.UpdateAsync(_session.CompanyId, shop.Id, new CustomerDetails
+        {
+            Name = "Typo Traders", OpeningBalance = 500m,
+        });
+
+        var ledger = await Ledger.GetLedgerAsync(_session.CompanyId, shop.Id);
+
+        // Only the opening figure moves; the bill recorded since is untouched.
+        Assert.Equal(500m + invoice!.GrandTotal, ledger!.Outstanding);
+        Assert.Equal(500m, ledger.Entries[0].Charged);
+    }
+
+    [Fact]
+    public async Task ACustomerWithNoOpeningBalanceHasNoOpeningEntry()
+    {
+        var shop = await Ledger.CreateAsync(_session.CompanyId,
+            new CustomerDetails { Name = "Fresh Start" });
+
+        var ledger = await Ledger.GetLedgerAsync(_session.CompanyId, shop.Id);
+
+        Assert.Equal(0m, ledger!.Outstanding);
+        Assert.DoesNotContain(ledger.Entries, e => e.Kind == "Opening balance");
+    }
+
+    [Fact]
+    public async Task ACustomerNeedsAName()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Ledger.CreateAsync(_session.CompanyId, new CustomerDetails { Name = "  " }));
+    }
+
+    // ───────────────────────── dues at the till ─────────────────────────
+
+    [Fact]
+    public async Task SelectingAShopAtTheTillShowsWhatTheyAlreadyOwe()
+    {
+        var shop = await Ledger.CreateAsync(_session.CompanyId, new CustomerDetails
+        {
+            Name = "Pending Kirana",
+            PriceTier = PriceTier.Wholesale,
+            OpeningBalance = 3200m,
+        });
+
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+
+        // Nothing to warn about until a customer is chosen.
+        Assert.False(vm.ActiveTab!.HasCustomerDues);
+
+        vm.ActiveTab.Customer = vm.Customers.First(c => c.Id == shop.Id);
+        await vm.RefreshCustomerDuesAsync();
+
+        Assert.True(vm.ActiveTab.HasCustomerDues);
+        Assert.Equal(3200m, vm.ActiveTab.CustomerOutstanding);
+
+        // And what they will owe once this bill is added on top.
+        var lays = (await _services.GetRequiredService<IProductLookupService>()
+            .FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, LaysBarcode))!;
+        vm.AddProduct(lays, 10m);
+
+        Assert.Equal(3200m + vm.ActiveTab.Total, vm.ActiveTab.OutstandingWithThisBill);
+    }
+
+    [Fact]
+    public async Task TheDuesShownAtTheTillAreReadLiveNotFromAStaleCopy()
+    {
+        var (partyId, invoice) = await CreditBillAsync();
+
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+        vm.ActiveTab!.Customer = vm.Customers.First(c => c.Id == partyId);
+        await vm.RefreshCustomerDuesAsync();
+
+        Assert.Equal(invoice.GrandTotal, vm.ActiveTab.CustomerOutstanding);
+
+        // Someone settles the account elsewhere; the till must pick that up on reselection.
+        await Ledger.RecordPaymentAsync(
+            _session.CompanyId, partyId, invoice.GrandTotal, PaymentMode.Cash, null, null, null);
+
+        await vm.RefreshCustomerDuesAsync();
+
+        Assert.Equal(0m, vm.ActiveTab.CustomerOutstanding);
+        Assert.False(vm.ActiveTab.HasCustomerDues);
+    }
+
+    [Fact]
+    public async Task ClearingTheCustomerClearsTheDuesBadge()
+    {
+        var (partyId, _) = await CreditBillAsync();
+
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+        vm.ActiveTab!.Customer = vm.Customers.First(c => c.Id == partyId);
+        await vm.RefreshCustomerDuesAsync();
+        Assert.True(vm.ActiveTab.HasCustomerDues);
+
+        vm.ActiveTab.Customer = null;
+
+        Assert.Equal(0m, vm.ActiveTab.CustomerOutstanding);
+        Assert.False(vm.ActiveTab.HasCustomerDues);
+    }
+
     // ───────────────────────── the list ─────────────────────────
 
     [Fact]

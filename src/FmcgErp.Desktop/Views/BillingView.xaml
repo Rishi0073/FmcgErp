@@ -447,6 +447,46 @@
                                   ItemsSource="{Binding PriceTiers}"
                                   SelectedItem="{Binding ActiveTab.PriceTier}"
                                   SelectionChanged="OnPriceTierChanged" />
+
+                        <!-- Old dues, shown the moment the shop is picked. Amber because it is a
+                             warning, not an error: they can still buy, but the cashier should
+                             know before handing over more goods on credit. -->
+                        <Border Margin="0,14,0,0" CornerRadius="6" Padding="12,10"
+                                Background="{DynamicResource App.WarningSoft}"
+                                BorderBrush="{DynamicResource App.Warning}"
+                                BorderThickness="1"
+                                Visibility="{Binding ActiveTab.HasCustomerDues,
+                                    Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Text="PENDING FROM BEFORE"
+                                               Style="{StaticResource Label}"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource App.Warning}" />
+                                    <TextBlock HorizontalAlignment="Right" FontSize="22"
+                                               FontWeight="Bold"
+                                               FontFamily="{StaticResource App.DisplayFont}"
+                                               Foreground="{DynamicResource App.Warning}"
+                                               Text="{Binding ActiveTab.CustomerOutstanding,
+                                                   StringFormat=₹{0:N2}}" />
+                                </Grid>
+
+                                <Border Height="1" Margin="0,8"
+                                        Background="{DynamicResource App.Warning}"
+                                        Opacity="0.3" />
+
+                                <Grid>
+                                    <TextBlock Text="With this bill"
+                                               Style="{StaticResource Muted}" FontSize="12"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock HorizontalAlignment="Right" FontSize="14"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource App.Warning}"
+                                               Text="{Binding ActiveTab.OutstandingWithThisBill,
+                                                   StringFormat=₹{0:N2}}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <!-- actions -->

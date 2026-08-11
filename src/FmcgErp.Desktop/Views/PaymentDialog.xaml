@@ -32,6 +32,21 @@
             <TextBlock x:Name="SummaryText" Style="{StaticResource Muted}"
                        HorizontalAlignment="Center" Margin="0,2,0,0" />
 
+            <!-- Old dues surface here too: this is the moment credit is actually decided. -->
+            <Border x:Name="DuesBanner" Margin="0,12,0,0" CornerRadius="6" Padding="12,8"
+                    Background="{DynamicResource App.WarningSoft}"
+                    BorderBrush="{DynamicResource App.Warning}" BorderThickness="1"
+                    Visibility="Collapsed">
+                <Grid>
+                    <TextBlock Text="Pending from before" FontSize="12.5"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource App.Warning}" />
+                    <TextBlock x:Name="DuesText" HorizontalAlignment="Right"
+                               FontSize="16" FontWeight="Bold"
+                               Foreground="{DynamicResource App.Warning}" />
+                </Grid>
+            </Border>
+
             <Border Style="{StaticResource Divider}" Margin="0,18,0,16" />
 
             <!-- Nothing is pre-filled and nothing is guessed. The cashier types exactly what

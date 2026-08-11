@@ -196,10 +196,12 @@ public partial class BillingView : UserControl
     /// Picking a customer adopts their type, which in turn re-prices the bill. Selecting the
     /// customer sets the type, and the type change below does the actual repricing.
     /// </summary>
-    private void OnCustomerChanged(object sender, SelectionChangedEventArgs e)
+    private async void OnCustomerChanged(object sender, SelectionChangedEventArgs e)
     {
-        // BillTabViewModel.OnCustomerChanged assigns the customer's tier, which raises
-        // OnPriceTierChanged — so there is deliberately nothing to do here.
+        if (Vm is null || !IsLoaded) return;
+
+        // The tier change that follows handles repricing; this only fetches their old dues.
+        await Vm.RefreshCustomerDuesAsync();
     }
 
     /// <summary>Re-prices every catalogue line onto the newly selected type.</summary>

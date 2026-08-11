@@ -57,6 +57,12 @@ public partial class BillTabViewModel : ObservableObject
     /// </summary>
     [ObservableProperty] private bool _isActive;
 
+    /// <summary>
+    /// What this customer already owes, refreshed whenever they are selected. Shown at the till
+    /// so the cashier knows about old dues before handing over more goods on credit.
+    /// </summary>
+    [ObservableProperty] private decimal _customerOutstanding;
+
     [ObservableProperty] private BillStatus _status = BillStatus.Draft;
     [ObservableProperty] private Party? _customer;
     [ObservableProperty] private PriceTier _priceTier = PriceTier.Retail;
@@ -85,6 +91,18 @@ public partial class BillTabViewModel : ObservableObject
 
     public bool IsHeld => Status == BillStatus.Held;
     public bool IsCompleted => Status == BillStatus.Completed;
+
+    /// <summary>True when the selected customer is carrying dues worth warning about.</summary>
+    public bool HasCustomerDues => CustomerOutstanding > 0m;
+
+    /// <summary>What they will owe once this bill is added to what they already owe.</summary>
+    public decimal OutstandingWithThisBill => CustomerOutstanding + Total;
+
+    partial void OnCustomerOutstandingChanged(decimal value)
+    {
+        OnPropertyChanged(nameof(HasCustomerDues));
+        OnPropertyChanged(nameof(OutstandingWithThisBill));
+    }
 
     /// <summary>
     /// Inter-state supply flips the bill to IGST. Only consulted when GST is switched on.
@@ -151,6 +169,8 @@ public partial class BillTabViewModel : ObservableObject
         for (var i = 0; i < Lines.Count && i < totals.Lines.Count; i++)
             Lines[i].LineTotal = totals.Lines[i].LineTotal;
 
+        OnPropertyChanged(nameof(OutstandingWithThisBill));
+
         Taxable = totals.Taxable;
         Cgst = totals.Cgst;
         Sgst = totals.Sgst;
@@ -197,6 +217,7 @@ public partial class BillTabViewModel : ObservableObject
     partial void OnCustomerChanged(Party? value)
     {
         if (value is not null) PriceTier = value.PriceTier;
+        else CustomerOutstanding = 0m;
 
         OnPropertyChanged(nameof(CustomerLabel));
         OnPropertyChanged(nameof(IsIntraState));

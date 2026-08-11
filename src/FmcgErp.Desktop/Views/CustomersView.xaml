@@ -13,16 +13,26 @@
             <ColumnDefinition Width="*" MinWidth="420" />
         </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,16">
-            <TextBlock Text="Customers" Style="{StaticResource PageTitle}" />
-            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0">
-                <Run Text="{Binding DueCount, Mode=OneWay}" />
-                <Run Text="with dues ·" />
-                <Run Text="{Binding TotalOutstanding, Mode=OneWay, StringFormat=₹{0:N2}}"
-                     FontWeight="SemiBold" />
-                <Run Text="outstanding" />
-            </TextBlock>
-        </StackPanel>
+        <Grid Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="Customers" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0">
+                    <Run Text="{Binding DueCount, Mode=OneWay}" />
+                    <Run Text="with dues ·" />
+                    <Run Text="{Binding TotalOutstanding, Mode=OneWay, StringFormat=₹{0:N2}}"
+                         FontWeight="SemiBold" />
+                    <Run Text="outstanding" />
+                </TextBlock>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+                <Button Content="Edit" Click="OnEditCustomerClick" Margin="0,0,8,0"
+                        IsEnabled="{Binding HasSelection}" />
+                <Button Content="＋ Add Customer" Style="{StaticResource PrimaryButton}"
+                        Click="OnAddCustomerClick" />
+            </StackPanel>
+        </Grid>
 
         <!-- ══════════ list ══════════ -->
         <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Card}" Padding="0">
