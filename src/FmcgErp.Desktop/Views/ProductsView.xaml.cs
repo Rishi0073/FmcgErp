@@ -53,6 +53,49 @@ public partial class ProductsView : UserControl
         if (dialog.ShowDialog() == true) await Vm.LoadAsync();
     }
 
+    /// <summary>
+    /// Deletes a product outright, but only when it has never been billed. Anything with history
+    /// is steered to Disable so old bills and reports stay intact.
+    /// </summary>
+    private async void OnDeleteClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ProductRow row }) return;
+        if (Vm is null) return;
+
+        var products = App.Services.GetRequiredService<IProductService>();
+        var owner = Window.GetWindow(this);
+
+        if (!await products.CanDeleteAsync(row.Id))
+        {
+            MessageBox.Show(owner,
+                $"'{row.Name}' appears on past bills, so deleting it would tear a hole in your " +
+                "records.\n\nOpen it and untick Active instead — it stops showing in search but " +
+                "stays on old bills and in reports.",
+                "Cannot delete", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (MessageBox.Show(owner,
+                $"Delete '{row.Name}' permanently?\n\nIt has never been billed, so nothing is lost.",
+                "Delete product", MessageBoxButton.YesNo, MessageBoxImage.Warning)
+            != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            await products.DeleteAsync(row.Id);
+            await Vm.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not delete product {Id}", row.Id);
+            MessageBox.Show(owner, ex.Message, "Cannot delete",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private async void OnBarcodesClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ProductRow row }) return;
@@ -82,28 +125,24 @@ public partial class ProductsView : UserControl
         try
         {
             var csv = App.Services.GetRequiredService<IProductCsvService>();
-            var result = await csv.ImportAsync(Vm.CompanyId, picker.FileName);
+
+            // Work out the whole plan first and show it — nothing is written until the owner
+            // has seen what the file would do.
+            var plans = await csv.PreviewAsync(Vm.CompanyId, picker.FileName);
+
+            var preview = new CsvPreviewDialog(plans) { Owner = Window.GetWindow(this) };
+            if (preview.ShowDialog() != true) return;
+
+            var result = await csv.ApplyAsync(Vm.CompanyId, plans);
             await Vm.LoadAsync();
 
-            var summary = $"Added {result.Imported}, updated {result.Updated}.";
+            foreach (var error in result.Errors) Log.Warning("CSV import: {Error}", error);
 
-            if (result.Failed > 0)
-            {
-                // Show the first few problems rather than a wall of text; the rest are logged.
-                var shown = string.Join("\n", result.Errors.Take(10));
-                var more = result.Failed > 10 ? $"\n…and {result.Failed - 10} more." : "";
-
-                foreach (var error in result.Errors) Log.Warning("CSV import: {Error}", error);
-
-                MessageBox.Show(Window.GetWindow(this),
-                    $"{summary}\n\n{result.Failed} row(s) were skipped:\n\n{shown}{more}",
-                    "Import finished", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-            else
-            {
-                MessageBox.Show(Window.GetWindow(this), summary,
-                    "Import finished", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
+            MessageBox.Show(Window.GetWindow(this),
+                $"Added {result.Imported}, updated {result.Updated}." +
+                (result.Failed > 0 ? $"\n\n{result.Failed} row(s) were left out." : ""),
+                "Import finished", MessageBoxButton.OK,
+                result.Failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
         catch (Exception ex)
         {

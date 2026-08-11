@@ -11,6 +11,7 @@ public sealed class ProductLookup
     public string Sku { get; init; } = "";
     public string Name { get; init; } = "";
     public string? Barcode { get; init; }
+    public int? InternalNumber { get; init; }
     public string? BrandName { get; init; }
     public string? CategoryName { get; init; }
     public string? HsnCode { get; init; }
@@ -65,10 +66,19 @@ public class ProductLookupService : IProductLookupService
 
         if (match is null)
         {
+            // A short all-digit entry is the counter typing an Internal Search Number rather
+            // than a scanner firing: a real barcode is 8 digits or more.
+            if (barcode.Length <= 6 && int.TryParse(barcode, out var number) && number > 0)
+            {
+                var byNumber = await Project(db, companyId, warehouseId)
+                    .FirstOrDefaultAsync(p => p.InternalNumber == number, ct);
+
+                if (byNumber is not null) return byNumber;
+            }
+
             // Some shops key the SKU into the same box as the scanner, so fall back to it.
-            var byShop = await Project(db, companyId, warehouseId)
+            return await Project(db, companyId, warehouseId)
                 .FirstOrDefaultAsync(p => p.Sku == barcode, ct);
-            return byShop;
         }
 
         var product = await Project(db, companyId, warehouseId)
@@ -87,15 +97,33 @@ public class ProductLookupService : IProductLookupService
 
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
+        var results = new List<int>();
+
+        // A typed number is almost always an Internal Search Number, so that product leads the
+        // list — but the name search still runs underneath, because "50" could equally be
+        // someone starting to type "50g".
+        var trimmed = query.Trim();
+        if (trimmed.Length <= 6 && int.TryParse(trimmed, out var number) && number > 0)
+        {
+            var byNumber = await db.Products
+                .AsNoTracking()
+                .Where(p => p.CompanyId == companyId && p.IsActive && p.InternalNumber == number)
+                .Select(p => p.Id)
+                .FirstOrDefaultAsync(ct);
+
+            if (byNumber != 0) results.Add(byNumber);
+        }
+
         // Prefix hits use the (CompanyId, SearchKey) index and are what the cashier means almost
         // every time, so they are fetched first and only topped up with slower contains-matches.
-        var results = await db.Products
+        results.AddRange(await db.Products
             .AsNoTracking()
-            .Where(p => p.CompanyId == companyId && p.IsActive && p.SearchKey.StartsWith(key))
+            .Where(p => p.CompanyId == companyId && p.IsActive && p.SearchKey.StartsWith(key)
+                        && !results.Contains(p.Id))
             .OrderBy(p => p.SearchKey)
             .Take(limit)
             .Select(p => p.Id)
-            .ToListAsync(ct);
+            .ToListAsync(ct));
 
         if (results.Count < limit)
         {
@@ -139,6 +167,7 @@ public class ProductLookupService : IProductLookupService
                 Sku = p.Sku,
                 Name = p.Name,
                 Barcode = p.Barcodes.Where(b => b.IsPrimary).Select(b => b.Barcode).FirstOrDefault(),
+                InternalNumber = p.InternalNumber,
                 BrandName = p.Brand!.Name,
                 CategoryName = p.Category!.Name,
                 HsnCode = p.HsnCode,

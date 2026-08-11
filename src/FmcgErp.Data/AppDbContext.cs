@@ -91,6 +91,12 @@ public class AppDbContext : DbContext
             e.Property(x => x.HsnCode).HasMaxLength(10);
 
             e.HasIndex(x => new { x.CompanyId, x.Sku }).IsUnique();
+
+            // Unique only among products that actually have a number: the filter lets every
+            // barcoded product leave it null without colliding.
+            e.HasIndex(x => new { x.CompanyId, x.InternalNumber })
+                .IsUnique()
+                .HasFilter("\"InternalNumber\" IS NOT NULL");
             // Type-ahead search over 100k+ rows leans on this; SQLite can use it for a
             // LIKE 'PREFIX%' scan because SearchKey is stored uppercased and normalised.
             e.HasIndex(x => new { x.CompanyId, x.SearchKey });

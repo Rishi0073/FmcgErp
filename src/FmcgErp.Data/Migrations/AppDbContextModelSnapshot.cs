@@ -423,6 +423,9 @@ namespace FmcgErp.Data.Migrations
                     b.Property<string>("ImagePath")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("InternalNumber")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
@@ -487,6 +490,10 @@ namespace FmcgErp.Data.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("UomId");
+
+                    b.HasIndex("CompanyId", "InternalNumber")
+                        .IsUnique()
+                        .HasFilter("\"InternalNumber\" IS NOT NULL");
 
                     b.HasIndex("CompanyId", "IsActive");
 

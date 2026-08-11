@@ -75,6 +75,65 @@ public partial class BillingViewModel : ObservableObject
     public IReadOnlyList<PriceTier> PriceTiers { get; } =
         [PriceTier.Retail, PriceTier.Wholesale, PriceTier.Feriwala];
 
+    public sealed record QuickQuantity(string Label, decimal Amount);
+
+    /// <summary>
+    /// Shortcuts that add to the selected line. Wholesale goes out in tens and dozens, so the
+    /// run continues past 10 to 20 and 50 rather than stopping where retail would.
+    /// </summary>
+    public IReadOnlyList<QuickQuantity> QuickQuantities { get; } =
+    [
+        new("+1", 1m), new("+2", 2m), new("+3", 3m), new("+4", 4m), new("+5", 5m),
+        new("+6", 6m), new("+7", 7m), new("+8", 8m), new("+9", 9m), new("+10", 10m),
+        new("+20", 20m), new("+50", 50m),
+    ];
+
+    /// <summary>
+    /// Adds to the selected line's quantity. Purely additive — the quantity column stays
+    /// editable and these never replace what the cashier typed.
+    /// </summary>
+    public void BumpQuantity(decimal amount)
+    {
+        var line = ActiveTab?.SelectedLine ?? ActiveTab?.Lines.LastOrDefault();
+        if (line is null) return;
+
+        line.Quantity += amount;
+        ActiveTab!.SelectedLine = line;
+    }
+
+    /// <summary>
+    /// Pushes the rate on the selected line onto the product as its new saved price.
+    /// Deliberately explicit: editing a bill never changes the catalogue by itself.
+    /// </summary>
+    public async Task<bool> UpdateDefaultPriceAsync(IProductService products)
+    {
+        var line = ActiveTab?.SelectedLine;
+        if (line?.ProductId is not int productId || ActiveTab is null) return false;
+
+        if (!_dialogs.Confirm(
+                $"Save ₹{line.UnitPrice:N2} as the {ActiveTab.PriceTier} price for " +
+                $"{line.Name}?\n\nThis changes the product for every future bill.",
+                "Update default price"))
+        {
+            return false;
+        }
+
+        try
+        {
+            await products.UpdateDefaultPriceAsync(productId, ActiveTab.PriceTier, line.UnitPrice);
+            StatusMessage = $"{line.Name} — {ActiveTab.PriceTier} price is now {line.UnitPrice:N2}";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not update the default price for product {Id}", productId);
+            _dialogs.Error($"The price could not be saved.\n\n{ex.Message}");
+            return false;
+        }
+    }
+
+    [ObservableProperty] private string _statusMessage = "";
+
     public async Task LoadAsync()
     {
         await using var db = await _dbFactory.CreateDbContextAsync();

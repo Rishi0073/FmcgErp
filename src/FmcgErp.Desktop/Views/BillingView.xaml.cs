@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Desktop.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FmcgErp.Desktop.Views;
 
@@ -173,6 +174,22 @@ public partial class BillingView : UserControl
 
         // Price is the first thing worth typing; the name is optional.
         Dispatcher.BeginInvoke(new Action(() => QuickPrice.Focus()), DispatcherPriority.Input);
+    }
+
+    private void OnQuickQuantityClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null || sender is not Button { Tag: decimal amount }) return;
+
+        Vm.BumpQuantity(amount);
+        FocusSearch();
+    }
+
+    private async void OnUpdateDefaultPriceClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+
+        await Vm.UpdateDefaultPriceAsync(App.Services.GetRequiredService<IProductService>());
+        FocusSearch();
     }
 
     // ───────────────────────── products ─────────────────────────

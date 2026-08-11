@@ -340,7 +340,37 @@
 
             <!-- ── bill table ── -->
             <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource Card}" Padding="0">
-                <Grid>
+                <DockPanel>
+
+                    <!-- Quick quantity: shortcuts that add to the selected line. The quantity
+                         column stays freely typeable; nothing here forces a fixed amount. -->
+                    <Border DockPanel.Dock="Bottom" Padding="10,8"
+                            BorderThickness="0,1,0,0"
+                            BorderBrush="{DynamicResource App.Border}"
+                            Visibility="{Binding ActiveTab.IsEmpty,
+                                Converter={StaticResource InverseBoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="ADD QTY" Style="{StaticResource Label}"
+                                       VerticalAlignment="Center" Margin="4,0,10,0" />
+                            <ItemsControl x:Name="QuickQtyBar" ItemsSource="{Binding QuickQuantities}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Content="{Binding Label}" Tag="{Binding Amount}"
+                                                Click="OnQuickQuantityClick"
+                                                MinWidth="46" Margin="0,0,5,0"
+                                                Padding="6,6" FontSize="13" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid>
                     <DataGrid x:Name="LinesGrid"
                               ItemsSource="{Binding ActiveTab.Lines}"
                               SelectedItem="{Binding ActiveTab.SelectedLine}"
@@ -410,12 +440,13 @@
                         <TextBlock Text="No items in this bill" FontSize="17"
                                    HorizontalAlignment="Center"
                                    Foreground="{DynamicResource App.TextMuted}" />
-                        <TextBlock Text="Scan a barcode or search for a product"
+                        <TextBlock Text="Scan a barcode, type a number, or search by name"
                                    FontSize="13" Margin="0,6,0,0"
                                    HorizontalAlignment="Center"
                                    Foreground="{DynamicResource App.TextFaint}" />
                     </StackPanel>
-                </Grid>
+                    </Grid>
+                </DockPanel>
             </Border>
 
             <!-- ══════════ RIGHT PANEL ══════════ -->
@@ -501,7 +532,7 @@
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="Hold"
+                            <Button Grid.Column="0" Content="Hold  ·  F7"
                                     Command="{Binding HoldBillCommand}" ToolTip="Hold this bill" />
                             <Button Grid.Column="2" Content="Clear"
                                     Style="{StaticResource DangerButton}"
@@ -522,6 +553,16 @@
                             <Run Text="{Binding ActiveTab.ItemCount, Mode=OneWay}" />
                             <Run Text="items" />
                         </TextBlock>
+
+                        <!-- A rate edited on a bill stays on that bill. This is the deliberate,
+                             separate step that makes it the product's price from now on. -->
+                        <Button Content="Save this rate as the product's price"
+                                Style="{StaticResource GhostButton}"
+                                HorizontalAlignment="Left" Margin="-10,6,0,0"
+                                FontSize="11.5" FontWeight="Normal"
+                                Click="OnUpdateDefaultPriceClick"
+                                Visibility="{Binding ActiveTab.SelectedLine,
+                                    Converter={StaticResource NullToVisibility}}" />
 
                         <!-- GST breakdown appears only for a registered business. -->
                         <StackPanel Margin="0,14,0,0"

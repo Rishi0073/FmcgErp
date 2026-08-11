@@ -146,6 +146,16 @@ public class Product
     public string SearchKey { get; set; } = "";
     public string? ShortName { get; set; }
 
+    /// <summary>
+    /// Short number the counter types to find goods the manufacturer never barcoded — loose
+    /// mixture, local farsan, anything repacked in the shop. Counts 1, 2, 3… so it is quick to
+    /// say aloud and quick to type.
+    ///
+    /// Null when the product carries a real barcode: scanning it is already the fast path, and
+    /// a second identifier would only be one more thing to keep unique.
+    /// </summary>
+    public int? InternalNumber { get; set; }
+
     public int? BrandId { get; set; }
     public int? CategoryId { get; set; }
     public int? SupplierId { get; set; }

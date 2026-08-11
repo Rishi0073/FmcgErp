@@ -86,7 +86,7 @@ public partial class App : Application
         services.AddSingleton<INumberSeriesService, NumberSeriesService>();
         services.AddSingleton<IPricingService, PricingService>();
         services.AddSingleton<IProductLookupService, ProductLookupService>();
-        services.AddSingleton<IInternalCodeService, InternalCodeService>();
+        services.AddSingleton<IInternalNumberService, InternalNumberService>();
         services.AddSingleton<IProductService, ProductService>();
         services.AddSingleton<IProductCsvService, ProductCsvService>();
         services.AddSingleton<IBillingService, BillingService>();

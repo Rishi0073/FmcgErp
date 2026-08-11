@@ -6,6 +6,40 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FmcgErp.Core.Catalog;
 
+public enum CsvAction
+{
+    New,
+    Update,
+    Skip,
+    Error,
+}
+
+/// <summary>What one CSV row will do, worked out before anything is written.</summary>
+public sealed class CsvRowPlan
+{
+    public int RowNumber { get; init; }
+    public string Name { get; set; } = "";
+    public string? Barcode { get; set; }
+    public int? InternalNumber { get; set; }
+    public decimal Wholesale { get; set; }
+    public decimal Retail { get; set; }
+    public decimal Feriwala { get; set; }
+
+    public CsvAction Action { get; set; } = CsvAction.New;
+    public string? Message { get; set; }
+
+    /// <summary>Set when the row matches an existing product.</summary>
+    public int? ExistingProductId { get; set; }
+
+    public string ActionLabel => Action switch
+    {
+        CsvAction.New => "New",
+        CsvAction.Update => "Update",
+        CsvAction.Skip => "Skip",
+        _ => "Error",
+    };
+}
+
 public sealed record CsvImportResult(int Imported, int Updated, IReadOnlyList<string> Errors)
 {
     public int Failed => Errors.Count;
@@ -14,131 +48,241 @@ public sealed record CsvImportResult(int Imported, int Updated, IReadOnlyList<st
 public interface IProductCsvService
 {
     /// <summary>
-    /// Imports products from a CSV. Bad rows are reported and skipped rather than aborting the
-    /// file — a single typo in a 2,000-line price list must not cost the whole import.
+    /// Works out what the file would do without touching anything, so the owner can look before
+    /// a price list overwrites their catalogue.
     /// </summary>
-    Task<CsvImportResult> ImportAsync(int companyId, string csvPath, CancellationToken ct = default);
+    Task<IReadOnlyList<CsvRowPlan>> PreviewAsync(
+        int companyId, string csvPath, CancellationToken ct = default);
+
+    /// <summary>Applies a reviewed plan. Rows marked Skip or Error are left alone.</summary>
+    Task<CsvImportResult> ApplyAsync(
+        int companyId, IReadOnlyList<CsvRowPlan> plans, CancellationToken ct = default);
 
     Task ExportAsync(int companyId, string csvPath, CancellationToken ct = default);
 
-    /// <summary>Writes a header-only file the owner can fill in.</summary>
     Task WriteTemplateAsync(string csvPath, CancellationToken ct = default);
 }
 
 public class ProductCsvService : IProductCsvService
 {
     private const string ImportHeader =
-        "Product Name,Barcode,Wholesale Price,Retail Price,Feriwala Price";
+        "Product Name,Barcode,Wholesale Price,Retail Price,Feriwala Price,Internal Search Number";
 
     private const string ExportHeader =
-        "Product Name,Internal Barcode,Manufacturer Barcode," +
+        "Product Name,Manufacturer Barcode,All Barcodes,Internal Search Number," +
         "Wholesale Price,Retail Price,Feriwala Price,Status";
 
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
-    private readonly IInternalCodeService _internalCodes;
+    private readonly IInternalNumberService _internalNumbers;
 
     public ProductCsvService(
-        IDbContextFactory<AppDbContext> dbFactory, IInternalCodeService internalCodes)
+        IDbContextFactory<AppDbContext> dbFactory, IInternalNumberService internalNumbers)
     {
         _dbFactory = dbFactory;
-        _internalCodes = internalCodes;
+        _internalNumbers = internalNumbers;
     }
 
-    public async Task<CsvImportResult> ImportAsync(
+    public async Task<IReadOnlyList<CsvRowPlan>> PreviewAsync(
         int companyId, string csvPath, CancellationToken ct = default)
     {
         var lines = await File.ReadAllLinesAsync(csvPath, ct);
         if (lines.Length == 0)
-            return new CsvImportResult(0, 0, ["The file is empty."]);
+        {
+            return [new CsvRowPlan
+            {
+                RowNumber = 1, Action = CsvAction.Error, Message = "The file is empty.",
+            }];
+        }
 
-        var errors = new List<string>();
-        var imported = 0;
-        var updated = 0;
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
+        var plans = new List<CsvRowPlan>();
+        var start = LooksLikeHeader(lines[0]) ? 1 : 0;
+
+        // Numbers claimed earlier in this same file, so two new rows cannot both take number 1.
+        var claimedNumbers = new HashSet<int>();
+        var claimedBarcodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (var i = start; i < lines.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(lines[i])) continue;
+
+            var cells = SplitCsvLine(lines[i]);
+            var plan = new CsvRowPlan { RowNumber = i + 1 };
+
+            if (cells.Count < 2)
+            {
+                plan.Action = CsvAction.Error;
+                plan.Message = "Expected at least a name and a barcode column.";
+                plans.Add(plan);
+                continue;
+            }
+
+            plan.Name = cells[0].Trim();
+            plan.Barcode = cells[1].Trim();
+            plan.Wholesale = ParseMoney(cells, 2);
+            plan.Retail = ParseMoney(cells, 3);
+            plan.Feriwala = ParseMoney(cells, 4);
+            plan.InternalNumber = ParseNumber(cells, 5);
+
+            if (plan.Name.Length == 0)
+            {
+                plan.Action = CsvAction.Error;
+                plan.Message = "The product name is blank.";
+                plans.Add(plan);
+                continue;
+            }
+
+            if (plan.Wholesale <= 0m && plan.Retail <= 0m && plan.Feriwala <= 0m)
+            {
+                plan.Action = CsvAction.Skip;
+                plan.Message = "No prices given, so nothing would change.";
+                plans.Add(plan);
+                continue;
+            }
+
+            // Match on barcode first, then on internal number, then on name.
+            var existing = await MatchAsync(db, companyId, plan, ct);
+
+            if (existing is not null)
+            {
+                plan.ExistingProductId = existing.Id;
+                plan.Action = CsvAction.Update;
+                plan.Message = $"Updates prices on '{existing.Name}'.";
+
+                if (plan.InternalNumber is int wanted && wanted != existing.InternalNumber)
+                {
+                    var holder = await db.Products
+                        .Where(p => p.CompanyId == companyId && p.InternalNumber == wanted
+                                    && p.Id != existing.Id)
+                        .Select(p => p.Name)
+                        .FirstOrDefaultAsync(ct);
+
+                    if (holder is not null || !claimedNumbers.Add(wanted))
+                    {
+                        plan.Action = CsvAction.Error;
+                        plan.Message =
+                            $"Internal Search Number {wanted} is already assigned to " +
+                            $"{holder ?? "another row in this file"}.";
+                    }
+                }
+
+                plans.Add(plan);
+                continue;
+            }
+
+            // New product. A barcode identifies it; without one it needs a number.
+            if (plan.Barcode is { Length: > 0 } code)
+            {
+                if (!claimedBarcodes.Add(code))
+                {
+                    plan.Action = CsvAction.Error;
+                    plan.Message = $"Barcode {code} appears twice in this file.";
+                    plans.Add(plan);
+                    continue;
+                }
+
+                plan.InternalNumber = null;
+                plan.Action = CsvAction.New;
+                plan.Message = "Creates a new product.";
+                plans.Add(plan);
+                continue;
+            }
+
+            var number = plan.InternalNumber;
+            if (number is int chosen)
+            {
+                var holder = await db.Products
+                    .Where(p => p.CompanyId == companyId && p.InternalNumber == chosen)
+                    .Select(p => p.Name)
+                    .FirstOrDefaultAsync(ct);
+
+                if (holder is not null || !claimedNumbers.Add(chosen))
+                {
+                    plan.Action = CsvAction.Error;
+                    plan.Message =
+                        $"Internal Search Number {chosen} is already assigned to " +
+                        $"{holder ?? "another row in this file"}.";
+                    plans.Add(plan);
+                    continue;
+                }
+            }
+            else
+            {
+                // Lowest free number, skipping any this file has already spoken for.
+                var next = await _internalNumbers.NextAvailableAsync(db, companyId, ct);
+                while (!claimedNumbers.Add(next)) next++;
+                plan.InternalNumber = next;
+            }
+
+            plan.Action = CsvAction.New;
+            plan.Message = $"Creates a new product with Internal Search Number {plan.InternalNumber}.";
+            plans.Add(plan);
+        }
+
+        return plans;
+    }
+
+    public async Task<CsvImportResult> ApplyAsync(
+        int companyId, IReadOnlyList<CsvRowPlan> plans, CancellationToken ct = default)
+    {
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
         var uom = await db.Uoms.FirstOrDefaultAsync(u => u.Code == "PCS", ct)
                   ?? await db.Uoms.FirstAsync(ct);
 
-        // Skip the header only if it actually looks like one; a file that starts straight at
-        // the data should not silently lose its first product.
-        var start = LooksLikeHeader(lines[0]) ? 1 : 0;
+        var errors = new List<string>();
+        var imported = 0;
+        var updated = 0;
 
-        for (var i = start; i < lines.Length; i++)
+        foreach (var plan in plans)
         {
-            var raw = lines[i];
-            if (string.IsNullOrWhiteSpace(raw)) continue;
-
-            var rowNumber = i + 1;
-            var cells = SplitCsvLine(raw);
-
-            if (cells.Count < 2)
+            if (plan.Action is CsvAction.Skip or CsvAction.Error)
             {
-                errors.Add($"Row {rowNumber}: expected at least a name and a barcode.");
-                continue;
-            }
-
-            var name = cells[0].Trim();
-            if (name.Length == 0)
-            {
-                errors.Add($"Row {rowNumber}: the product name is blank.");
-                continue;
-            }
-
-            var barcode = cells[1].Trim();
-            var wholesale = ParseMoney(cells, 2);
-            var retail = ParseMoney(cells, 3);
-            var feriwala = ParseMoney(cells, 4);
-
-            if (retail <= 0m && wholesale <= 0m && feriwala <= 0m)
-            {
-                errors.Add($"Row {rowNumber}: '{name}' has no prices.");
+                if (plan.Action == CsvAction.Error)
+                    errors.Add($"Row {plan.RowNumber}: {plan.Message}");
                 continue;
             }
 
             try
             {
-                // A barcode already in the catalogue updates that product's prices rather than
-                // creating a second copy of it.
-                var existingId = barcode.Length == 0
-                    ? null
-                    : await db.ProductBarcodes
-                        .Where(b => b.Barcode == barcode)
-                        .Select(b => (int?)b.ProductId)
-                        .FirstOrDefaultAsync(ct);
-
-                if (existingId is int id)
+                if (plan.ExistingProductId is int id)
                 {
                     var product = await db.Products.FirstAsync(p => p.Id == id, ct);
+                    ApplyPrices(product, plan);
 
-                    if (product.CompanyId != companyId)
-                    {
-                        errors.Add($"Row {rowNumber}: barcode {barcode} belongs to another company.");
-                        continue;
-                    }
+                    if (plan.InternalNumber is int number && product.InternalNumber != number)
+                        product.InternalNumber = number;
 
-                    ApplyPrices(product, wholesale, retail, feriwala);
                     product.UpdatedAtUtc = DateTime.UtcNow;
                     updated++;
                 }
                 else
                 {
-                    var code = barcode.Length > 0
-                        ? barcode
-                        : await _internalCodes.NextAsync(db, companyId, ct);
+                    var hasBarcode = plan.Barcode is { Length: > 0 };
 
                     var product = new Product
                     {
                         CompanyId = companyId,
-                        Sku = await UniqueSkuAsync(db, companyId, code, ct),
-                        Name = name,
-                        SearchKey = SearchKeys.Normalize(name),
+                        Sku = await UniqueSkuAsync(db, companyId,
+                            hasBarcode ? plan.Barcode! : $"ITEM-{plan.InternalNumber}", ct),
+                        Name = plan.Name,
+                        SearchKey = SearchKeys.Normalize(plan.Name),
+                        InternalNumber = hasBarcode ? null : plan.InternalNumber,
                         UomId = uom.Id,
                         IsPriceInclusiveOfTax = true,
                     };
 
-                    ApplyPrices(product, wholesale, retail, feriwala);
-                    product.Barcodes.Add(new ProductBarcode { Barcode = code, IsPrimary = true });
+                    ApplyPrices(product, plan);
+
+                    if (hasBarcode)
+                    {
+                        product.Barcodes.Add(new ProductBarcode
+                        {
+                            Barcode = plan.Barcode!,
+                            IsPrimary = true,
+                        });
+                    }
 
                     db.Products.Add(product);
                     imported++;
@@ -148,7 +292,7 @@ public class ProductCsvService : IProductCsvService
             }
             catch (Exception ex)
             {
-                errors.Add($"Row {rowNumber}: {ex.Message}");
+                errors.Add($"Row {plan.RowNumber}: {ex.Message}");
             }
         }
 
@@ -166,7 +310,9 @@ public class ProductCsvService : IProductCsvService
             .Select(p => new
             {
                 p.Name,
-                Codes = p.Barcodes.Select(b => b.Barcode).ToList(),
+                Codes = p.Barcodes.OrderByDescending(b => b.IsPrimary)
+                    .Select(b => b.Barcode).ToList(),
+                p.InternalNumber,
                 p.WholesalePrice,
                 p.RetailPrice,
                 p.FeriwalaPrice,
@@ -179,17 +325,13 @@ public class ProductCsvService : IProductCsvService
 
         foreach (var row in rows)
         {
-            // Generated codes and manufacturer codes live in the same table, told apart by the
-            // INT- prefix, so the export can present them as separate columns.
-            var internalCode = row.Codes.FirstOrDefault(
-                c => c.StartsWith(InternalCodeService.Prefix, StringComparison.OrdinalIgnoreCase));
-            var manufacturer = row.Codes.FirstOrDefault(
-                c => !c.StartsWith(InternalCodeService.Prefix, StringComparison.OrdinalIgnoreCase));
-
+            // Primary barcode on its own for a straight re-import, plus every code the product
+            // answers to, so nothing is lost in a round trip.
             sb.AppendLine(string.Join(',',
                 Escape(row.Name),
-                Escape(internalCode ?? ""),
-                Escape(manufacturer ?? ""),
+                Escape(row.Codes.FirstOrDefault() ?? ""),
+                Escape(string.Join(" | ", row.Codes)),
+                row.InternalNumber?.ToString() ?? "",
                 Money(row.WholesalePrice),
                 Money(row.RetailPrice),
                 Money(row.FeriwalaPrice),
@@ -203,28 +345,52 @@ public class ProductCsvService : IProductCsvService
     {
         var sb = new StringBuilder();
         sb.AppendLine(ImportHeader);
-        sb.AppendLine("Lays 50g,890123456001,17,18,16");
-        sb.AppendLine("Parle-G,890123456002,9,10,8");
-        sb.AppendLine("Cadbury,890123456003,47,50,45");
+        sb.AppendLine("Lays 50g,890123456001,17,18,16,");
+        sb.AppendLine("Parle-G,890123456002,9,10,8,");
+        sb.AppendLine("Local Mixture,,,25,20,1");
 
         await File.WriteAllTextAsync(csvPath, sb.ToString(), new UTF8Encoding(true), ct);
     }
 
     /// <summary>
-    /// A blank tier is left at zero rather than copied from another. Pricing falls back to
-    /// retail at billing time, so a zero here means "not set", not "free".
+    /// Barcode identifies a row, otherwise the name does.
+    ///
+    /// Deliberately not matched on the Internal Search Number: a row naming a different product
+    /// while quoting a number someone else holds is a mistake to report, not a licence to
+    /// overwrite whoever owns that number.
     /// </summary>
-    private static void ApplyPrices(
-        Product product, decimal wholesale, decimal retail, decimal feriwala)
+    private static async Task<Product?> MatchAsync(
+        AppDbContext db, int companyId, CsvRowPlan plan, CancellationToken ct)
     {
-        if (wholesale > 0m) product.WholesalePrice = wholesale;
-        if (retail > 0m)
+        if (plan.Barcode is { Length: > 0 } code)
         {
-            product.RetailPrice = retail;
-            // MRP tracks retail unless it has been set higher by hand.
-            if (product.Mrp < retail) product.Mrp = retail;
+            var byBarcode = await db.ProductBarcodes
+                .Where(b => b.Barcode == code && b.Product!.CompanyId == companyId)
+                .Select(b => b.Product!)
+                .FirstOrDefaultAsync(ct);
+
+            if (byBarcode is not null) return byBarcode;
         }
-        if (feriwala > 0m) product.FeriwalaPrice = feriwala;
+
+        var key = SearchKeys.Normalize(plan.Name);
+        return await db.Products
+            .FirstOrDefaultAsync(p => p.CompanyId == companyId && p.SearchKey == key, ct);
+    }
+
+    /// <summary>
+    /// A blank tier is left as it was rather than zeroed. A price list that only quotes wholesale
+    /// must not wipe the retail price off every line it touches.
+    /// </summary>
+    private static void ApplyPrices(Product product, CsvRowPlan plan)
+    {
+        if (plan.Wholesale > 0m) product.WholesalePrice = plan.Wholesale;
+        if (plan.Feriwala > 0m) product.FeriwalaPrice = plan.Feriwala;
+
+        if (plan.Retail > 0m)
+        {
+            product.RetailPrice = plan.Retail;
+            if (product.Mrp < plan.Retail) product.Mrp = plan.Retail;
+        }
     }
 
     private static async Task<string> UniqueSkuAsync(
@@ -247,16 +413,23 @@ public class ProductCsvService : IProductCsvService
     {
         if (index >= cells.Count) return 0m;
 
-        // Tolerate "₹17", "17.50", " 17 " and thousands separators from a spreadsheet.
-        var text = cells[index]
-            .Replace("₹", "")
-            .Replace(",", "")
-            .Trim();
+        // Keep only what makes a number. Spreadsheets and exports throw in currency symbols,
+        // thousands separators, stray spaces and occasionally a mis-encoded rupee sign, and any
+        // of those silently becoming a zero price would be far worse than being lenient here.
+        var text = new string(cells[index].Where(c => char.IsDigit(c) || c == '.').ToArray());
 
         return decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
                && value > 0m
             ? value
             : 0m;
+    }
+
+    private static int? ParseNumber(IReadOnlyList<string> cells, int index)
+    {
+        if (index >= cells.Count) return null;
+
+        var text = cells[index].Trim();
+        return int.TryParse(text, out var value) && value > 0 ? value : null;
     }
 
     /// <summary>Minimal CSV reader that understands quoted fields and doubled quotes.</summary>

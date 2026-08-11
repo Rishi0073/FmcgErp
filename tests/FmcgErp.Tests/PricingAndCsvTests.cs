@@ -38,7 +38,7 @@ public class PricingAndCsvTests : IAsyncLifetime
         services.AddSingleton<INumberSeriesService, NumberSeriesService>();
         services.AddSingleton<IPricingService, PricingService>();
         services.AddSingleton<IProductLookupService, ProductLookupService>();
-        services.AddSingleton<IInternalCodeService, InternalCodeService>();
+        services.AddSingleton<IInternalNumberService, InternalNumberService>();
         services.AddSingleton<IProductService, ProductService>();
         services.AddSingleton<IProductCsvService, ProductCsvService>();
         services.AddSingleton<IBillingService, BillingService>();
@@ -209,7 +209,7 @@ public class PricingAndCsvTests : IAsyncLifetime
                 Assert.DoesNotContain(forbidden, receipt, StringComparison.OrdinalIgnoreCase);
             }
 
-            // Only the rate actually charged appears — never the other two.
+            // Only the rate actually charged appears â€” never the other two.
             Assert.Contains("17.00", receipt);
             Assert.DoesNotContain("18.00", receipt);
             Assert.DoesNotContain("16.00", receipt);
@@ -237,6 +237,13 @@ public class PricingAndCsvTests : IAsyncLifetime
 
     // ───────────────────────── csv ─────────────────────────
 
+    /// <summary>Preview then apply, which is exactly what the import button does.</summary>
+    private async Task<CsvImportResult> ImportAsync(IProductCsvService csv, string path)
+    {
+        var plans = await csv.PreviewAsync(_session.CompanyId, path);
+        return await csv.ApplyAsync(_session.CompanyId, plans);
+    }
+
     [Fact]
     public async Task ImportReadsTheThreePricesIntoTheirOwnFields()
     {
@@ -249,7 +256,7 @@ public class PricingAndCsvTests : IAsyncLifetime
             "Parle-G,890123456002,9,10,8\r\n" +
             "Cadbury,890123456003,47,50,45\r\n");
 
-        var result = await csv.ImportAsync(_session.CompanyId, path);
+        var result = await ImportAsync(csv, path);
 
         Assert.Equal(3, result.Imported);
         Assert.Empty(result.Errors);
@@ -273,7 +280,7 @@ public class PricingAndCsvTests : IAsyncLifetime
             "Product Name,Barcode,Wholesale Price,Retail Price,Feriwala Price\r\n" +
             "Lays 50g,890123456001,19,21,18\r\n");
 
-        var result = await csv.ImportAsync(_session.CompanyId, path);
+        var result = await ImportAsync(csv, path);
 
         Assert.Equal(0, result.Imported);
         Assert.Equal(1, result.Updated);
@@ -300,11 +307,17 @@ public class PricingAndCsvTests : IAsyncLifetime
             "No Prices,890999000003,,,\r\n" +       // no prices
             "Another Good,890999000004,20,22,19\r\n");
 
-        var result = await csv.ImportAsync(_session.CompanyId, path);
+        var plans = await csv.PreviewAsync(_session.CompanyId, path);
+
+        // The preview classifies every row before anything is written.
+        Assert.Equal(2, plans.Count(p => p.Action == CsvAction.New));
+        Assert.Equal(1, plans.Count(p => p.Action == CsvAction.Error));  // no name
+        Assert.Equal(1, plans.Count(p => p.Action == CsvAction.Skip));   // no prices
+
+        var result = await csv.ApplyAsync(_session.CompanyId, plans);
 
         // One typo must not cost the whole price list.
         Assert.Equal(2, result.Imported);
-        Assert.Equal(2, result.Failed);
     }
 
     [Fact]
@@ -317,7 +330,7 @@ public class PricingAndCsvTests : IAsyncLifetime
             "Product Name,Barcode,Wholesale Price,Retail Price,Feriwala Price\r\n" +
             "Bulk Carton,890999111111,\"₹1,250\", ₹1300 ,1200.50\r\n");
 
-        var result = await csv.ImportAsync(_session.CompanyId, path);
+        var result = await ImportAsync(csv, path);
         Assert.Equal(1, result.Imported);
 
         await using var db = await Factory.CreateDbContextAsync();
@@ -340,7 +353,7 @@ public class PricingAndCsvTests : IAsyncLifetime
         var lines = await File.ReadAllLinesAsync(path);
 
         Assert.Equal(
-            "Product Name,Internal Barcode,Manufacturer Barcode," +
+            "Product Name,Manufacturer Barcode,All Barcodes,Internal Search Number," +
             "Wholesale Price,Retail Price,Feriwala Price,Status",
             lines[0]);
 
@@ -348,33 +361,109 @@ public class PricingAndCsvTests : IAsyncLifetime
         var cells = row.Split(',');
 
         Assert.Equal("Lays 50g", cells[0]);
-        Assert.Equal("", cells[1]);              // no internal code: it has a real barcode
+        Assert.Equal("890123456001", cells[1]);
         Assert.Equal("890123456001", cells[2]);
-        Assert.Equal("17", cells[3]);
-        Assert.Equal("18", cells[4]);
-        Assert.Equal("16", cells[5]);
-        Assert.Equal("Active", cells[6]);
+        Assert.Equal("", cells[3]);              // barcoded, so no internal number
+        Assert.Equal("17", cells[4]);
+        Assert.Equal("18", cells[5]);
+        Assert.Equal("16", cells[6]);
+        Assert.Equal("Active", cells[7]);
     }
 
     [Fact]
-    public async Task ExportSeparatesGeneratedCodesFromManufacturerCodes()
+    public async Task ExportCarriesTheInternalNumberAndEveryBarcode()
     {
         var products = _services.GetRequiredService<IProductService>();
         var csv = _services.GetRequiredService<IProductCsvService>();
 
-        // Created with no barcode, so it gets an INT- code, then a real one is added later.
+        // No barcode, so it gets a number.
         var loose = await products.CreateAsync(_session.CompanyId,
             new NewProduct { Name = "Loose Chivda", RetailPrice = 240m });
-        await products.AddBarcodeAsync(_session.CompanyId, loose.Id, "890777000001");
+        Assert.NotNull(loose.InternalNumber);
+
+        var lays = await LaysAsync();
+        await products.AddBarcodeAsync(_session.CompanyId, lays.Id, "890123456002");
 
         var path = Path.Combine(_csvDir, "codes.csv");
         await csv.ExportAsync(_session.CompanyId, path);
+        var lines = await File.ReadAllLinesAsync(path);
 
-        var row = (await File.ReadAllLinesAsync(path)).First(l => l.StartsWith("Loose Chivda,"));
-        var cells = row.Split(',');
+        var looseCells = lines.First(l => l.StartsWith("Loose Chivda,")).Split(',');
+        Assert.Equal("", looseCells[1]);
+        Assert.Equal(loose.InternalNumber.ToString(), looseCells[3]);
 
-        Assert.StartsWith("INT-", cells[1]);
-        Assert.Equal("890777000001", cells[2]);
+        // Every code the product answers to survives the round trip.
+        var laysRow = lines.First(l => l.StartsWith("Lays 50g,"));
+        Assert.Contains("890123456001 | 890123456002", laysRow);
+    }
+
+    [Fact]
+    public async Task ImportAssignsTheLowestFreeNumberToUnbarcodedRows()
+    {
+        var csv = _services.GetRequiredService<IProductCsvService>();
+        var path = Path.Combine(_csvDir, "numbers.csv");
+
+        await File.WriteAllTextAsync(path,
+            "Product Name,Barcode,Wholesale Price,Retail Price,Feriwala Price,Internal Search Number\r\n" +
+            "Lays 50g,890123456001,17,18,16,\r\n" +      // barcoded: no number
+            "Local Mixture,,,25,20,1\r\n" +               // number chosen by hand
+            "Special Sev,,,30,25,\r\n" +                  // number assigned
+            "Local Farsan,,,28,24,\r\n");
+
+        var plans = await csv.PreviewAsync(_session.CompanyId, path);
+        Assert.All(plans, p => Assert.Equal(CsvAction.New, p.Action));
+
+        await csv.ApplyAsync(_session.CompanyId, plans);
+
+        await using var db = await Factory.CreateDbContextAsync();
+
+        Assert.Null((await db.Products.FirstAsync(p => p.Name == "Lays 50g")).InternalNumber);
+        Assert.Equal(1, (await db.Products.FirstAsync(p => p.Name == "Local Mixture")).InternalNumber);
+
+        // The two unnumbered rows take the next free numbers without colliding with the 1 above.
+        var sev = (await db.Products.FirstAsync(p => p.Name == "Special Sev")).InternalNumber;
+        var farsan = (await db.Products.FirstAsync(p => p.Name == "Local Farsan")).InternalNumber;
+
+        Assert.NotEqual(sev, farsan);
+        Assert.DoesNotContain(1, new[] { sev, farsan });
+    }
+
+    [Fact]
+    public async Task ThePreviewFlagsANumberAlreadyTaken()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+        var csv = _services.GetRequiredService<IProductCsvService>();
+
+        await products.CreateAsync(_session.CompanyId, new NewProduct
+        {
+            Name = "Existing Item", RetailPrice = 20m, InternalNumber = 7,
+        });
+
+        var path = Path.Combine(_csvDir, "clash.csv");
+        await File.WriteAllTextAsync(path,
+            "Product Name,Barcode,Wholesale Price,Retail Price,Feriwala Price,Internal Search Number\r\n" +
+            "Different Item,,,30,25,7\r\n");
+
+        var plan = Assert.Single(await csv.PreviewAsync(_session.CompanyId, path));
+
+        Assert.Equal(CsvAction.Error, plan.Action);
+        Assert.Contains("already assigned to Existing Item", plan.Message);
+    }
+
+    [Fact]
+    public async Task ThePreviewChangesNothingUntilItIsApplied()
+    {
+        var csv = _services.GetRequiredService<IProductCsvService>();
+        var path = Path.Combine(_csvDir, "dryrun.csv");
+
+        await File.WriteAllTextAsync(path,
+            "Product Name,Barcode,Wholesale Price,Retail Price,Feriwala Price\r\n" +
+            "Never Imported,890555000001,10,12,9\r\n");
+
+        await csv.PreviewAsync(_session.CompanyId, path);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Never Imported"));
     }
 
     [Fact]

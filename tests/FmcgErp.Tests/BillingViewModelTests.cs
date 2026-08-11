@@ -38,7 +38,7 @@ public class BillingViewModelTests : IAsyncLifetime
         services.AddSingleton<INumberSeriesService, NumberSeriesService>();
         services.AddSingleton<IPricingService, PricingService>();
         services.AddSingleton<IProductLookupService, ProductLookupService>();
-        services.AddSingleton<IInternalCodeService, InternalCodeService>();
+        services.AddSingleton<IInternalNumberService, InternalNumberService>();
         services.AddSingleton<IProductService, ProductService>();
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
@@ -299,7 +299,7 @@ public class BillingViewModelTests : IAsyncLifetime
         var products = _services.GetRequiredService<IProductService>();
         var lookup = _services.GetRequiredService<IProductLookupService>();
 
-        // One product, four different codes — pouch, box, case, and a re-labelled batch.
+        // One product, four different codes â€” pouch, box, case, and a re-labelled batch.
         var lays = await ProductAsync(LaysBarcode);
         foreach (var code in new[] { "890123456001", "890123456002", "890123456003" })
             await products.AddBarcodeAsync(_session.CompanyId, lays.Id, code);
@@ -584,30 +584,158 @@ public class BillingViewModelTests : IAsyncLifetime
     // ───────────────────────── products ─────────────────────────
 
     [Fact]
-    public async Task AProductWithNoBarcodeGetsAGeneratedInternalCode()
+    public async Task AProductWithNoBarcodeGetsAShortInternalNumber()
     {
         var products = _services.GetRequiredService<IProductService>();
+        var lookup = _services.GetRequiredService<IProductLookupService>();
 
         var first = await products.CreateAsync(_session.CompanyId,
             new NewProduct { Name = "Loose Poha", RetailPrice = 55m });
         var second = await products.CreateAsync(_session.CompanyId,
             new NewProduct { Name = "Loose Rava", RetailPrice = 48m });
 
+        // Counting from 1, not a long generated barcode.
+        Assert.Equal(1, first.InternalNumber);
+        Assert.Equal(2, second.InternalNumber);
+
+        // And no barcode row is invented for them.
         await using var db = await Factory.CreateDbContextAsync();
+        Assert.False(await db.ProductBarcodes.AnyAsync(b => b.ProductId == first.Id));
 
-        var firstCode = await db.ProductBarcodes
-            .Where(b => b.ProductId == first.Id).Select(b => b.Barcode).SingleAsync();
-        var secondCode = await db.ProductBarcodes
-            .Where(b => b.ProductId == second.Id).Select(b => b.Barcode).SingleAsync();
+        // Typing the number at the till finds the product.
+        var found = await lookup.FindByBarcodeAsync(
+            _session.CompanyId, _session.WarehouseId, "1");
+        Assert.Equal(first.Id, found!.Id);
+    }
 
-        Assert.StartsWith("INT-", firstCode);
-        Assert.StartsWith("INT-", secondCode);
-        Assert.NotEqual(firstCode, secondCode);
+    [Fact]
+    public async Task AProductWithABarcodeGetsNoInternalNumber()
+    {
+        var products = _services.GetRequiredService<IProductService>();
 
-        // And the generated code scans like any other barcode.
-        var scanned = await _services.GetRequiredService<IProductLookupService>()
-            .FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, firstCode);
-        Assert.Equal(first.Id, scanned!.Id);
+        var product = await products.CreateAsync(_session.CompanyId, new NewProduct
+        {
+            Name = "Branded Wafers", RetailPrice = 20m, Barcode = "8904444000011",
+        });
+
+        // The barcode identifies it; a second identifier would only be one more thing to keep
+        // unique.
+        Assert.Null(product.InternalNumber);
+    }
+
+    [Fact]
+    public async Task TheOwnerCanChooseTheInternalNumber()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+
+        var product = await products.CreateAsync(_session.CompanyId, new NewProduct
+        {
+            Name = "Local Mixture", RetailPrice = 25m, InternalNumber = 25,
+        });
+
+        Assert.Equal(25, product.InternalNumber);
+
+        var found = await _services.GetRequiredService<IProductLookupService>()
+            .FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, "25");
+        Assert.Equal(product.Id, found!.Id);
+    }
+
+    [Fact]
+    public async Task TheNextNumberFillsTheLowestGap()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+
+        // Take 1, 2, 3, 5, 6 — leaving 4 free.
+        foreach (var n in new[] { 1, 2, 3, 5, 6 })
+        {
+            await products.CreateAsync(_session.CompanyId, new NewProduct
+            {
+                Name = $"Loose Item {n}", RetailPrice = 10m, InternalNumber = n,
+            });
+        }
+
+        var next = await products.CreateAsync(_session.CompanyId,
+            new NewProduct { Name = "Fills The Gap", RetailPrice = 10m });
+
+        // 4, not 7 — short numbers are the whole point.
+        Assert.Equal(4, next.InternalNumber);
+    }
+
+    [Fact]
+    public async Task TwoProductsCannotShareAnInternalNumber()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+
+        await products.CreateAsync(_session.CompanyId, new NewProduct
+        {
+            Name = "Local Farsan", RetailPrice = 30m, InternalNumber = 3,
+        });
+
+        var ex = await Assert.ThrowsAsync<InternalNumberInUseException>(() =>
+            products.CreateAsync(_session.CompanyId, new NewProduct
+            {
+                Name = "Special Sev", RetailPrice = 40m, InternalNumber = 3,
+            }));
+
+        Assert.Contains("already assigned to Local Farsan", ex.Message);
+    }
+
+    [Fact]
+    public async Task ChangingAnInternalNumberFreesTheOldOne()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+
+        // Fill 1-4 so the freed 5 is genuinely the lowest gap afterwards.
+        foreach (var n in new[] { 1, 2, 3, 4 })
+        {
+            await products.CreateAsync(_session.CompanyId, new NewProduct
+            {
+                Name = $"Filler {n}", RetailPrice = 10m, InternalNumber = n,
+            });
+        }
+
+        var product = await products.CreateAsync(_session.CompanyId, new NewProduct
+        {
+            Name = "Renumber Me", RetailPrice = 30m, InternalNumber = 5,
+        });
+
+        await products.UpdateAsync(product.Id, new NewProduct
+        {
+            Name = "Renumber Me", RetailPrice = 30m, InternalNumber = 20,
+        }, isActive: true);
+
+        var lookup = _services.GetRequiredService<IProductLookupService>();
+
+        // 20 now finds it, and 5 finds nothing.
+        var byNew = await lookup.FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, "20");
+        Assert.Equal(product.Id, byNew!.Id);
+
+        var byOld = await lookup.FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, "5");
+        Assert.Null(byOld);
+
+        // And 5 is handed to the next product that needs a number.
+        var next = await products.CreateAsync(_session.CompanyId,
+            new NewProduct { Name = "Takes The Freed Number", RetailPrice = 12m });
+        Assert.Equal(5, next.InternalNumber);
+    }
+
+    [Fact]
+    public async Task TypingAnInternalNumberAddsThatProductToTheBill()
+    {
+        var products = _services.GetRequiredService<IProductService>();
+        var vm = CreateViewModel();
+
+        await products.CreateAsync(_session.CompanyId, new NewProduct
+        {
+            Name = "Local Farsan", RetailPrice = 30m, InternalNumber = 3,
+        });
+
+        vm.ScanText = "3";
+        await vm.SubmitScanCommand.ExecuteAsync(null);
+
+        var line = Assert.Single(vm.ActiveTab!.Lines);
+        Assert.Equal("Local Farsan", line.Name);
+        Assert.Equal(30m, line.UnitPrice);
     }
 
     [Fact]

@@ -16,8 +16,14 @@ public sealed class NewProduct
     public decimal FeriwalaPrice { get; set; }
     public decimal PurchasePrice { get; set; }
 
-    /// <summary>Manufacturer barcode. Blank means one is generated.</summary>
+    /// <summary>Manufacturer barcode. Blank means the product is found by its internal number.</summary>
     public string? Barcode { get; set; }
+
+    /// <summary>
+    /// Internal Search Number for goods with no manufacturer barcode. Null asks for the lowest
+    /// available number; ignored entirely when a barcode is supplied.
+    /// </summary>
+    public int? InternalNumber { get; set; }
 
     public int? CategoryId { get; set; }
     public int? BrandId { get; set; }
@@ -56,6 +62,22 @@ public interface IProductService
     /// <summary>Saves edits to an existing product. Never touches its barcodes.</summary>
     Task UpdateAsync(int productId, NewProduct input, bool isActive, CancellationToken ct = default);
 
+    /// <summary>
+    /// Deletes a product outright. Refuses once it appears on a bill, because removing it would
+    /// tear a hole in old invoices and reports — disable it instead.
+    /// </summary>
+    Task DeleteAsync(int productId, CancellationToken ct = default);
+
+    /// <summary>True when the product has never been billed and so can safely be deleted.</summary>
+    Task<bool> CanDeleteAsync(int productId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Pushes a rate negotiated on a bill onto the product as its new saved price. Deliberately
+    /// a separate, explicit call — editing a bill never changes the catalogue by itself.
+    /// </summary>
+    Task UpdateDefaultPriceAsync(int productId, PriceTier tier, decimal price,
+        CancellationToken ct = default);
+
     Task<IReadOnlyList<BarcodeRow>> GetBarcodesAsync(int productId, CancellationToken ct = default);
 
     /// <summary>Links another barcode to a product. Throws <see cref="BarcodeInUseException"/>
@@ -72,18 +94,21 @@ public interface IProductService
 public class ProductService : IProductService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
-    private readonly IInternalCodeService _internalCodes;
+    private readonly IInternalNumberService _internalNumbers;
 
     public ProductService(
-        IDbContextFactory<AppDbContext> dbFactory, IInternalCodeService internalCodes)
+        IDbContextFactory<AppDbContext> dbFactory, IInternalNumberService internalNumbers)
     {
         _dbFactory = dbFactory;
-        _internalCodes = internalCodes;
+        _internalNumbers = internalNumbers;
     }
 
     /// <summary>
-    /// Creates a product from the minimum the counter can supply. A missing barcode is generated
-    /// rather than refused, and stock is optional — neither should ever stop a sale.
+    /// Creates a product from the minimum the counter can supply.
+    ///
+    /// A barcode identifies the product on its own. Without one the product gets an Internal
+    /// Search Number instead — never both, since a second identifier would only be one more
+    /// thing to keep unique.
     /// </summary>
     public async Task<Product> CreateAsync(int companyId, NewProduct input,
         CancellationToken ct = default)
@@ -95,11 +120,20 @@ public class ProductService : IProductService
         await using var tx = await db.Database.BeginTransactionAsync(ct);
 
         var barcode = input.Barcode?.Trim();
-        if (string.IsNullOrWhiteSpace(barcode))
-            barcode = await _internalCodes.NextAsync(db, companyId, ct);
+        var hasBarcode = !string.IsNullOrWhiteSpace(barcode);
 
-        if (await db.ProductBarcodes.AnyAsync(b => b.Barcode == barcode, ct))
+        if (hasBarcode && await db.ProductBarcodes.AnyAsync(b => b.Barcode == barcode, ct))
             throw new InvalidOperationException($"Barcode '{barcode}' is already in use.");
+
+        int? internalNumber = null;
+        if (!hasBarcode)
+        {
+            internalNumber = input.InternalNumber
+                             ?? await _internalNumbers.NextAvailableAsync(db, companyId, ct);
+
+            await _internalNumbers.GuardIsFreeAsync(
+                db, companyId, internalNumber.Value, null, ct);
+        }
 
         var uomCode = input.IsWeighed ? "KG" : "PCS";
         var uom = await db.Uoms.FirstOrDefaultAsync(u => u.Code == uomCode, ct)
@@ -108,7 +142,9 @@ public class ProductService : IProductService
         var product = new Product
         {
             CompanyId = companyId,
-            Sku = await NextSkuAsync(db, companyId, barcode, ct),
+            Sku = await NextSkuAsync(
+                db, companyId, hasBarcode ? barcode! : $"ITEM-{internalNumber}", ct),
+            InternalNumber = internalNumber,
             Name = input.Name.Trim(),
             SearchKey = SearchKeys.Normalize(input.Name),
             BrandId = input.BrandId,
@@ -125,7 +161,8 @@ public class ProductService : IProductService
             IsPriceInclusiveOfTax = true,
         };
 
-        product.Barcodes.Add(new ProductBarcode { Barcode = barcode, IsPrimary = true });
+        if (hasBarcode)
+            product.Barcodes.Add(new ProductBarcode { Barcode = barcode!, IsPrimary = true });
 
         db.Products.Add(product);
         await db.SaveChangesAsync(ct);
@@ -186,9 +223,81 @@ public class ProductService : IProductService
         product.FeriwalaPrice = input.FeriwalaPrice;
         if (product.Mrp < input.RetailPrice) product.Mrp = input.RetailPrice;
 
+        // Renumbering frees the old number for reuse, which is the point of filling gaps.
+        if (input.InternalNumber != product.InternalNumber)
+        {
+            if (input.InternalNumber is int wanted)
+            {
+                await _internalNumbers.GuardIsFreeAsync(db, product.CompanyId, wanted, productId, ct);
+                product.InternalNumber = wanted;
+            }
+            else
+            {
+                product.InternalNumber = null;
+            }
+        }
+
         product.IsActive = isActive;
         product.UpdatedAtUtc = DateTime.UtcNow;
 
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<bool> CanDeleteAsync(int productId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        return !await db.SalesInvoiceLines.AnyAsync(l => l.ProductId == productId, ct);
+    }
+
+    public async Task DeleteAsync(int productId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        var product = await db.Products.FirstOrDefaultAsync(p => p.Id == productId, ct);
+        if (product is null) return;
+
+        if (await db.SalesInvoiceLines.AnyAsync(l => l.ProductId == productId, ct))
+        {
+            throw new InvalidOperationException(
+                $"'{product.Name}' appears on past bills, so it cannot be deleted. " +
+                "Disable it instead — it will stop showing in search but stay on old bills.");
+        }
+
+        // Barcodes cascade; stock rows and ledger entries have to go first.
+        db.StockLevels.RemoveRange(db.StockLevels.Where(s => s.ProductId == productId));
+        db.StockLedgers.RemoveRange(db.StockLedgers.Where(l => l.ProductId == productId));
+        await db.SaveChangesAsync(ct);
+
+        db.Products.Remove(product);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task UpdateDefaultPriceAsync(
+        int productId, PriceTier tier, decimal price, CancellationToken ct = default)
+    {
+        if (price <= 0m)
+            throw new InvalidOperationException("A price must be greater than zero.");
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var product = await db.Products.FirstOrDefaultAsync(p => p.Id == productId, ct)
+                      ?? throw new InvalidOperationException("That product no longer exists.");
+
+        // Only the tier that was actually billed moves; the other two are left alone.
+        switch (tier)
+        {
+            case PriceTier.Wholesale:
+                product.WholesalePrice = price;
+                break;
+            case PriceTier.Feriwala:
+                product.FeriwalaPrice = price;
+                break;
+            default:
+                product.RetailPrice = price;
+                if (product.Mrp < price) product.Mrp = price;
+                break;
+        }
+
+        product.UpdatedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
     }
 

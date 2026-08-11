@@ -47,15 +47,32 @@
             <DataGrid ItemsSource="{Binding Products}" BorderThickness="0" IsReadOnly="True"
                       MouseDoubleClick="OnRowDoubleClick">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="" Width="72">
+                    <DataGridTemplateColumn Header="" Width="130">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <Button Content="Edit" FontSize="12" Padding="8,3"
-                                        Style="{StaticResource GhostButton}"
-                                        Click="OnEditClick" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Edit" FontSize="12" Padding="8,3"
+                                            Style="{StaticResource GhostButton}"
+                                            Click="OnEditClick" />
+                                    <Button Content="Delete" FontSize="12" Padding="8,3"
+                                            Style="{StaticResource GhostButton}"
+                                            Foreground="{DynamicResource App.Danger}"
+                                            Click="OnDeleteClick" />
+                                </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="NO." Width="55"
+                                        Binding="{Binding InternalNumber}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource App.Accent}" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
 
                     <DataGridTextColumn Header="PRODUCT" Width="*" Binding="{Binding Name}" />
                     <DataGridTextColumn Header="BRAND" Width="100" Binding="{Binding Brand}" />

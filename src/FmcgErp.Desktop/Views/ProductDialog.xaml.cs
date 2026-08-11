@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
@@ -52,11 +53,31 @@ public partial class ProductDialog : Window
         TitleText.Text = "Add product";
         Title = "Add product";
 
-        InternalBox.Text = "Generated on save";
-
         // Barcodes are managed per product, which needs an id — so the section only appears
         // once the product exists.
         BarcodeCard.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// A barcode and an internal number are alternatives, never both — so typing one visibly
+    /// stands the other down rather than letting the user fill in a field that gets ignored.
+    /// </summary>
+    private void OnInternalNumberChanged(object sender, TextChangedEventArgs e) =>
+        UpdateIdentifierState();
+
+    private void OnBarcodeChanged(object sender, TextChangedEventArgs e) =>
+        UpdateIdentifierState();
+
+    private void UpdateIdentifierState()
+    {
+        if (InternalHint is null) return;
+
+        var hasBarcode = BarcodeBox.Text.Trim().Length > 0;
+
+        InternalBox.IsEnabled = !hasBarcode || _editingId is not null;
+        InternalHint.Text = hasBarcode
+            ? "This product is found by its barcode, so it needs no Internal Search Number."
+            : "No barcode: give it a short number (1, 2, 3…) to type at the till, or leave blank for the lowest free one.";
     }
 
     private async Task LoadProductAsync(int id)
@@ -73,6 +94,7 @@ public partial class ProductDialog : Window
         RetailBox.Text = Format(product.RetailPrice);
         FeriwalaBox.Text = Format(product.FeriwalaPrice);
         CostBox.Text = Format(product.PurchasePrice);
+        InternalBox.Text = product.InternalNumber?.ToString() ?? "";
         ActiveCheck.IsChecked = product.IsActive;
 
         if (product.CategoryId is int categoryId)
@@ -88,23 +110,12 @@ public partial class ProductDialog : Window
     {
         var codes = await _products.GetBarcodesAsync(id);
 
-        var manufacturer = codes
-            .Where(c => !c.Barcode.StartsWith(InternalCodeService.Prefix,
-                StringComparison.OrdinalIgnoreCase))
-            .Select(c => c.Barcode)
-            .ToList();
-
-        var internalCode = codes.FirstOrDefault(c =>
-            c.Barcode.StartsWith(InternalCodeService.Prefix, StringComparison.OrdinalIgnoreCase));
-
-        BarcodeBox.Text = manufacturer.FirstOrDefault() ?? "";
-        BarcodeBox.IsReadOnly = true;
-        InternalBox.Text = internalCode?.Barcode ?? "—";
-        InternalHint.Text = "Barcodes are managed in the Barcodes section below.";
+        BarcodeBox.Text = codes.FirstOrDefault()?.Barcode ?? "";
+        BarcodeBox.IsReadOnly = codes.Count > 0;
 
         BarcodeSummary.Text = codes.Count switch
         {
-            0 => "No barcodes yet.",
+            0 => "No barcodes. This product is found by its Internal Search Number.",
             1 => $"1 barcode: {codes[0].Barcode}",
             _ => $"{codes.Count} barcodes: {string.Join(", ", codes.Take(3).Select(c => c.Barcode))}"
                  + (codes.Count > 3 ? $" and {codes.Count - 3} more" : ""),
@@ -172,6 +183,7 @@ public partial class ProductDialog : Window
             FeriwalaPrice = feriwala,
             PurchasePrice = ParseOrZero(CostBox.Text),
             Barcode = BarcodeBox.IsReadOnly ? null : BarcodeBox.Text,
+            InternalNumber = ParseNumber(InternalBox.Text),
             CategoryId = (CategoryBox.SelectedItem as Category)?.Id,
         };
 
@@ -211,6 +223,9 @@ public partial class ProductDialog : Window
 
     private static decimal ParseOrZero(string? text) =>
         decimal.TryParse(text, out var value) && value > 0m ? value : 0m;
+
+    private static int? ParseNumber(string? text) =>
+        int.TryParse(text?.Trim(), out var value) && value > 0 ? value : null;
 
     private void OnCancelClick(object sender, RoutedEventArgs e) => DialogResult = false;
 }

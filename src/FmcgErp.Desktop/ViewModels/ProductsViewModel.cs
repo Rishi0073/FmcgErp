@@ -25,7 +25,8 @@ public sealed record ProductRow(
     decimal WholesalePrice,
     decimal FeriwalaPrice,
     int BarcodeCount = 0,
-    bool IsActive = true)
+    bool IsActive = true,
+    int? InternalNumber = null)
 {
     public string StatusLabel => IsActive ? "Active" : "Disabled";
 
@@ -109,7 +110,8 @@ public partial class ProductsViewModel : ObservableObject
                     p.WholesalePrice,
                     p.FeriwalaPrice,
                     p.Barcodes.Count,
-                    p.IsActive))
+                    p.IsActive,
+                    p.InternalNumber))
                 .ToListAsync();
 
             Products.Clear();

@@ -53,20 +53,22 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Barcode" Style="{StaticResource FieldLabel}"
                                            Margin="0,0,0,4" />
-                                <TextBox x:Name="BarcodeBox" />
+                                <TextBox x:Name="BarcodeBox" TextChanged="OnBarcodeChanged" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Internal barcode"
+                                <TextBlock Text="Internal Search Number"
                                            Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                                <TextBox x:Name="InternalBox" IsReadOnly="True"
-                                         Background="{DynamicResource App.SurfaceAlt}" />
+                                <TextBox x:Name="InternalBox"
+                                         Style="{StaticResource MoneyBox}"
+                                         HorizontalContentAlignment="Left"
+                                         TextChanged="OnInternalNumberChanged" />
                             </StackPanel>
                         </Grid>
 
                         <TextBlock x:Name="InternalHint" Style="{StaticResource Muted}"
                                    FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,12"
                                    Foreground="{DynamicResource App.TextFaint}"
-                                   Text="Leave the barcode blank and an internal code (INT-000001) is generated automatically." />
+                                   Text="A product with a barcode needs no number. Without one it gets a short number (1, 2, 3…) you can type to find it — leave blank and the lowest free number is used." />
 
                         <TextBlock Text="Category" Style="{StaticResource FieldLabel}"
                                    Margin="0,0,0,4" />

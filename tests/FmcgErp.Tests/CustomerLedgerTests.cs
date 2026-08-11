@@ -37,7 +37,7 @@ public class CustomerLedgerTests : IAsyncLifetime
         services.AddSingleton<INumberSeriesService, NumberSeriesService>();
         services.AddSingleton<IPricingService, PricingService>();
         services.AddSingleton<IProductLookupService, ProductLookupService>();
-        services.AddSingleton<IInternalCodeService, InternalCodeService>();
+        services.AddSingleton<IInternalNumberService, InternalNumberService>();
         services.AddSingleton<IProductService, ProductService>();
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
