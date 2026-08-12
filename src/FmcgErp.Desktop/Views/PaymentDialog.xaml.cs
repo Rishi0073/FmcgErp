@@ -29,13 +29,20 @@ public partial class PaymentDialog : Window
     private string? _upiReference;
     private decimal? _upiConfirmedAmount;
 
-    public PaymentDialog(BillingViewModel vm, BillTabViewModel tab)
+    /// <param name="preset">
+    /// Which tender the cashier pressed on the counter — "cash", "upi" or "credit" fills that
+    /// box with the whole bill, anything else opens blank for a split. A head start only:
+    /// every figure stays editable and all the validation still runs.
+    /// </param>
+    public PaymentDialog(BillingViewModel vm, BillTabViewModel tab, string? preset = null)
     {
         InitializeComponent();
 
         _vm = vm;
         _tab = tab;
         _total = tab.Total;
+
+        Loaded += (_, _) => ApplyPreset(preset);
 
         TotalText.Text = _total.ToString("₹#,##0.00");
         SummaryText.Text = $"{tab.ItemCount} item(s) · {tab.CustomerLabel}";
@@ -58,6 +65,43 @@ public partial class PaymentDialog : Window
             CashBox.Focus();
             UpdateTotals();
         };
+    }
+
+    private void ApplyPreset(string? preset)
+    {
+        var whole = _total.ToString("0.##");
+
+        switch (preset)
+        {
+            case "cash":
+                CashBox.Text = whole;
+                CashBox.Focus();
+                CashBox.SelectAll();
+                break;
+
+            case "upi":
+                OnlineBox.Text = whole;
+                OnlineBox.Focus();
+                OnlineBox.SelectAll();
+                break;
+
+            case "credit":
+                // Credit needs somebody to owe it; the button says so rather than silently
+                // filling a box that cannot be saved.
+                if (_tab.Customer is null)
+                {
+                    MessageBox.Show(this,
+                        "Please select a customer before adding credit.",
+                        "No customer selected", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    CashBox.Focus();
+                    return;
+                }
+
+                CreditBox.Text = whole;
+                CreditBox.Focus();
+                CreditBox.SelectAll();
+                break;
+        }
     }
 
     private void OnAmountChanged(object sender, TextChangedEventArgs e)

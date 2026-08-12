@@ -223,9 +223,9 @@ public partial class CounterView : UserControl
         ArmScanner();
     }
 
-    private void OnTabClick(object sender, RoutedEventArgs e)
+    private void OnTabClick(object sender, MouseButtonEventArgs e)
     {
-        if (Vm is null || sender is not Button { DataContext: BillTabViewModel tab }) return;
+        if (Vm is null || sender is not FrameworkElement { Tag: BillTabViewModel tab }) return;
 
         Vm.ActiveTab = tab;
         ArmScanner();
@@ -277,19 +277,11 @@ public partial class CounterView : UserControl
         }
     }
 
-    private void OnCategoryClick(object sender, RoutedEventArgs e)
-    {
-        if (Vm is null) return;
-        if (sender is not Button { Tag: BillingViewModel.VisualCategoryOption option }) return;
-
-        Vm.SelectedVisualCategory = option;
-    }
-
     /// <summary>Rename, reorder or hide — never delete, because the goods in it would be orphaned.</summary>
     private async void OnCategoryRightClick(object sender, MouseButtonEventArgs e)
     {
         if (Vm is null) return;
-        if (sender is not Button { Tag: BillingViewModel.VisualCategoryOption option }) return;
+        if (sender is not FrameworkElement { Tag: BillingViewModel.VisualCategoryOption option }) return;
         if (option.Id is not int categoryId) return;      // "ALL" is not a real category
 
         e.Handled = true;
@@ -319,24 +311,7 @@ public partial class CounterView : UserControl
         }
     }
 
-    private void OnSortCategoriesClick(object sender, RoutedEventArgs e) =>
-        MessageBox.Show(Window.GetWindow(this),
-            "Right-click any category to rename it, move it up or down, or hide it.",
-            "Sort categories", MessageBoxButton.OK, MessageBoxImage.Information);
-
-    private void OnCategoryScrollUpClick(object sender, RoutedEventArgs e) =>
-        CategoryScroller.ScrollToVerticalOffset(CategoryScroller.VerticalOffset - 140);
-
-    private void OnCategoryScrollDownClick(object sender, RoutedEventArgs e) =>
-        CategoryScroller.ScrollToVerticalOffset(CategoryScroller.VerticalOffset + 140);
-
     // ───────────────────────── tiles and products ─────────────────────────
-
-    private void OnVisualFilterClick(object sender, RoutedEventArgs e)
-    {
-        if (Vm is null || sender is not Button { Tag: string filter }) return;
-        Vm.VisualFilter = filter;
-    }
 
     private void OnTileClick(object sender, MouseButtonEventArgs e)
     {
@@ -391,16 +366,38 @@ public partial class CounterView : UserControl
 
     // ───────────────────────── payment and shortcuts ─────────────────────────
 
-    private async void OnPaymentClick(object sender, RoutedEventArgs e) => await TakePaymentAsync();
-
-    private async Task TakePaymentAsync()
+    /// <summary>
+    /// Each tender button opens the payment screen with that method already filled in for the
+    /// whole bill. Split opens it blank. Every figure stays editable there — the button is a
+    /// head start, not a decision, and all the validation still runs.
+    /// </summary>
+    private async void OnTenderClick(object sender, RoutedEventArgs e)
     {
-        if (Vm?.ActiveTab is null || Vm.ActiveTab.IsEmpty) return;
+        var preset = (sender as Button)?.Tag as string;
+        await TakePaymentAsync(preset);
+    }
 
-        var dialog = new PaymentDialog(Vm, Vm.ActiveTab) { Owner = Window.GetWindow(this) };
+    private async Task TakePaymentAsync(string? preset = null)
+    {
+        if (Vm?.ActiveTab is null) return;
+
+        if (Vm.ActiveTab.IsEmpty)
+        {
+            MessageBox.Show(Window.GetWindow(this),
+                "There is nothing on this bill yet.",
+                "Payment", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new PaymentDialog(Vm, Vm.ActiveTab, preset)
+        {
+            Owner = Window.GetWindow(this),
+        };
+
         dialog.ShowDialog();
-
         ArmScanner();
+
+        await Task.CompletedTask;
     }
 
     private async void OnShortcutClick(object sender, RoutedEventArgs e)
@@ -437,12 +434,14 @@ public partial class CounterView : UserControl
         switch (e.Key)
         {
             case Key.F1:
+            case Key.F2:
             case Key.F3:
             case Key.F4:
             case Key.F5:
             case Key.F6:
             case Key.F7:
             case Key.F8:
+            case Key.F9:
             case Key.F10:
                 e.Handled = true;
                 await RunShortcutAsync(e.Key.ToString());
@@ -460,6 +459,11 @@ public partial class CounterView : UserControl
             case "F1":
                 new ShortcutHelpDialog { Owner = Window.GetWindow(this) }.ShowDialog();
                 ArmScanner();
+                break;
+
+            case "F2":
+                SearchBox.Focus();
+                SearchBox.SelectAll();
                 break;
 
             case "F3":
@@ -484,6 +488,12 @@ public partial class CounterView : UserControl
                 break;
 
             case "F8":
+                await TakePaymentAsync();
+                break;
+
+            // Save and print is the same act as taking payment: the receipt comes off the
+            // completion screen, so there is one path to a finished bill rather than two.
+            case "F9":
                 await TakePaymentAsync();
                 break;
 
