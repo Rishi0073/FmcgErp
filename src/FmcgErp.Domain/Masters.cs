@@ -121,18 +121,97 @@ public class PartyPayment
     public int CompanyId { get; set; }
     public int PartyId { get; set; }
 
+    /// <summary>Unique receipt number, e.g. "RCP/2026-27/00501". Blank on rows predating receipts.</summary>
+    public string ReceiptNumber { get; set; } = "";
+
+    /// <summary>Total received: always <see cref="CashAmount"/> + <see cref="OnlineAmount"/>.</summary>
     public decimal Amount { get; set; }
+
+    /// <summary>
+    /// Cash and bank money are never added together anywhere in this system, so a receipt stores
+    /// the two figures rather than one total and a mode — one collection can be part cash, part
+    /// UPI, and the drawer only ever holds the cash half.
+    /// </summary>
+    public decimal CashAmount { get; set; }
+    public decimal OnlineAmount { get; set; }
+
+    /// <summary>Kept for rows written before the split columns existed.</summary>
     public PaymentMode Mode { get; set; } = PaymentMode.Cash;
+
     public string? ReferenceNumber { get; set; }
     public string? Notes { get; set; }
 
     /// <summary>Party balance immediately after this receipt, so the ledger reads straight down.</summary>
     public decimal BalanceAfter { get; set; }
 
+    /// <summary>
+    /// A receipt is never deleted. Reversing it writes the money back onto the customer's
+    /// balance and leaves both the original and the reversal on the record.
+    /// </summary>
+    public bool IsReversed { get; set; }
+    public DateTime? ReversedAtUtc { get; set; }
+    public string? ReversalReason { get; set; }
+    public int? ReversedByUserId { get; set; }
+
     public int? UserId { get; set; }
     public DateTime PaidAtUtc { get; set; } = DateTime.UtcNow;
 
     public Party? Party { get; set; }
+    public List<PaymentAllocation> Allocations { get; set; } = new();
+}
+
+/// <summary>
+/// Ties part of a receipt to the bill it settles, so "which bills has this customer paid off"
+/// is answerable. A receipt may be left unallocated — money on account against the balance as a
+/// whole — which is how a busy counter usually takes it.
+/// </summary>
+public class PaymentAllocation
+{
+    public long Id { get; set; }
+    public long PartyPaymentId { get; set; }
+    public long SalesInvoiceId { get; set; }
+    public decimal Amount { get; set; }
+
+    public PartyPayment? Payment { get; set; }
+}
+
+public enum VoucherKind
+{
+    Income = 1,
+    Expense = 2,
+}
+
+/// <summary>
+/// Money in or out that is not a customer bill or a collection against one — scrap sales,
+/// commission, rent, petrol, repairs. Deliberately not tied to any party: this is the shop's own
+/// income and expense, and there is no supplier ledger in this application.
+/// </summary>
+public class Voucher
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+
+    /// <summary>"INC/2026-27/00001" or "EXP/2026-27/00001".</summary>
+    public string VoucherNumber { get; set; } = "";
+
+    public VoucherKind Kind { get; set; }
+    public string Category { get; set; } = "";
+    public string? Description { get; set; }
+
+    public decimal Amount { get; set; }
+
+    /// <summary>Cash or Upi only — this system has no card payment.</summary>
+    public PaymentMode Mode { get; set; } = PaymentMode.Cash;
+
+    public DateTime VoucherDateUtc { get; set; } = DateTime.UtcNow;
+
+    public bool IsReversed { get; set; }
+    public DateTime? ReversedAtUtc { get; set; }
+    public string? ReversalReason { get; set; }
+    public int? ReversedByUserId { get; set; }
+
+    public int? UserId { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
 public class Product

@@ -15,6 +15,8 @@ public class AppDbContext : DbContext
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<Party> Parties => Set<Party>();
     public DbSet<PartyPayment> PartyPayments => Set<PartyPayment>();
+    public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
+    public DbSet<Voucher> Vouchers => Set<Voucher>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
     public DbSet<Batch> Batches => Set<Batch>();
@@ -78,9 +80,29 @@ public class AppDbContext : DbContext
         b.Entity<PartyPayment>(e =>
         {
             e.Property(x => x.ReferenceNumber).HasMaxLength(60);
+            e.Property(x => x.ReceiptNumber).HasMaxLength(40);
+            e.Property(x => x.ReversalReason).HasMaxLength(250);
             e.HasIndex(x => new { x.CompanyId, x.PartyId, x.PaidAtUtc });
+            e.HasIndex(x => new { x.CompanyId, x.ReceiptNumber });
             e.HasOne(x => x.Party).WithMany().HasForeignKey(x => x.PartyId)
                 .OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Allocations).WithOne(a => a.Payment)
+                .HasForeignKey(a => a.PartyPaymentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<PaymentAllocation>(e =>
+        {
+            e.HasIndex(x => x.SalesInvoiceId);
+        });
+
+        b.Entity<Voucher>(e =>
+        {
+            e.Property(x => x.VoucherNumber).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Category).HasMaxLength(80).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(250);
+            e.Property(x => x.ReversalReason).HasMaxLength(250);
+            e.HasIndex(x => new { x.CompanyId, x.Kind, x.VoucherDateUtc });
+            e.HasIndex(x => new { x.CompanyId, x.VoucherNumber });
         });
 
         b.Entity<Product>(e =>

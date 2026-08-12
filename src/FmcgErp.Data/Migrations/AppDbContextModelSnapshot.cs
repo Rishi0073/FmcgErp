@@ -358,7 +358,13 @@ namespace FmcgErp.Data.Migrations
                     b.Property<double>("BalanceAfter")
                         .HasColumnType("REAL");
 
+                    b.Property<double>("CashAmount")
+                        .HasColumnType("REAL");
+
                     b.Property<int>("CompanyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsReversed")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Mode")
@@ -367,15 +373,33 @@ namespace FmcgErp.Data.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("TEXT");
 
+                    b.Property<double>("OnlineAmount")
+                        .HasColumnType("REAL");
+
                     b.Property<DateTime>("PaidAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("PartyId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ReceiptNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ReferenceNumber")
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("ReversalReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReversedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ReversedByUserId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("UserId")
                         .HasColumnType("INTEGER");
@@ -384,9 +408,35 @@ namespace FmcgErp.Data.Migrations
 
                     b.HasIndex("PartyId");
 
+                    b.HasIndex("CompanyId", "ReceiptNumber");
+
                     b.HasIndex("CompanyId", "PartyId", "PaidAtUtc");
 
                     b.ToTable("PartyPayments");
+                });
+
+            modelBuilder.Entity("FmcgErp.Domain.PaymentAllocation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("REAL");
+
+                    b.Property<long>("PartyPaymentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("SalesInvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartyPaymentId");
+
+                    b.HasIndex("SalesInvoiceId");
+
+                    b.ToTable("PaymentAllocations");
                 });
 
             modelBuilder.Entity("FmcgErp.Domain.Product", b =>
@@ -951,6 +1001,69 @@ namespace FmcgErp.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("FmcgErp.Domain.Voucher", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsReversed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ReversalReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReversedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ReversedByUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("VoucherDateUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VoucherNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "VoucherNumber");
+
+                    b.HasIndex("CompanyId", "Kind", "VoucherDateUtc");
+
+                    b.ToTable("Vouchers");
+                });
+
             modelBuilder.Entity("FmcgErp.Domain.Warehouse", b =>
                 {
                     b.Property<int>("Id")
@@ -1002,6 +1115,17 @@ namespace FmcgErp.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Party");
+                });
+
+            modelBuilder.Entity("FmcgErp.Domain.PaymentAllocation", b =>
+                {
+                    b.HasOne("FmcgErp.Domain.PartyPayment", "Payment")
+                        .WithMany("Allocations")
+                        .HasForeignKey("PartyPaymentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Payment");
                 });
 
             modelBuilder.Entity("FmcgErp.Domain.Product", b =>
@@ -1104,6 +1228,11 @@ namespace FmcgErp.Data.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("FmcgErp.Domain.PartyPayment", b =>
+                {
+                    b.Navigation("Allocations");
                 });
 
             modelBuilder.Entity("FmcgErp.Domain.Product", b =>

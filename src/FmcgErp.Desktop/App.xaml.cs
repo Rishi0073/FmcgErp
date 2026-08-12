@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using FmcgErp.Core.Billing;
 using FmcgErp.Core.Catalog;
+using FmcgErp.Core.Finance;
 using FmcgErp.Core.Inventory;
 using FmcgErp.Core.Ledger;
 using FmcgErp.Core.Sales;
@@ -93,6 +94,8 @@ public partial class App : Application
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
         services.AddSingleton<ISalesHistoryService, SalesHistoryService>();
+        services.AddSingleton<IVoucherService, VoucherService>();
+        services.AddSingleton<IFinancialSummaryService, FinancialSummaryService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
 
         services.AddSingleton<IInvoicePdfService, InvoicePdfService>();

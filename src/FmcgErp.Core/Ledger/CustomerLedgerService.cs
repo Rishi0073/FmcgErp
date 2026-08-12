@@ -1,3 +1,4 @@
+using FmcgErp.Core.Billing;
 using FmcgErp.Data;
 using FmcgErp.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -85,14 +86,92 @@ public interface ICustomerLedgerService
     Task<PartyPayment> RecordPaymentAsync(
         int companyId, int partyId, decimal amount, PaymentMode mode,
         string? reference, string? notes, int? userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Records a receipt that may be part cash and part UPI, optionally settling named bills.
+    /// Returns the saved receipt, numbered.
+    /// </summary>
+    Task<PartyPayment> RecordReceiptAsync(
+        int companyId, int partyId, ReceiptEntry entry, int? userId,
+        CancellationToken ct = default);
+
+    /// <summary>The customer's unpaid and part-paid bills, oldest first.</summary>
+    Task<IReadOnlyList<OpenBill>> GetOpenBillsAsync(
+        int companyId, int partyId, CancellationToken ct = default);
+
+    /// <summary>Receipts taken from a customer, newest first. Includes reversed ones.</summary>
+    Task<IReadOnlyList<ReceiptRow>> GetReceiptsAsync(
+        int companyId, int? partyId, int take = 100, CancellationToken ct = default);
+
+    /// <summary>
+    /// Puts a receipt back: the customer owes the money again and both the original and the
+    /// reversal stay on the record. Nothing is deleted.
+    /// </summary>
+    Task ReverseReceiptAsync(
+        int companyId, long paymentId, string reason, int? userId, CancellationToken ct = default);
+}
+
+/// <summary>What the cashier entered on the Receive Payment screen.</summary>
+public sealed class ReceiptEntry
+{
+    public decimal Cash { get; set; }
+    public decimal Online { get; set; }
+
+    /// <summary>UTR or cheque reference for the online portion.</summary>
+    public string? Reference { get; set; }
+    public string? Notes { get; set; }
+
+    /// <summary>Bills this receipt settles. Empty means it goes against the balance as a whole.</summary>
+    public List<BillAllocation> Allocations { get; set; } = new();
+
+    public decimal Total => Cash + Online;
+}
+
+public sealed record BillAllocation(long InvoiceId, decimal Amount);
+
+/// <summary>A bill with money still outstanding on it.</summary>
+public sealed record OpenBill(
+    long InvoiceId,
+    string InvoiceNumber,
+    DateTime InvoiceDateUtc,
+    decimal GrandTotal,
+    decimal Outstanding);
+
+/// <summary>A receipt as it appears in history.</summary>
+public sealed record ReceiptRow(
+    long Id,
+    string ReceiptNumber,
+    int PartyId,
+    string PartyName,
+    DateTime PaidAtUtc,
+    decimal Cash,
+    decimal Online,
+    decimal Amount,
+    string? Reference,
+    bool IsReversed,
+    string? ReversalReason,
+    string? UserName)
+{
+    public string Tenders => (Cash > 0m, Online > 0m) switch
+    {
+        (true, true) => $"Cash {Cash:N2} · UPI {Online:N2}",
+        (true, false) => $"Cash {Cash:N2}",
+        (false, true) => $"UPI {Online:N2}",
+        _ => "—",
+    };
 }
 
 public class CustomerLedgerService : ICustomerLedgerService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
+    private readonly INumberSeriesService _numbers;
 
-    public CustomerLedgerService(IDbContextFactory<AppDbContext> dbFactory) =>
+    public CustomerLedgerService(
+        IDbContextFactory<AppDbContext> dbFactory, INumberSeriesService numbers)
+    {
         _dbFactory = dbFactory;
+        _numbers = numbers;
+    }
 
     public async Task<IReadOnlyList<LedgerParty>> GetPartiesAsync(
         int companyId, string? search, bool duesOnly, CancellationToken ct = default)
@@ -349,5 +428,197 @@ public class CustomerLedgerService : ICustomerLedgerService
         await tx.CommitAsync(ct);
 
         return payment;
+    }
+
+    public async Task<PartyPayment> RecordReceiptAsync(
+        int companyId, int partyId, ReceiptEntry entry, int? userId,
+        CancellationToken ct = default)
+    {
+        if (entry.Cash < 0m || entry.Online < 0m)
+            throw new InvalidOperationException("An amount cannot be negative.");
+
+        if (entry.Total <= 0m)
+            throw new InvalidOperationException("Enter an amount greater than zero.");
+
+        var allocated = entry.Allocations.Sum(a => a.Amount);
+        if (allocated > entry.Total)
+        {
+            throw new InvalidOperationException(
+                $"{allocated:N2} has been put against bills but only {entry.Total:N2} was received.");
+        }
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var party = await db.Parties
+            .FirstOrDefaultAsync(p => p.Id == partyId && p.CompanyId == companyId, ct)
+            ?? throw new InvalidOperationException("That customer no longer exists.");
+
+        party.OutstandingBalance -= entry.Total;
+
+        var now = DateTime.UtcNow;
+        var payment = new PartyPayment
+        {
+            CompanyId = companyId,
+            PartyId = partyId,
+            ReceiptNumber = await _numbers.NextAsync(db, companyId, "Receipt", now, ct),
+            Amount = entry.Total,
+            CashAmount = entry.Cash,
+            OnlineAmount = entry.Online,
+            // Only meaningful for a single-tender receipt; the split columns carry the truth.
+            Mode = entry.Cash > 0m ? PaymentMode.Cash : PaymentMode.Upi,
+            ReferenceNumber = entry.Reference,
+            Notes = entry.Notes,
+            BalanceAfter = party.OutstandingBalance,
+            UserId = userId,
+            PaidAtUtc = now,
+        };
+
+        foreach (var allocation in entry.Allocations.Where(a => a.Amount > 0m))
+        {
+            payment.Allocations.Add(new PaymentAllocation
+            {
+                SalesInvoiceId = allocation.InvoiceId,
+                Amount = allocation.Amount,
+            });
+        }
+
+        db.PartyPayments.Add(payment);
+        await db.SaveChangesAsync(ct);
+
+        db.AuditLogs.Add(new AuditLog
+        {
+            CompanyId = companyId,
+            UserId = userId,
+            Action = "CustomerPaymentReceived",
+            EntityType = nameof(PartyPayment),
+            EntityId = payment.Id.ToString(),
+            Details = $"{payment.ReceiptNumber} from {party.Name}: " +
+                      $"cash {entry.Cash:N2}, online {entry.Online:N2}, " +
+                      $"balance now {party.OutstandingBalance:N2}",
+            AtUtc = now,
+        });
+
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+
+        return payment;
+    }
+
+    public async Task<IReadOnlyList<OpenBill>> GetOpenBillsAsync(
+        int companyId, int partyId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        // What the bill itself still shows as unpaid, less anything a later receipt was
+        // explicitly put against it.
+        var rows = await db.SalesInvoices
+            .AsNoTracking()
+            .Where(i => i.CompanyId == companyId
+                        && i.CustomerId == partyId
+                        && i.Status != InvoiceStatus.Cancelled
+                        && i.BalanceAmount > 0m)
+            .OrderBy(i => i.InvoiceDateUtc)
+            .Select(i => new
+            {
+                i.Id,
+                i.InvoiceNumber,
+                i.InvoiceDateUtc,
+                i.GrandTotal,
+                i.BalanceAmount,
+                Settled = db.PaymentAllocations
+                    .Where(a => a.SalesInvoiceId == i.Id && !a.Payment!.IsReversed)
+                    .Sum(a => (decimal?)a.Amount) ?? 0m,
+            })
+            .ToListAsync(ct);
+
+        return rows
+            .Select(r => new OpenBill(
+                r.Id, r.InvoiceNumber, r.InvoiceDateUtc, r.GrandTotal,
+                r.BalanceAmount - r.Settled))
+            .Where(b => b.Outstanding > 0m)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ReceiptRow>> GetReceiptsAsync(
+        int companyId, int? partyId, int take = 100, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        var query = db.PartyPayments
+            .AsNoTracking()
+            .Where(p => p.CompanyId == companyId);
+
+        if (partyId is int id) query = query.Where(p => p.PartyId == id);
+
+        var rows = await query
+            .OrderByDescending(p => p.PaidAtUtc)
+            .Take(take)
+            .Select(p => new
+            {
+                p.Id,
+                p.ReceiptNumber,
+                p.PartyId,
+                PartyName = p.Party!.Name,
+                p.PaidAtUtc,
+                p.CashAmount,
+                p.OnlineAmount,
+                p.Amount,
+                p.ReferenceNumber,
+                p.IsReversed,
+                p.ReversalReason,
+                UserName = db.Users.Where(u => u.Id == p.UserId).Select(u => u.FullName)
+                    .FirstOrDefault(),
+            })
+            .ToListAsync(ct);
+
+        return rows
+            .Select(r => new ReceiptRow(
+                r.Id, r.ReceiptNumber, r.PartyId, r.PartyName, r.PaidAtUtc,
+                r.CashAmount, r.OnlineAmount, r.Amount, r.ReferenceNumber,
+                r.IsReversed, r.ReversalReason, r.UserName))
+            .ToList();
+    }
+
+    public async Task ReverseReceiptAsync(
+        int companyId, long paymentId, string reason, int? userId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("Give a reason for reversing the receipt.");
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var payment = await db.PartyPayments
+            .FirstOrDefaultAsync(p => p.Id == paymentId && p.CompanyId == companyId, ct)
+            ?? throw new InvalidOperationException("That receipt no longer exists.");
+
+        if (payment.IsReversed)
+            throw new InvalidOperationException("That receipt has already been reversed.");
+
+        var party = await db.Parties.FirstOrDefaultAsync(p => p.Id == payment.PartyId, ct)
+            ?? throw new InvalidOperationException("That customer no longer exists.");
+
+        // The money goes back onto what they owe. The receipt itself stays exactly as it was.
+        party.OutstandingBalance += payment.Amount;
+
+        payment.IsReversed = true;
+        payment.ReversedAtUtc = DateTime.UtcNow;
+        payment.ReversalReason = reason.Trim();
+        payment.ReversedByUserId = userId;
+
+        db.AuditLogs.Add(new AuditLog
+        {
+            CompanyId = companyId,
+            UserId = userId,
+            Action = "CustomerPaymentReversed",
+            EntityType = nameof(PartyPayment),
+            EntityId = payment.Id.ToString(),
+            Details = $"{payment.ReceiptNumber} for {payment.Amount:N2} reversed: {reason.Trim()}. " +
+                      $"Balance now {party.OutstandingBalance:N2}",
+        });
+
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
     }
 }

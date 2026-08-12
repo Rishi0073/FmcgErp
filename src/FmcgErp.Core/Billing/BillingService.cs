@@ -153,7 +153,24 @@ public class BillingService : IBillingService
         {
             var customer = await db.Parties.FirstOrDefaultAsync(p => p.Id == customerId, ct);
             if (customer is not null)
+            {
                 customer.OutstandingBalance += invoice.BalanceAmount;
+
+                // Credit is a financial event in its own right: this is the moment the shop
+                // started being owed the money, and the audit history has to show it.
+                db.AuditLogs.Add(new AuditLog
+                {
+                    CompanyId = draft.CompanyId,
+                    UserId = draft.UserId,
+                    Action = "CreditCreated",
+                    EntityType = nameof(SalesInvoice),
+                    EntityId = invoice.Id.ToString(),
+                    Details = $"{invoice.InvoiceNumber} left {invoice.BalanceAmount:N2} " +
+                              $"on {customer.Name}'s account; balance now " +
+                              $"{customer.OutstandingBalance:N2}",
+                    AtUtc = invoiceDate,
+                });
+            }
         }
 
         await db.SaveChangesAsync(ct);

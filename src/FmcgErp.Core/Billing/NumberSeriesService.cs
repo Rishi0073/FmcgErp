@@ -16,6 +16,9 @@ public class NumberSeriesService : INumberSeriesService
     {
         ["SalesInvoice"] = "INV",
         ["SalesReturn"] = "SR",
+        ["Receipt"] = "RCP",
+        ["IncomeVoucher"] = "INC",
+        ["ExpenseVoucher"] = "EXP",
         ["Purchase"] = "PUR",
         ["PurchaseReturn"] = "PR",
         ["FeriwalaIssue"] = "FI",
