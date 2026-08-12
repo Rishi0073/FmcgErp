@@ -6,6 +6,7 @@ using FmcgErp.Core.Catalog;
 using FmcgErp.Core.Finance;
 using FmcgErp.Core.Inventory;
 using FmcgErp.Core.Ledger;
+using FmcgErp.Core.Sales;
 using FmcgErp.Core.Setup;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
@@ -45,6 +46,7 @@ public class ViewModelQueryTests : IAsyncLifetime
         services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
         services.AddSingleton<IVoucherService, VoucherService>();
         services.AddSingleton<IFinancialSummaryService, FinancialSummaryService>();
+        services.AddSingleton<ISalesReturnService, SalesReturnService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
 
         _services = services.BuildServiceProvider();
@@ -263,6 +265,7 @@ public class ViewModelQueryTests : IAsyncLifetime
                 _services.GetRequiredService<ICustomerLedgerService>(),
                 _services.GetRequiredService<IVoucherService>(),
                 _services.GetRequiredService<IFinancialSummaryService>(),
+                _services.GetRequiredService<ISalesReturnService>(),
                 _session, new FakeDialogService()));
 
         // Park somewhere else first: assigning a property its existing value raises nothing,

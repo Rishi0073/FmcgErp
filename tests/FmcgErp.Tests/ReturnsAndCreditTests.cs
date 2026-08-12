@@ -11,6 +11,7 @@ using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
 using FmcgErp.Desktop.ViewModels;
 using FmcgErp.Domain;
+using FmcgErp.Printing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -598,6 +599,50 @@ public class ReturnsAndCreditTests : IAsyncLifetime
     }
 
     // ═════════════════ PRIVACY ═════════════════
+
+    [Theory]
+    [InlineData(ThermalPaper.Mm58, 32)]
+    [InlineData(ThermalPaper.Mm80, 48)]
+    public async Task ThePrintedCreditNoteFitsThePaperAndKeepsThePriceBandPrivate(
+        ThermalPaper paper, int width)
+    {
+        var (invoice, _) = await CreditBillAsync();
+        var bill = (await Returns.GetBillAsync(_session.CompanyId, invoice.Id))!;
+
+        var created = await Returns.CreateAsync(_session.CompanyId, new ReturnEntry
+        {
+            InvoiceId = invoice.Id,
+            Settlement = ReturnSettlement.AgainstOutstanding,
+            Reason = "Packets crushed",
+            Items = { new ReturnItem(bill.Lines[0].InvoiceLineId, 2m) },
+        }, _session.User?.Id);
+
+        var stored = (await Returns.GetAsync(_session.CompanyId, created.Id))!;
+        var company = new Company { Name = "Abirami Biscuit Stall", City = "Thuckalay" };
+
+        var text = ThermalReceiptBuilder.PreviewCreditNote(company, stored, paper);
+
+        Assert.Contains("CREDIT NOTE", text);
+        Assert.Contains("Lays 50g", text);
+        Assert.Contains("36.00", text);                       // 2 × 18
+        Assert.Contains("Packets crushed", text);
+
+        // The original bill it offsets is named, so the two can be reconciled.
+        Assert.Contains("Against Bill:", text);
+
+        foreach (var forbidden in new[]
+                 {
+                     "Wholesale", "Retail", "Feriwala",
+                     "Customer Type", "Price Level", "Price Category",
+                 })
+        {
+            Assert.DoesNotContain(forbidden, text, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.All(text.Split('\n').Select(l => l.TrimEnd('\r')),
+            line => Assert.True(line.Length <= width,
+                $"Credit note overflows {width} chars on {(int)paper}mm: '{line}' ({line.Length})"));
+    }
 
     [Fact]
     public async Task AReturnRecordNeverCarriesTheCustomersPriceBand()

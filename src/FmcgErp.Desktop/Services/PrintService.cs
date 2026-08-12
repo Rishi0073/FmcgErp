@@ -33,6 +33,10 @@ public interface IPrintService
     /// </summary>
     UpiQrDetails? BuildUpiQr(Company company, SalesInvoice invoice, bool? printUpiQr = null);
 
+    /// <summary>Prints the credit note for goods brought back.</summary>
+    Task<bool> PrintCreditNoteAsync(Company company, SalesReturn salesReturn,
+        CancellationToken ct = default);
+
     /// <summary>Sends a short alignment slip so the roll width can be checked.</summary>
     Task TestPrintAsync(Company company, CancellationToken ct = default);
 
@@ -125,6 +129,28 @@ public class PrintService : IPrintService
 
         Log.Information("Printed {Invoice} to {Printer} ({Paper}mm) {Copy}",
             invoice.InvoiceNumber, printer, (int)paper, copyLabel ?? "customer copy");
+        return true;
+    }
+
+    public async Task<bool> PrintCreditNoteAsync(Company company, SalesReturn salesReturn,
+        CancellationToken ct = default)
+    {
+        var printer = _settings.ThermalPrinter;
+        if (string.IsNullOrWhiteSpace(printer)) return false;
+
+        var paper = _settings.Format == PaperFormat.Thermal58
+            ? ThermalPaper.Mm58
+            : ThermalPaper.Mm80;
+
+        // The drawer opens for a cash refund, since that is money coming out of it.
+        var openDrawer = _settings.OpenCashDrawer
+                         && salesReturn.Settlement == ReturnSettlement.RefundCash;
+
+        var bytes = ThermalReceiptBuilder.BuildCreditNote(company, salesReturn, paper, openDrawer);
+        await Task.Run(() => RawPrinter.Send(printer, bytes), ct);
+
+        Log.Information("Printed credit note {Number} against {Invoice}",
+            salesReturn.ReturnNumber, salesReturn.InvoiceNumber);
         return true;
     }
 

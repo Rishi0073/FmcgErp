@@ -40,6 +40,11 @@
                          IsChecked="{Binding IsReceipts, Mode=OneWay}"
                          Command="{Binding ShowTabCommand}"
                          CommandParameter="{x:Static vm:FinanceTab.Receipts}" />
+            <RadioButton Content="Sales Return" GroupName="FinTab" Margin="0,0,6,0"
+                         Style="{StaticResource NavItem}" MinWidth="130"
+                         IsChecked="{Binding IsReturns, Mode=OneWay}"
+                         Command="{Binding ShowTabCommand}"
+                         CommandParameter="{x:Static vm:FinanceTab.Returns}" />
             <RadioButton Content="Income &amp; Expense" GroupName="FinTab" Margin="0,0,6,0"
                          Style="{StaticResource NavItem}" MinWidth="160"
                          IsChecked="{Binding IsVouchers, Mode=OneWay}"
@@ -262,6 +267,183 @@
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
+
+        <!-- ══════════ SALES RETURN ══════════ -->
+        <Grid Grid.Row="2"
+              Visibility="{Binding IsReturns, Converter={StaticResource BoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- find the original bill -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="12,12,12,8">
+                        <TextBlock Text="FIND THE ORIGINAL BILL" Style="{StaticResource Label}"
+                                   Margin="0,0,0,6" />
+                        <Grid>
+                            <TextBox Text="{Binding BillSearch, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
+                            <TextBlock Text="Bill no, customer or product…" IsHitTestVisible="False"
+                                       Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource App.TextFaint}"
+                                       Visibility="{Binding BillSearch,
+                                           Converter={StaticResource EmptyToVisibility}}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <ListBox ItemsSource="{Binding BillSearchResults}" BorderThickness="0"
+                             SelectedItem="{Binding SelectedBill}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2,5">
+                                    <Grid>
+                                        <TextBlock Text="{Binding InvoiceNumber}" FontSize="13"
+                                                   FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding GrandTotal, StringFormat={}{0:N2}}"
+                                                   HorizontalAlignment="Right"
+                                                   FontFamily="Consolas" FontSize="12.5" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding CustomerName}" FontSize="11.5"
+                                               Foreground="{DynamicResource App.TextMuted}" />
+                                    <TextBlock Text="{Binding InvoiceDateUtc, StringFormat=dd MMM yyyy}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource App.TextFaint}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="180" />
+                </Grid.RowDefinitions>
+
+                <!-- what is coming back -->
+                <Border Grid.Row="0" Style="{StaticResource Card}" Padding="0"
+                        IsEnabled="{Binding HasSelectedBill}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="14,14,14,8">
+                            <TextBlock Text="{Binding SelectedBill.InvoiceNumber}"
+                                       Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding SelectedBill.CustomerName}"
+                                       Style="{StaticResource Muted}" />
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11.5"
+                                       TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Foreground="{DynamicResource App.TextFaint}"
+                                       Text="Enter how many of each item are coming back. Items already returned are not offered again, and the original bill is never changed." />
+                        </StackPanel>
+
+                        <DataGrid ItemsSource="{Binding ReturnLines}" BorderThickness="0"
+                                  AutoGenerateColumns="False" HeadersVisibility="Column"
+                                  CanUserAddRows="False">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="ITEM" Width="*" IsReadOnly="True"
+                                                    Binding="{Binding ProductName}" />
+                                <DataGridTextColumn Header="SOLD" Width="80" IsReadOnly="True"
+                                                    Binding="{Binding SoldQuantity, StringFormat={}{0:0.###}}" />
+                                <DataGridTextColumn Header="RETURNED" Width="90" IsReadOnly="True"
+                                                    Binding="{Binding AlreadyReturned, StringFormat={}{0:0.###}}" />
+                                <DataGridTextColumn Header="CAN RETURN" Width="100" IsReadOnly="True"
+                                                    Binding="{Binding Returnable, StringFormat={}{0:0.###}}" />
+                                <DataGridTextColumn Header="RATE" Width="90" IsReadOnly="True"
+                                                    Binding="{Binding UnitPrice, StringFormat={}{0:N2}}" />
+                                <DataGridTextColumn Header="RETURNING" Width="110"
+                                                    Binding="{Binding ReturnQuantity, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="VALUE" Width="110" IsReadOnly="True"
+                                                    Binding="{Binding ReturnValue, StringFormat={}{0:N2}}" />
+                                <DataGridTemplateColumn Header="" Width="60">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="All" FontSize="11.5" Padding="8,3"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Click="OnReturnAllClick" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,12"
+                        IsEnabled="{Binding HasSelectedBill}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="HOW THE MONEY GOES BACK"
+                                       Style="{StaticResource Label}" Margin="0,0,0,5" />
+                            <ComboBox ItemsSource="{Binding SettlementOptions}"
+                                      SelectedItem="{Binding SelectedSettlement}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="REASON (OPTIONAL)" Style="{StaticResource Label}"
+                                       Margin="0,0,0,5" />
+                            <TextBox Text="{Binding ReturnReason}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
+                            <TextBlock Text="RETURN TOTAL" Style="{StaticResource Label}" />
+                            <TextBlock Text="{Binding ReturnTotal, StringFormat={}{0:N2}}"
+                                       Style="{StaticResource Figure}"
+                                       Foreground="{DynamicResource App.Danger}" />
+                            <Button Content="SAVE RETURN" Margin="0,8,0,0" MinHeight="42"
+                                    Style="{StaticResource SuccessButton}"
+                                    Click="OnSaveReturnClick" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="RETURN HISTORY"
+                                   Style="{StaticResource Label}" Margin="14,12,14,8" />
+                        <DataGrid ItemsSource="{Binding ReturnHistory}" BorderThickness="0"
+                                  IsReadOnly="True" AutoGenerateColumns="False"
+                                  HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="RETURN" Width="160"
+                                                    Binding="{Binding ReturnNumber}" />
+                                <DataGridTextColumn Header="AGAINST BILL" Width="160"
+                                                    Binding="{Binding InvoiceNumber}" />
+                                <DataGridTextColumn Header="CUSTOMER" Width="*"
+                                                    Binding="{Binding CustomerName}" />
+                                <DataGridTextColumn Header="AMOUNT" Width="110"
+                                                    Binding="{Binding ReturnAmount, StringFormat={}{0:N2}}" />
+                                <DataGridTextColumn Header="SETTLED" Width="160"
+                                                    Binding="{Binding SettlementLabel}" />
+                                <DataGridTextColumn Header="WHEN" Width="140"
+                                                    Binding="{Binding ReturnedAtUtc, StringFormat=dd MMM yyyy HH:mm}" />
+                                <DataGridTemplateColumn Header="" Width="90">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="Note" FontSize="11.5" Padding="8,3"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Click="OnPrintCreditNoteClick"
+                                                    ToolTip="Credit note" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
 
         <!-- ══════════ INCOME & EXPENSE ══════════ -->
         <Grid Grid.Row="2"

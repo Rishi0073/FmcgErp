@@ -80,6 +80,122 @@ public class ThermalReceiptBuilder
         return b._plain.ToString();
     }
 
+    /// <summary>
+    /// The credit note for goods brought back. Same narrow layout as a receipt, and the same
+    /// privacy rule: the customer's price band never appears, only what they were charged.
+    /// </summary>
+    public static byte[] BuildCreditNote(
+        Company company, SalesReturn salesReturn, ThermalPaper paper, bool openCashDrawer = false)
+    {
+        var b = new ThermalReceiptBuilder(paper);
+        b.ComposeCreditNote(company, salesReturn);
+
+        b.Feed(2);
+        if (openCashDrawer) b.KickCashDrawer();
+        b.Cut();
+
+        return b.ToArray();
+    }
+
+    /// <summary>The credit note as plain text, for the on-screen preview.</summary>
+    public static string PreviewCreditNote(
+        Company company, SalesReturn salesReturn, ThermalPaper paper)
+    {
+        var b = new ThermalReceiptBuilder(paper) { PlainText = true };
+        b.ComposeCreditNote(company, salesReturn);
+        return b._plain.ToString();
+    }
+
+    private void ComposeCreditNote(Company company, SalesReturn salesReturn)
+    {
+        Initialize();
+
+        Center();
+        DoubleSize(true);
+        Wrapped(company.Name.ToUpperInvariant(), _width / 2);
+        DoubleSize(false);
+
+        foreach (var line in new[]
+                 {
+                     company.Address1,
+                     string.Join(" ", new[] { company.City, company.Pincode }
+                         .Where(x => !string.IsNullOrWhiteSpace(x))),
+                     string.IsNullOrWhiteSpace(company.Phone) ? null : $"Ph: {company.Phone}",
+                 }.Where(x => !string.IsNullOrWhiteSpace(x)))
+        {
+            Wrapped(line!);
+        }
+
+        Bold(true);
+        Line("CREDIT NOTE");
+        Bold(false);
+
+        Left();
+        Divider();
+
+        var local = salesReturn.ReturnedAtUtc.ToLocalTime();
+        Line($"Return No: {ShortNumber(salesReturn.ReturnNumber)}");
+        Line($"Against Bill: {ShortNumber(salesReturn.InvoiceNumber)}");
+        Pair(
+            $"Date: {local.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture)}",
+            $"Time: {local.ToString("HH':'mm", CultureInfo.InvariantCulture)}");
+
+        // The customer's name, never their price band.
+        if (!string.IsNullOrWhiteSpace(salesReturn.CustomerName))
+            Wrapped($"Customer: {salesReturn.CustomerName}");
+
+        Divider();
+
+        Bold(true);
+        Line(ItemHeader());
+        Bold(false);
+        Divider();
+
+        foreach (var line in salesReturn.Lines)
+        {
+            Wrapped(line.ProductName);
+            Line(ReturnFigures(line));
+        }
+
+        Divider();
+
+        Bold(true);
+        DoubleSize(true);
+        Pair("RETURN", Amount(salesReturn.ReturnAmount), _width / 2);
+        DoubleSize(false);
+        Bold(false);
+        Divider();
+
+        Line(salesReturn.Settlement switch
+        {
+            ReturnSettlement.RefundCash => "Refunded in cash",
+            ReturnSettlement.RefundOnline => "Refunded by UPI / bank",
+            _ => "Taken off outstanding",
+        });
+
+        if (!string.IsNullOrWhiteSpace(salesReturn.Reason))
+            Wrapped($"Reason: {salesReturn.Reason}");
+
+        Line("");
+        Center();
+        Line($"Items: {salesReturn.Lines.Count}");
+        Line("");
+        Bold(true);
+        Line("THANK YOU");
+        Bold(false);
+        Left();
+    }
+
+    private string ReturnFigures(SalesReturnLine line)
+    {
+        var amount = Amount(line.LineTotal).PadLeft(9);
+        var rate = Amount(line.UnitPrice).PadLeft(8);
+        var qty = Quantity(line.Quantity).PadLeft(5);
+        var pad = new string(' ', Math.Max(0, _width - amount.Length - rate.Length - qty.Length));
+
+        return (pad + qty + rate + amount)[.._width];
+    }
+
     private readonly StringBuilder _plain = new();
 
     /// <summary>Suppresses ESC/POS control bytes and captures the text instead.</summary>

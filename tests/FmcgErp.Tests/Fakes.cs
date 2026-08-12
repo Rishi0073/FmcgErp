@@ -38,6 +38,15 @@ public sealed class FakePrintService : IPrintService
     public UpiQrDetails? BuildUpiQr(Company company, SalesInvoice invoice, bool? printUpiQr = null) =>
         null;
 
+    public List<string> CreditNotes { get; } = new();
+
+    public Task<bool> PrintCreditNoteAsync(Company company, SalesReturn salesReturn,
+        CancellationToken ct = default)
+    {
+        CreditNotes.Add(salesReturn.ReturnNumber);
+        return Task.FromResult(true);
+    }
+
     public Task TestPrintAsync(Company company, CancellationToken ct = default) =>
         Task.CompletedTask;
 

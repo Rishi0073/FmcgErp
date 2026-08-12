@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FmcgErp.Core.Finance;
 using FmcgErp.Core.Ledger;
+using FmcgErp.Core.Sales;
 using FmcgErp.Desktop.Services;
 using FmcgErp.Domain;
 using Serilog;
@@ -13,9 +14,46 @@ public enum FinanceTab
 {
     ReceivePayment,
     Receipts,
+    Returns,
     Vouchers,
     Summary,
     Audit,
+}
+
+/// <summary>A line on the return screen, with how many the cashier is sending back.</summary>
+public partial class ReturnLineViewModel : ObservableObject
+{
+    public ReturnLineViewModel(ReturnableLine line) => Line = line;
+
+    public ReturnableLine Line { get; }
+
+    public long InvoiceLineId => Line.InvoiceLineId;
+    public string ProductName => Line.ProductName;
+    public decimal SoldQuantity => Line.SoldQuantity;
+    public decimal AlreadyReturned => Line.AlreadyReturned;
+    public decimal Returnable => Line.Returnable;
+    public decimal UnitPrice => Line.UnitPrice;
+
+    /// <summary>Free text so the cell can be cleared while typing; parsed on the way out.</summary>
+    [ObservableProperty] private string _returnQuantity = "";
+
+    public decimal Quantity =>
+        decimal.TryParse(ReturnQuantity, out var q) && q > 0m ? q : 0m;
+
+    /// <summary>What this line is worth back, at the rate it was sold for.</summary>
+    public decimal ReturnValue => Math.Min(Quantity, Returnable) * UnitPrice;
+
+    partial void OnReturnQuantityChanged(string value)
+    {
+        OnPropertyChanged(nameof(Quantity));
+        OnPropertyChanged(nameof(ReturnValue));
+        QuantityChanged?.Invoke();
+    }
+
+    public event Action? QuantityChanged;
+
+    /// <summary>Sends the whole remaining quantity back in one click.</summary>
+    public void ReturnAll() => ReturnQuantity = Returnable.ToString("0.###");
 }
 
 /// <summary>
@@ -27,6 +65,7 @@ public partial class FinanceViewModel : ObservableObject
     private readonly ICustomerLedgerService _ledger;
     private readonly IVoucherService _vouchers;
     private readonly IFinancialSummaryService _summary;
+    private readonly ISalesReturnService _returns;
     private readonly ISessionService _session;
     private readonly IDialogService _dialogs;
 
@@ -34,12 +73,14 @@ public partial class FinanceViewModel : ObservableObject
         ICustomerLedgerService ledger,
         IVoucherService vouchers,
         IFinancialSummaryService summary,
+        ISalesReturnService returns,
         ISessionService session,
         IDialogService dialogs)
     {
         _ledger = ledger;
         _vouchers = vouchers;
         _summary = summary;
+        _returns = returns;
         _session = session;
         _dialogs = dialogs;
     }
@@ -50,6 +91,7 @@ public partial class FinanceViewModel : ObservableObject
 
     public bool IsReceivePayment => Tab == FinanceTab.ReceivePayment;
     public bool IsReceipts => Tab == FinanceTab.Receipts;
+    public bool IsReturns => Tab == FinanceTab.Returns;
     public bool IsVouchers => Tab == FinanceTab.Vouchers;
     public bool IsSummary => Tab == FinanceTab.Summary;
     public bool IsAudit => Tab == FinanceTab.Audit;
@@ -72,6 +114,7 @@ public partial class FinanceViewModel : ObservableObject
     private Task LoadCurrentTabAsync() => Tab switch
     {
         FinanceTab.Receipts => LoadReceiptsAsync(),
+        FinanceTab.Returns => LoadReturnsAsync(),
         FinanceTab.Vouchers => LoadVouchersAsync(),
         FinanceTab.Summary => LoadSummaryAsync(),
         FinanceTab.Audit => LoadAuditAsync(),
@@ -238,6 +281,141 @@ public partial class FinanceViewModel : ObservableObject
         {
             Log.Error(ex, "Could not reverse receipt {Id}", row.Id);
             _dialogs.Error($"The receipt could not be reversed.\n\n{ex.Message}");
+        }
+    }
+
+    // ───────────────────────── returns ─────────────────────────
+
+    public ObservableCollection<ReturnableBill> BillSearchResults { get; } = new();
+    public ObservableCollection<ReturnLineViewModel> ReturnLines { get; } = new();
+    public ObservableCollection<ReturnRow> ReturnHistory { get; } = new();
+
+    [ObservableProperty] private string _billSearch = "";
+    [ObservableProperty] private ReturnableBill? _selectedBill;
+    [ObservableProperty] private string _returnReason = "";
+
+    public IReadOnlyList<string> SettlementOptions { get; } =
+        ["Take off outstanding", "Refund in cash", "Refund by UPI / bank"];
+
+    [ObservableProperty] private string _selectedSettlement = "Take off outstanding";
+
+    partial void OnBillSearchChanged(string value) => _ = SearchBillsAsync();
+
+    partial void OnSelectedBillChanged(ReturnableBill? value)
+    {
+        ReturnLines.Clear();
+
+        if (value is not null)
+        {
+            foreach (var line in value.Lines.Where(l => l.CanReturn))
+            {
+                var row = new ReturnLineViewModel(line);
+                row.QuantityChanged += RaiseReturnTotal;
+                ReturnLines.Add(row);
+            }
+
+            // A credit bill's return normally comes off what is still owed; a settled one has
+            // to be handed back.
+            SelectedSettlement = value.IsOnCredit
+                ? "Take off outstanding"
+                : "Refund in cash";
+        }
+
+        OnPropertyChanged(nameof(HasSelectedBill));
+        RaiseReturnTotal();
+    }
+
+    public bool HasSelectedBill => SelectedBill is not null;
+
+    public decimal ReturnTotal => ReturnLines.Sum(l => l.ReturnValue);
+
+    private void RaiseReturnTotal() => OnPropertyChanged(nameof(ReturnTotal));
+
+    public async Task SearchBillsAsync()
+    {
+        if (_session.CompanyId == 0) return;
+
+        try
+        {
+            var bills = await _returns.SearchBillsAsync(
+                _session.CompanyId, BillSearch, null, null);
+
+            BillSearchResults.Clear();
+            foreach (var b in bills) BillSearchResults.Add(b);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not search bills for return");
+        }
+    }
+
+    public async Task LoadReturnsAsync()
+    {
+        await SearchBillsAsync();
+
+        try
+        {
+            var rows = await _returns.GetReturnsAsync(_session.CompanyId, null);
+            ReturnHistory.Clear();
+            foreach (var r in rows) ReturnHistory.Add(r);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not load return history");
+        }
+    }
+
+    /// <summary>Saves the return and hands back the record, so the caller can print a credit note.</summary>
+    public async Task<SalesReturn?> SaveReturnAsync()
+    {
+        if (SelectedBill is null || IsBusy) return null;
+
+        var entry = new ReturnEntry
+        {
+            InvoiceId = SelectedBill.InvoiceId,
+            Reason = string.IsNullOrWhiteSpace(ReturnReason) ? null : ReturnReason.Trim(),
+            Settlement = SelectedSettlement switch
+            {
+                "Refund in cash" => ReturnSettlement.RefundCash,
+                "Refund by UPI / bank" => ReturnSettlement.RefundOnline,
+                _ => ReturnSettlement.AgainstOutstanding,
+            },
+            Items = ReturnLines
+                .Where(l => l.Quantity > 0m)
+                .Select(l => new ReturnItem(l.InvoiceLineId, l.Quantity))
+                .ToList(),
+        };
+
+        IsBusy = true;
+        try
+        {
+            var created = await _returns.CreateAsync(
+                _session.CompanyId, entry, _session.User?.Id);
+
+            StatusMessage = $"{created.ReturnNumber} — {created.ReturnAmount:N2} returned " +
+                            $"against {created.InvoiceNumber}.";
+
+            ReturnReason = "";
+            var invoiceId = SelectedBill.InvoiceId;
+
+            await LoadReturnsAsync();
+            await LoadPartiesAsync();
+
+            // Reselect the same bill so the remaining quantities are visibly updated.
+            SelectedBill = BillSearchResults.FirstOrDefault(b => b.InvoiceId == invoiceId)
+                           ?? await _returns.GetBillAsync(_session.CompanyId, invoiceId);
+
+            return created;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not save the return");
+            _dialogs.Error($"The return could not be saved.\n\n{ex.Message}");
+            return null;
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 

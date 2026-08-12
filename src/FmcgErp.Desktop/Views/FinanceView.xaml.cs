@@ -2,8 +2,12 @@ using System.Windows;
 using System.Windows.Controls;
 using FmcgErp.Core.Finance;
 using FmcgErp.Core.Ledger;
+using FmcgErp.Core.Sales;
+using FmcgErp.Desktop.Services;
 using FmcgErp.Desktop.ViewModels;
 using FmcgErp.Domain;
+using Microsoft.Extensions.DependencyInjection;
+using Serilog;
 
 namespace FmcgErp.Desktop.Views;
 
@@ -20,6 +24,65 @@ public partial class FinanceView : UserControl
     }
 
     private FinanceViewModel? Vm => DataContext as FinanceViewModel;
+
+    // ───────────────────────── returns ─────────────────────────
+
+    private void OnReturnAllClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ReturnLineViewModel row }) row.ReturnAll();
+    }
+
+    private async void OnSaveReturnClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+
+        if (Vm.ReturnTotal <= 0m)
+        {
+            MessageBox.Show(Window.GetWindow(this),
+                "Enter how many of at least one item are coming back.",
+                "Nothing to return", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var created = await Vm.SaveReturnAsync();
+        if (created is null) return;
+
+        // Offered rather than printed: the customer may not want a slip for two crushed packets.
+        var print = MessageBox.Show(Window.GetWindow(this),
+            $"{created.ReturnNumber} saved for {created.ReturnAmount:N2}.\n\nPrint a credit note?",
+            "Return saved", MessageBoxButton.YesNo, MessageBoxImage.Information);
+
+        if (print == MessageBoxResult.Yes) await PrintCreditNoteAsync(created.Id);
+    }
+
+    private async void OnPrintCreditNoteClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ReturnRow row }) await PrintCreditNoteAsync(row.Id);
+    }
+
+    private async Task PrintCreditNoteAsync(long returnId)
+    {
+        if (Vm is null) return;
+
+        try
+        {
+            var returns = App.Services.GetRequiredService<ISalesReturnService>();
+            var session = App.Services.GetRequiredService<ISessionService>();
+            var print = App.Services.GetRequiredService<IPrintService>();
+
+            var stored = await returns.GetAsync(session.CompanyId, returnId);
+            if (stored is null || session.Company is null) return;
+
+            await print.PrintCreditNoteAsync(session.Company, stored);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not print credit note for return {Id}", returnId);
+            MessageBox.Show(Window.GetWindow(this),
+                $"The credit note could not be printed.\n\n{ex.Message}",
+                "Credit note", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
 
     // ───────────────────────── vouchers ─────────────────────────
 
