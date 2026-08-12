@@ -109,6 +109,12 @@
                            FontSize="18" FontWeight="Bold" />
             </Grid>
 
+            <!-- The whole bill on account, for a customer who settles up later. -->
+            <Button x:Name="CreditButton" Content="CREDIT / UDHAAR — WHOLE BILL"
+                    Height="44" Margin="0,0,0,10"
+                    Foreground="{DynamicResource App.Warning}"
+                    Click="OnCreditClick" />
+
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

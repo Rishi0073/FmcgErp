@@ -17,6 +17,8 @@ public class AppDbContext : DbContext
     public DbSet<PartyPayment> PartyPayments => Set<PartyPayment>();
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
+    public DbSet<SalesReturn> SalesReturns => Set<SalesReturn>();
+    public DbSet<SalesReturnLine> SalesReturnLines => Set<SalesReturnLine>();
     public DbSet<HeldBill> HeldBills => Set<HeldBill>();
     public DbSet<HeldBillLine> HeldBillLines => Set<HeldBillLine>();
     public DbSet<Product> Products => Set<Product>();
@@ -95,6 +97,30 @@ public class AppDbContext : DbContext
         b.Entity<PaymentAllocation>(e =>
         {
             e.HasIndex(x => x.SalesInvoiceId);
+        });
+
+        b.Entity<SalesReturn>(e =>
+        {
+            e.Property(x => x.ReturnNumber).HasMaxLength(40).IsRequired();
+            e.Property(x => x.InvoiceNumber).HasMaxLength(40);
+            e.Property(x => x.CustomerName).HasMaxLength(250);
+            e.Property(x => x.Reason).HasMaxLength(250);
+            e.HasIndex(x => new { x.CompanyId, x.ReturnedAtUtc });
+            e.HasIndex(x => new { x.CompanyId, x.ReturnNumber }).IsUnique();
+            e.HasIndex(x => x.SalesInvoiceId);
+            e.HasOne(x => x.Invoice).WithMany().HasForeignKey(x => x.SalesInvoiceId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(x => x.Lines).WithOne(l => l.Return)
+                .HasForeignKey(l => l.SalesReturnId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<SalesReturnLine>(e =>
+        {
+            e.Property(x => x.ProductName).HasMaxLength(250);
+            e.Property(x => x.UomCode).HasMaxLength(10);
+            e.HasIndex(x => x.SalesInvoiceLineId);
         });
 
         b.Entity<HeldBill>(e =>

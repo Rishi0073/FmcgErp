@@ -121,10 +121,21 @@ public partial class PaymentDialog : Window
         }
         else if (remaining < 0m)
         {
-            // Over-tendered: the difference is change handed back, not revenue.
-            RemainingLabel.Text = "Change to return";
-            RemainingText.Text = Math.Abs(remaining).ToString("N2");
-            RemainingText.Foreground = Brush("App.Success");
+            // Cash alone can exceed the bill — that is a customer handing over a note and
+            // getting change. UPI and credit cannot: there is no change to give on a transfer,
+            // and over-crediting would invent money the customer never owed.
+            if (Online <= 0m && Credit <= 0m)
+            {
+                RemainingLabel.Text = "Change to return";
+                RemainingText.Text = Math.Abs(remaining).ToString("N2");
+                RemainingText.Foreground = Brush("App.Success");
+            }
+            else
+            {
+                RemainingLabel.Text = "Over by";
+                RemainingText.Text = Math.Abs(remaining).ToString("N2");
+                RemainingText.Foreground = Brush("App.Danger");
+            }
         }
         else
         {
@@ -142,9 +153,51 @@ public partial class PaymentDialog : Window
     private decimal Online => Parse(OnlineBox);
     private decimal Credit => Parse(CreditBox);
 
+    /// <summary>
+    /// Puts the whole bill on the customer's account: nothing received now, the full amount owed.
+    /// </summary>
+    private void OnCreditClick(object sender, RoutedEventArgs e)
+    {
+        if (_tab.Customer is null)
+        {
+            MessageBox.Show(this,
+                "Please select a customer before adding credit.\n\n" +
+                "Credit has to be owed by somebody — there is no anonymous udhaar.",
+                "No customer selected", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        CashBox.Text = "";
+        OnlineBox.Text = "";
+        CreditBox.Text = _total.ToString("0.##");
+
+        CreditBox.Focus();
+        CreditBox.SelectAll();
+    }
+
     private async void OnConfirmClick(object sender, RoutedEventArgs e)
     {
         var accounted = Cash + Online + Credit;
+
+        // Anything beyond the bill has to be corrected rather than quietly absorbed. Cash alone
+        // is the exception: over-tendering it is just change across the counter.
+        if (accounted > _total && (Online > 0m || Credit > 0m))
+        {
+            MessageBox.Show(this,
+                $"Payment amount exceeds bill total.\n\n" +
+                $"Bill is ₹{_total:N2} but ₹{accounted:N2} has been entered.",
+                "Too much entered", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        // Credit is owed by a named customer or it is not credit at all.
+        if (Credit > 0m && _tab.Customer is null)
+        {
+            MessageBox.Show(this,
+                "Please select a customer before adding credit.",
+                "No customer selected", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         var remaining = _total - accounted;
 
         // A shortfall has to land somewhere. With a customer it becomes outstanding once the

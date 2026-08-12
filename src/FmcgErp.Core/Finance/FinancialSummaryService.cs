@@ -19,9 +19,11 @@ public sealed record FinancialSummary(
     // ── sales ──
     decimal Sales,
     int BillCount,
+    int CancelledBills,
     decimal SoldForCash,
     decimal SoldForOnline,
     decimal SoldOnCredit,
+    decimal Returns,
 
     // ── customers ──
     decimal CustomerOutstanding,
@@ -90,6 +92,19 @@ public class FinancialSummaryService : IFinancialSummaryService
         var sales = await bills.SumAsync(i => (decimal?)i.GrandTotal, ct) ?? 0m;
         var billCount = await bills.CountAsync(ct);
 
+        var cancelled = await db.SalesInvoices
+            .AsNoTracking()
+            .CountAsync(i => i.CompanyId == companyId
+                             && i.Status == InvoiceStatus.Cancelled
+                             && i.InvoiceDateUtc >= start && i.InvoiceDateUtc < end, ct);
+
+        // Goods brought back over the period, valued at what they were sold for.
+        var returns = await db.SalesReturns
+            .AsNoTracking()
+            .Where(r => r.CompanyId == companyId
+                        && r.ReturnedAtUtc >= start && r.ReturnedAtUtc < end)
+            .SumAsync(r => (decimal?)r.ReturnAmount, ct) ?? 0m;
+
         // What was left unpaid at the till is credit, not money in the drawer.
         var soldOnCredit = await bills.SumAsync(i => (decimal?)i.BalanceAmount, ct) ?? 0m;
 
@@ -137,9 +152,11 @@ public class FinancialSummaryService : IFinancialSummaryService
             To: to,
             Sales: sales,
             BillCount: billCount,
+            CancelledBills: cancelled,
             SoldForCash: soldForCash,
             SoldForOnline: soldForOnline,
             SoldOnCredit: soldOnCredit,
+            Returns: returns,
             CustomerOutstanding: outstanding,
             CollectedCash: receipts.Sum(r => r.CashAmount),
             CollectedOnline: receipts.Sum(r => r.OnlineAmount),

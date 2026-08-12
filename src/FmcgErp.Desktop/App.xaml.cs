@@ -95,6 +95,7 @@ public partial class App : Application
         services.AddSingleton<IHeldBillService, HeldBillService>();
         services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
         services.AddSingleton<ISalesHistoryService, SalesHistoryService>();
+        services.AddSingleton<ISalesReturnService, SalesReturnService>();
         services.AddSingleton<IVoucherService, VoucherService>();
         services.AddSingleton<IFinancialSummaryService, FinancialSummaryService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();

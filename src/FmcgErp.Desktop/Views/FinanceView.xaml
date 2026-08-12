@@ -341,8 +341,12 @@
                       Visibility="{Binding IsSummary, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                    <Button Content="Today" Margin="0,0,8,0"
+                    <Button Content="Today" Margin="0,0,6,0"
                             Command="{Binding SummaryTodayCommand}" />
+                    <Button Content="Yesterday" Margin="0,0,6,0"
+                            Command="{Binding SummaryYesterdayCommand}" />
+                    <Button Content="This week" Margin="0,0,6,0"
+                            Command="{Binding SummaryThisWeekCommand}" />
                     <Button Content="This month" Margin="0,0,16,0"
                             Command="{Binding SummaryThisMonthCommand}" />
                     <TextBlock Text="FROM" Style="{StaticResource Label}"
@@ -366,8 +370,17 @@
                                 <TextBlock Text="TOTAL SALES" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.Sales, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}" />
-                                <TextBlock Text="{Binding SummaryData.BillCount, StringFormat={}{0} bills}"
-                                           Style="{StaticResource Muted}" FontSize="11.5" />
+                                <TextBlock Style="{StaticResource Muted}" FontSize="11.5">
+                                    <Run Text="{Binding SummaryData.BillCount, Mode=OneWay}" />
+                                    <Run Text="bills ·" />
+                                    <Run Text="{Binding SummaryData.CancelledBills, Mode=OneWay}" />
+                                    <Run Text="cancelled" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource Muted}" FontSize="11.5">
+                                    <Run Text="Returns" />
+                                    <Run Text="{Binding SummaryData.Returns, Mode=OneWay,
+                                        StringFormat={}{0:N2}}" />
+                                </TextBlock>
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="TAKEN AS CASH" Style="{StaticResource FigureLabel}" />

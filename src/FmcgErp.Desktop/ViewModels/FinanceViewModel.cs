@@ -316,6 +316,24 @@ public partial class FinanceViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void SummaryYesterday()
+    {
+        var yesterday = DateTime.Today.AddDays(-1);
+        SummaryFrom = yesterday;
+        SummaryTo = yesterday;
+    }
+
+    [RelayCommand]
+    private void SummaryThisWeek()
+    {
+        // Monday-start, which is how a shop talks about its week.
+        var today = DateTime.Today;
+        var since = ((int)today.DayOfWeek + 6) % 7;
+        SummaryFrom = today.AddDays(-since);
+        SummaryTo = today;
+    }
+
+    [RelayCommand]
     private void SummaryThisMonth()
     {
         var now = DateTime.Today;

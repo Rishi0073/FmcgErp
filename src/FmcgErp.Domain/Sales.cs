@@ -175,3 +175,77 @@ public class HeldBillLine
 
     public HeldBill? Bill { get; set; }
 }
+
+/// <summary>
+/// Goods a customer brought back. Always tied to the bill they were sold on, so the shop can
+/// always answer "returned against what".
+///
+/// A return never edits the original bill. That bill stays exactly as it was sold — this is a
+/// separate document that offsets it.
+/// </summary>
+public class SalesReturn
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+
+    /// <summary>e.g. "SR/2026-27/00001", from the existing SalesReturn number series.</summary>
+    public string ReturnNumber { get; set; } = "";
+
+    public long SalesInvoiceId { get; set; }
+    /// <summary>Copied so the return document reads on its own, even years later.</summary>
+    public string InvoiceNumber { get; set; } = "";
+
+    public int? CustomerId { get; set; }
+    public string CustomerName { get; set; } = "Cash Customer";
+
+    public decimal ReturnAmount { get; set; }
+
+    /// <summary>
+    /// How the money went back. Against a bill still on credit it reduces what is owed; against
+    /// a bill already settled it is a refund out of the drawer or the bank.
+    /// </summary>
+    public ReturnSettlement Settlement { get; set; }
+
+    public string? Reason { get; set; }
+
+    public int? UserId { get; set; }
+    public DateTime ReturnedAtUtc { get; set; } = DateTime.UtcNow;
+
+    public SalesInvoice? Invoice { get; set; }
+    public Party? Customer { get; set; }
+    public List<SalesReturnLine> Lines { get; set; } = new();
+}
+
+public enum ReturnSettlement
+{
+    /// <summary>Taken off what the customer still owes on the bill.</summary>
+    AgainstOutstanding = 0,
+
+    /// <summary>Cash handed back across the counter.</summary>
+    RefundCash = 1,
+
+    /// <summary>Sent back by UPI or bank transfer.</summary>
+    RefundOnline = 2,
+}
+
+public class SalesReturnLine
+{
+    public long Id { get; set; }
+    public long SalesReturnId { get; set; }
+
+    /// <summary>The invoice line being returned against, which is what caps the quantity.</summary>
+    public long SalesInvoiceLineId { get; set; }
+
+    public int? ProductId { get; set; }
+    public string ProductName { get; set; } = "";
+    public string UomCode { get; set; } = "PCS";
+
+    public decimal Quantity { get; set; }
+
+    /// <summary>The rate the item was actually sold at, not today's price.</summary>
+    public decimal UnitPrice { get; set; }
+
+    public decimal LineTotal { get; set; }
+
+    public SalesReturn? Return { get; set; }
+}
