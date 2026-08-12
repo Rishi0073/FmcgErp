@@ -1,5 +1,8 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
@@ -13,6 +16,9 @@ namespace FmcgErp.Desktop.Views;
 /// <summary>
 /// Adds or edits a product. The form is split into Basic information, Pricing, Barcodes and
 /// Status so the three prices read as three distinct fields rather than one generic "Price".
+///
+/// Barcodes live inline as an editable list rather than a separate dialog: a product can carry
+/// several, and every one of them has to be checked for a clash before anything is saved.
 /// </summary>
 public partial class ProductDialog : Window
 {
@@ -20,6 +26,31 @@ public partial class ProductDialog : Window
     private readonly IProductLookupService _lookup;
     private readonly ISessionService _session;
     private readonly int? _editingId;
+
+    private readonly ObservableCollection<BarcodeRowVm> _barcodeRows = new();
+
+    // This compact form deliberately has no Cost field, but an edit must not silently zero out
+    // a purchase cost that was set some other way (CSV import, an earlier fuller form, etc).
+    private decimal _existingPurchasePrice;
+
+    /// <summary>One barcode row. <see cref="Id"/> is null until the row is actually persisted —
+    /// for a brand-new product that only happens once the whole form is saved.</summary>
+    private sealed class BarcodeRowVm : INotifyPropertyChanged
+    {
+        public int? Id { get; set; }
+
+        private string _barcode = "";
+        public string Barcode
+        {
+            get => _barcode;
+            set { _barcode = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Barcode))); }
+        }
+
+        /// <summary>What is actually saved right now, so a bad edit can revert to it.</summary>
+        public string SavedBarcode { get; set; } = "";
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
 
     /// <summary>Opens the form ready to create a product.</summary>
     public ProductDialog() : this(null) { }
@@ -34,12 +65,16 @@ public partial class ProductDialog : Window
         _session = App.Services.GetRequiredService<ISessionService>();
         _editingId = productId;
 
+        BarcodeList.ItemsSource = _barcodeRows;
+        _barcodeRows.CollectionChanged += (_, _) => UpdateIdentifierState();
+
         Loaded += async (_, _) =>
         {
             await LoadCategoriesAsync();
             if (_editingId is int id) await LoadProductAsync(id);
             else PrepareForNew();
 
+            UpdateIdentifierState();
             NameBox.Focus();
             NameBox.SelectAll();
         };
@@ -48,43 +83,43 @@ public partial class ProductDialog : Window
     /// <summary>The saved product, ready to drop onto a bill.</summary>
     public ProductLookup? Saved { get; private set; }
 
+    /// <summary>Set when the user chose to open an existing product rather than create one.</summary>
+    public int? OpenInstead { get; private set; }
+
     private void PrepareForNew()
     {
         TitleText.Text = "Add product";
         Title = "Add product";
-
-        // Barcodes are managed per product, which needs an id — so the section only appears
-        // once the product exists.
-        BarcodeCard.Visibility = Visibility.Collapsed;
+        EditButtons.Visibility = Visibility.Collapsed;
+        AddButtons.Visibility = Visibility.Visible;
     }
 
     /// <summary>
-    /// A barcode and an internal number are alternatives, never both — so typing one visibly
-    /// stands the other down rather than letting the user fill in a field that gets ignored.
+    /// A barcode and an Internal Search Number are alternatives, never both — so having any
+    /// barcode visibly stands the number down rather than letting the counter fill in a field
+    /// that would be ignored.
     /// </summary>
     private void OnInternalNumberChanged(object sender, TextChangedEventArgs e) =>
-        UpdateIdentifierState();
-
-    private void OnBarcodeChanged(object sender, TextChangedEventArgs e) =>
         UpdateIdentifierState();
 
     private void UpdateIdentifierState()
     {
         if (InternalHint is null) return;
 
-        var hasBarcode = BarcodeBox.Text.Trim().Length > 0;
+        var hasBarcode = _barcodeRows.Count > 0;
 
-        InternalBox.IsEnabled = !hasBarcode || _editingId is not null;
+        InternalBox.IsEnabled = !hasBarcode;
         InternalHint.Text = hasBarcode
-            ? "This product is found by its barcode, so it needs no Internal Search Number."
-            : "No barcode: give it a short number (1, 2, 3…) to type at the till, or leave blank for the lowest free one.";
+            ? "This product is found by its barcode(s), so it needs no Internal Search Number."
+            : "Only needed if this product has no barcode. Leave it blank and the lowest free number (1, 2, 3…) is used automatically.";
     }
 
     private async Task LoadProductAsync(int id)
     {
         TitleText.Text = "Edit product";
         Title = "Edit product";
-        SaveButton.Content = "Save changes";
+        EditButtons.Visibility = Visibility.Visible;
+        AddButtons.Visibility = Visibility.Collapsed;
 
         var product = await _products.GetAsync(id);
         if (product is null) return;
@@ -93,9 +128,9 @@ public partial class ProductDialog : Window
         WholesaleBox.Text = Format(product.WholesalePrice);
         RetailBox.Text = Format(product.RetailPrice);
         FeriwalaBox.Text = Format(product.FeriwalaPrice);
-        CostBox.Text = Format(product.PurchasePrice);
         InternalBox.Text = product.InternalNumber?.ToString() ?? "";
         ActiveCheck.IsChecked = product.IsActive;
+        _existingPurchasePrice = product.PurchasePrice;
 
         if (product.CategoryId is int categoryId)
         {
@@ -103,23 +138,10 @@ public partial class ProductDialog : Window
                 ?.FirstOrDefault(c => c.Id == categoryId);
         }
 
-        await RefreshBarcodesAsync(id);
-    }
-
-    private async Task RefreshBarcodesAsync(int id)
-    {
         var codes = await _products.GetBarcodesAsync(id);
-
-        BarcodeBox.Text = codes.FirstOrDefault()?.Barcode ?? "";
-        BarcodeBox.IsReadOnly = codes.Count > 0;
-
-        BarcodeSummary.Text = codes.Count switch
-        {
-            0 => "No barcodes. This product is found by its Internal Search Number.",
-            1 => $"1 barcode: {codes[0].Barcode}",
-            _ => $"{codes.Count} barcodes: {string.Join(", ", codes.Take(3).Select(c => c.Barcode))}"
-                 + (codes.Count > 3 ? $" and {codes.Count - 3} more" : ""),
-        };
+        _barcodeRows.Clear();
+        foreach (var code in codes)
+            _barcodeRows.Add(new BarcodeRowVm { Id = code.Id, Barcode = code.Barcode, SavedBarcode = code.Barcode });
     }
 
     private async Task LoadCategoriesAsync()
@@ -142,17 +164,177 @@ public partial class ProductDialog : Window
         }
     }
 
-    private async void OnManageBarcodesClick(object sender, RoutedEventArgs e)
+    // ───────────────────────── barcodes ─────────────────────────
+
+    private async void OnNewBarcodeKeyDown(object sender, KeyEventArgs e)
     {
-        if (_editingId is not int id) return;
-
-        var dialog = new BarcodeDialog(id, NameBox.Text) { Owner = this };
-        dialog.ShowDialog();
-
-        if (dialog.Changed) await RefreshBarcodesAsync(id);
+        // A scanner ends its burst with Enter, so scanning simply adds the code.
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        await AddBarcodeRowAsync();
     }
 
-    private async void OnSaveClick(object sender, RoutedEventArgs e)
+    private async void OnAddBarcodeRowClick(object sender, RoutedEventArgs e) =>
+        await AddBarcodeRowAsync();
+
+    private async Task AddBarcodeRowAsync()
+    {
+        var text = NewBarcodeBox.Text.Trim();
+        if (text.Length == 0) return;
+
+        ClearBarcodeError();
+
+        if (_barcodeRows.Any(r => r.Barcode.Trim().Equals(text, StringComparison.OrdinalIgnoreCase)))
+        {
+            ShowBarcodeError("That barcode is already in this product's list.");
+            return;
+        }
+
+        if (_editingId is int existingId)
+        {
+            // Editing an existing product: the barcode is a real fact the moment it is typed,
+            // so it is written straight away rather than waiting for the whole form to save.
+            try
+            {
+                var added = await _products.AddBarcodeAsync(_session.CompanyId, existingId, text);
+                _barcodeRows.Add(new BarcodeRowVm
+                {
+                    Id = added.Id, Barcode = added.Barcode, SavedBarcode = added.Barcode,
+                });
+            }
+            catch (BarcodeInUseException ex)
+            {
+                OfferOpenExisting(ex.Barcode, ex.ProductName, ex.ProductId);
+                return;
+            }
+        }
+        else
+        {
+            // No product exists yet — just check the barcode is free and hold it in memory.
+            // Nothing is written until the whole form is saved.
+            var owner = await _products.FindBarcodeOwnerAsync(_session.CompanyId, text);
+            if (owner is { } clash)
+            {
+                OfferOpenExisting(text, clash.ProductName, clash.ProductId);
+                return;
+            }
+
+            _barcodeRows.Add(new BarcodeRowVm { Barcode = text, SavedBarcode = text });
+        }
+
+        NewBarcodeBox.Clear();
+        NewBarcodeBox.Focus();
+    }
+
+    private async void OnBarcodeRowLostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox { Tag: BarcodeRowVm row }) return;
+
+        var text = row.Barcode.Trim();
+
+        if (text.Length == 0)
+        {
+            // A stray click-away with the box emptied should not silently drop the barcode.
+            row.Barcode = row.SavedBarcode;
+            return;
+        }
+
+        if (text == row.SavedBarcode) return;
+
+        if (_barcodeRows.Any(r => r != row && r.Barcode.Trim().Equals(text, StringComparison.OrdinalIgnoreCase)))
+        {
+            ShowBarcodeError("That barcode is already in this product's list.");
+            row.Barcode = row.SavedBarcode;
+            return;
+        }
+
+        if (row.Id is int id)
+        {
+            try
+            {
+                await _products.UpdateBarcodeAsync(_session.CompanyId, id, text);
+                row.SavedBarcode = text;
+            }
+            catch (BarcodeInUseException ex)
+            {
+                ShowBarcodeError($"'{text}' is already assigned to {ex.ProductName}.");
+                row.Barcode = row.SavedBarcode;
+            }
+            catch (Exception ex)
+            {
+                ShowBarcodeError(ex.Message);
+                row.Barcode = row.SavedBarcode;
+            }
+        }
+        else
+        {
+            var owner = await _products.FindBarcodeOwnerAsync(_session.CompanyId, text);
+            if (owner is { } clash)
+            {
+                ShowBarcodeError($"'{text}' is already assigned to {clash.ProductName}.");
+                row.Barcode = row.SavedBarcode;
+                return;
+            }
+
+            row.SavedBarcode = text;
+        }
+    }
+
+    private async void OnRemoveBarcodeRowClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: BarcodeRowVm row }) return;
+
+        if (row.Id is int id)
+        {
+            try
+            {
+                await _products.RemoveBarcodeAsync(id);
+            }
+            catch (Exception ex)
+            {
+                ShowBarcodeError(ex.Message);
+                return;
+            }
+        }
+
+        _barcodeRows.Remove(row);
+    }
+
+    /// <summary>Offers to jump to the product that already owns a clashing barcode.</summary>
+    private void OfferOpenExisting(string barcode, string productName, int productId)
+    {
+        var open = MessageBox.Show(this,
+            $"⚠ Barcode already used\n\n" +
+            $"This barcode is already assigned to:\n{productName}\n\nBarcode: {barcode}",
+            "Barcode already used", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            MessageBoxResult.No) == MessageBoxResult.Yes;
+
+        if (open)
+        {
+            OpenInstead = productId;
+            DialogResult = false;
+        }
+        else
+        {
+            ShowBarcodeError($"'{barcode}' is already assigned to {productName}.");
+        }
+    }
+
+    private void ShowBarcodeError(string message)
+    {
+        BarcodeErrorText.Text = message;
+        BarcodeErrorText.Visibility = Visibility.Visible;
+    }
+
+    private void ClearBarcodeError() => BarcodeErrorText.Visibility = Visibility.Collapsed;
+
+    // ───────────────────────── save ─────────────────────────
+
+    private async void OnSaveCloseClick(object sender, RoutedEventArgs e) => await SaveAsync(andNew: false);
+
+    private async void OnSaveNewClick(object sender, RoutedEventArgs e) => await SaveAsync(andNew: true);
+
+    private async Task SaveAsync(bool andNew)
     {
         ErrorText.Visibility = Visibility.Collapsed;
 
@@ -175,58 +357,98 @@ public partial class ProductDialog : Window
             return;
         }
 
+        // Only when creating: a near-identical name usually means the product is already on
+        // file under a slightly different spelling. Offered, never enforced — "Lays 50g" and
+        // "Lays 50g Masala" are genuinely different items.
+        if (_editingId is null && !await ConfirmNotADuplicateAsync(name)) return;
+
+        // Everything already typed was checked as it was typed, but a second product could have
+        // grabbed one of these barcodes in the meantime — so the whole batch is re-checked as
+        // one unit right before the write. A clash here cancels the save outright: nothing is
+        // partially created.
+        if (_editingId is null)
+        {
+            foreach (var row in _barcodeRows)
+            {
+                var owner = await _products.FindBarcodeOwnerAsync(_session.CompanyId, row.Barcode);
+                if (owner is { } clash)
+                {
+                    OfferOpenExisting(row.Barcode, clash.ProductName, clash.ProductId);
+                    return;
+                }
+            }
+        }
+
         var input = new NewProduct
         {
             Name = name,
             RetailPrice = retail,
             WholesalePrice = wholesale,
             FeriwalaPrice = feriwala,
-            PurchasePrice = ParseOrZero(CostBox.Text),
-            Barcode = BarcodeBox.IsReadOnly ? null : BarcodeBox.Text,
+            PurchasePrice = _existingPurchasePrice,
+            Barcode = _barcodeRows.Count > 0 ? _barcodeRows[0].Barcode : null,
             InternalNumber = ParseNumber(InternalBox.Text),
             CategoryId = (CategoryBox.SelectedItem as Category)?.Id,
         };
 
-        // Only when creating: a near-identical name usually means the product is already on
-        // file under a slightly different spelling. Offered, never enforced — "Lays 50g" and
-        // "Lays 50g Masala" are genuinely different items.
-        if (_editingId is null && !await ConfirmNotADuplicateAsync(name)) return;
-
-        SaveButton.IsEnabled = false;
+        SetButtonsEnabled(false);
         try
         {
-            var id = _editingId;
+            int id;
 
-            if (id is int existing)
+            if (_editingId is int existing)
             {
                 await _products.UpdateAsync(existing, input, ActiveCheck.IsChecked == true);
+                id = existing;
             }
             else
             {
                 var created = await _products.CreateAsync(_session.CompanyId, input);
                 id = created.Id;
+
+                // The primary barcode travelled in with the product itself; the rest attach
+                // one at a time now that there is an id to attach them to.
+                var failed = new List<string>();
+                for (var i = 1; i < _barcodeRows.Count; i++)
+                {
+                    try
+                    {
+                        await _products.AddBarcodeAsync(_session.CompanyId, id, _barcodeRows[i].Barcode);
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Warning(ex, "Could not attach barcode {Barcode} to new product {Id}",
+                            _barcodeRows[i].Barcode, id);
+                        failed.Add(_barcodeRows[i].Barcode);
+                    }
+                }
+
+                if (failed.Count > 0)
+                {
+                    MessageBox.Show(this,
+                        $"'{name}' was saved, but these barcodes could not be attached because " +
+                        $"they were taken in the meantime:\n\n{string.Join("\n", failed)}\n\n" +
+                        "Add them from the product list once the conflict is sorted out.",
+                        "Some barcodes were not added", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
             }
 
-            Saved = await _lookup.GetByIdAsync(_session.CompanyId, _session.WarehouseId, id!.Value);
-            DialogResult = true;
+            Saved = await _lookup.GetByIdAsync(_session.CompanyId, _session.WarehouseId, id);
+
+            if (andNew)
+            {
+                ResetForNextProduct();
+            }
+            else
+            {
+                DialogResult = true;
+            }
         }
         catch (BarcodeInUseException ex)
         {
-            // Nothing was saved — the transaction inside CreateAsync/AddBarcodeAsync rolled
-            // back, so there is no partial product sitting in the database.
-            var openExisting = MessageBox.Show(this,
-                $"⚠ Barcode already used\n\n" +
-                $"This barcode is already assigned to:\n{ex.ProductName}\n\nBarcode: {ex.Barcode}",
-                "Barcode already used", MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                MessageBoxResult.No) == MessageBoxResult.Yes;
-
-            SaveButton.IsEnabled = true;
-
-            if (openExisting)
-            {
-                OpenInstead = ex.ProductId;
-                DialogResult = false;
-            }
+            // Nothing was saved — the transaction inside CreateAsync rolled back, so there is no
+            // partial product sitting in the database.
+            OfferOpenExisting(ex.Barcode, ex.ProductName, ex.ProductId);
         }
         catch (InternalNumberInUseException ex)
         {
@@ -236,7 +458,6 @@ public partial class ProductDialog : Window
                 "Choose a different number, or leave it blank for the next free one.",
                 "Number already used", MessageBoxButton.OK, MessageBoxImage.Warning);
 
-            SaveButton.IsEnabled = true;
             InternalBox.Focus();
             InternalBox.SelectAll();
         }
@@ -244,8 +465,37 @@ public partial class ProductDialog : Window
         {
             Log.Error(ex, "Could not save product {Name}", name);
             ShowError(ex.Message);
-            SaveButton.IsEnabled = true;
         }
+        finally
+        {
+            SetButtonsEnabled(true);
+        }
+    }
+
+    private void SetButtonsEnabled(bool enabled)
+    {
+        SaveButton.IsEnabled = enabled;
+        SaveNewButton.IsEnabled = enabled;
+        SaveCloseButton.IsEnabled = enabled;
+    }
+
+    /// <summary>
+    /// Clears everything but Category — re-picking the same category for every item in a stack
+    /// of new products would be the slowest part of entering them.
+    /// </summary>
+    private void ResetForNextProduct()
+    {
+        NameBox.Clear();
+        InternalBox.Clear();
+        WholesaleBox.Clear();
+        RetailBox.Clear();
+        FeriwalaBox.Clear();
+        NewBarcodeBox.Clear();
+        _barcodeRows.Clear();
+        ErrorText.Visibility = Visibility.Collapsed;
+        ClearBarcodeError();
+
+        NameBox.Focus();
     }
 
     /// <summary>
@@ -272,7 +522,7 @@ public partial class ProductDialog : Window
 
         var answer = MessageBox.Show(
             this,
-            $"A similar product already exists:\n\n{names}\n\n" +
+            $"⚠ Product already exists\n\nA similar product already exists:\n\n{names}\n\n" +
             "Open the existing product instead?\n\n" +
             "Yes — open it.\n" +
             "No — carry on and create this as a new product.",
@@ -289,9 +539,6 @@ public partial class ProductDialog : Window
 
         return answer == MessageBoxResult.No;
     }
-
-    /// <summary>Set when the user chose to open an existing product rather than create one.</summary>
-    public int? OpenInstead { get; private set; }
 
     private void ShowError(string message)
     {

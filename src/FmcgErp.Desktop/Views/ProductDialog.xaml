@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Product"
-        Height="640" Width="560" MaxHeight="860"
+        Height="700" Width="560" MaxHeight="900"
         WindowStartupLocation="CenterOwner"
         SizeToContent="Manual" ResizeMode="CanResize" ShowInTaskbar="False"
         Background="{DynamicResource App.Background}">
@@ -44,31 +44,17 @@
                                    Margin="0,0,0,4" />
                         <TextBox x:Name="NameBox" Margin="0,0,0,12" />
 
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="10" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Barcode" Style="{StaticResource FieldLabel}"
-                                           Margin="0,0,0,4" />
-                                <TextBox x:Name="BarcodeBox" TextChanged="OnBarcodeChanged" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Internal Search Number"
-                                           Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                                <TextBox x:Name="InternalBox"
-                                         Style="{StaticResource MoneyBox}"
-                                         HorizontalContentAlignment="Left"
-                                         TextChanged="OnInternalNumberChanged" />
-                            </StackPanel>
-                        </Grid>
+                        <TextBlock Text="Internal Search Number"
+                                   Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox x:Name="InternalBox" Width="120" HorizontalAlignment="Left"
+                                 Style="{StaticResource MoneyBox}"
+                                 HorizontalContentAlignment="Left"
+                                 TextChanged="OnInternalNumberChanged" />
 
                         <TextBlock x:Name="InternalHint" Style="{StaticResource Muted}"
-                                   FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,12"
                                    Foreground="{DynamicResource App.TextFaint}"
-                                   Text="A product with a barcode needs no number. Without one it gets a short number (1, 2, 3…) you can type to find it — leave blank and the lowest free number is used." />
+                                   Text="Only needed if this product has no barcode. Leave it blank and the lowest free number (1, 2, 3…) is used automatically." />
 
                         <TextBlock Text="Category" Style="{StaticResource FieldLabel}"
                                    Margin="0,0,0,4" />
@@ -116,30 +102,61 @@
                             <TextBox x:Name="FeriwalaBox" Grid.Column="1"
                                      Style="{StaticResource MoneyBox}" />
                         </Grid>
-
-                        <Border Style="{StaticResource Divider}" Margin="0,6,0,10" />
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="150" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Purchase cost"
-                                       Style="{StaticResource FieldLabel}" />
-                            <TextBox x:Name="CostBox" Grid.Column="1"
-                                     Style="{StaticResource MoneyBox}" />
-                        </Grid>
                     </StackPanel>
                 </Border>
 
                 <!-- ══════════ barcodes ══════════ -->
-                <Border x:Name="BarcodeCard" Style="{StaticResource Card}" Margin="0,0,0,12">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="BARCODES" Style="{StaticResource Section}" />
-                        <TextBlock x:Name="BarcodeSummary" Style="{StaticResource Muted}"
-                                   FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
-                        <Button Content="＋ Add Barcode" HorizontalAlignment="Left"
-                                Click="OnManageBarcodesClick" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5"
+                                   TextWrapping="Wrap" Margin="0,0,0,10"
+                                   Text="Optional, and a product can have more than one — every one of them finds this same product. Scan or type, then Enter." />
+
+                        <ItemsControl x:Name="BarcodeList" Margin="0,0,0,4">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource App.Border}"
+                                            BorderThickness="1" CornerRadius="6"
+                                            Padding="10,2" Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Grid.Column="0"
+                                                     Text="{Binding Barcode, UpdateSourceTrigger=PropertyChanged}"
+                                                     BorderThickness="0" Background="Transparent"
+                                                     Padding="0,8"
+                                                     Tag="{Binding}"
+                                                     LostFocus="OnBarcodeRowLostFocus" />
+                                            <Button Grid.Column="1" Content="✕" Width="26" Height="26"
+                                                    Padding="0" FontSize="12"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Tag="{Binding}"
+                                                    Click="OnRemoveBarcodeRowClick" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="NewBarcodeBox" Grid.Column="0"
+                                     KeyDown="OnNewBarcodeKeyDown" />
+                            <Button Grid.Column="2" Content="＋ Add Barcode"
+                                    Click="OnAddBarcodeRowClick" />
+                        </Grid>
+
+                        <TextBlock x:Name="BarcodeErrorText" Style="{StaticResource Muted}"
+                                   FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Foreground="{DynamicResource App.Danger}"
+                                   Visibility="Collapsed" />
                     </StackPanel>
                 </Border>
 
@@ -163,16 +180,37 @@
         </ScrollViewer>
 
         <Grid Grid.Row="2" Margin="0,16,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="10" />
-                <ColumnDefinition Width="1.5*" />
-            </Grid.ColumnDefinitions>
-            <Button Grid.Column="0" Content="Cancel" Height="44"
-                    IsCancel="True" Click="OnCancelClick" />
-            <Button x:Name="SaveButton" Grid.Column="2" Content="Save" Height="44"
-                    Style="{StaticResource PrimaryButton}"
-                    IsDefault="True" Click="OnSaveClick" />
+            <!-- Editing: one Save button. Adding: Save & New keeps the counter moving through a
+                 stack of new products without reopening this window each time. -->
+            <Grid x:Name="EditButtons" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="1.5*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Cancel" Height="44"
+                        IsCancel="True" Click="OnCancelClick" />
+                <Button x:Name="SaveButton" Grid.Column="2" Content="Save" Height="44"
+                        Style="{StaticResource PrimaryButton}"
+                        IsDefault="True" Click="OnSaveCloseClick" />
+            </Grid>
+
+            <Grid x:Name="AddButtons">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="1.3*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Cancel" Height="44"
+                        IsCancel="True" Click="OnCancelClick" />
+                <Button x:Name="SaveNewButton" Grid.Column="2" Content="Save &amp; New" Height="44"
+                        Click="OnSaveNewClick" />
+                <Button x:Name="SaveCloseButton" Grid.Column="4" Content="Save &amp; Close"
+                        Height="44" Style="{StaticResource PrimaryButton}"
+                        IsDefault="True" Click="OnSaveCloseClick" />
+            </Grid>
         </Grid>
     </Grid>
 </Window>

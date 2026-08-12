@@ -99,6 +99,14 @@ public interface IProductService
         CancellationToken ct = default);
 
     Task RemoveBarcodeAsync(int barcodeId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The product already holding a barcode, or null if it is free. Used to check a whole batch
+    /// of barcodes before a new product is created, so a clash on the third one never leaves the
+    /// first two already saved.
+    /// </summary>
+    Task<(int ProductId, string ProductName)?> FindBarcodeOwnerAsync(
+        int companyId, string barcode, CancellationToken ct = default);
 }
 
 public class ProductService : IProductService
@@ -420,6 +428,21 @@ public class ProductService : IProductService
                 await db.SaveChangesAsync(ct);
             }
         }
+    }
+
+    public async Task<(int ProductId, string ProductName)?> FindBarcodeOwnerAsync(
+        int companyId, string barcode, CancellationToken ct = default)
+    {
+        barcode = (barcode ?? "").Trim();
+        if (barcode.Length == 0) return null;
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var clash = await db.ProductBarcodes
+            .Where(b => b.Barcode == barcode && b.Product!.CompanyId == companyId)
+            .Select(b => new { b.ProductId, ProductName = b.Product!.Name })
+            .FirstOrDefaultAsync(ct);
+
+        return clash is null ? null : (clash.ProductId, clash.ProductName);
     }
 
     /// <summary>
