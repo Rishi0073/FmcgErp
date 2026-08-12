@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using FmcgErp.Core.Catalog;
+using FmcgErp.Core.Sales;
 using FmcgErp.Desktop.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -174,6 +175,22 @@ public partial class BillingView : UserControl
 
         // Price is the first thing worth typing; the name is optional.
         Dispatcher.BeginInvoke(new Action(() => QuickPrice.Focus()), DispatcherPriority.Input);
+    }
+
+    private void OnResumeHeldClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null || sender is not Button { DataContext: BillTabViewModel tab }) return;
+
+        Vm.ResumeBillCommand.Execute(tab);
+        FocusSearch();
+    }
+
+    /// <summary>Picking a line refreshes what this customer last paid for it.</summary>
+    private async void OnLineSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Vm is null || !IsLoaded) return;
+
+        await Vm.RefreshLastSoldPriceAsync(App.Services.GetRequiredService<ISalesHistoryService>());
     }
 
     private void OnQuickQuantityClick(object sender, RoutedEventArgs e)

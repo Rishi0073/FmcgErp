@@ -127,10 +127,16 @@ public class ProductLookupService : IProductLookupService
 
         if (results.Count < limit)
         {
+            // Widen to anything containing the text, and to the brand and shop alias — "balaji"
+            // should find the whole brand, and a shop's own short name for an item should work
+            // as well as the printed one.
             var more = await db.Products
                 .AsNoTracking()
                 .Where(p => p.CompanyId == companyId && p.IsActive
-                            && p.SearchKey.Contains(key) && !results.Contains(p.Id))
+                            && !results.Contains(p.Id)
+                            && (p.SearchKey.Contains(key)
+                                || (p.ShortName != null && p.ShortName.ToUpper().Contains(key))
+                                || (p.Brand != null && p.Brand.Name.ToUpper().Contains(key))))
                 .OrderBy(p => p.SearchKey)
                 .Take(limit - results.Count)
                 .Select(p => p.Id)

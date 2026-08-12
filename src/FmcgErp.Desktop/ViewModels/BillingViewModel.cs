@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FmcgErp.Core.Billing;
 using FmcgErp.Core.Catalog;
+using FmcgErp.Core.Sales;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
 using FmcgErp.Domain;
@@ -71,6 +72,135 @@ public partial class BillingViewModel : ObservableObject
 
     public bool IsGstEnabled => _session.IsGstEnabled;
     public bool CanCloseTab => Tabs.Count > 1;
+
+    // ───────────────────────── held bills ─────────────────────────
+
+    public IEnumerable<BillTabViewModel> HeldBills => Tabs.Where(t => t.IsHeld);
+    public int HeldCount => Tabs.Count(t => t.IsHeld);
+    public bool HasHeldBills => HeldCount > 0;
+
+    public string HeldLabel => HeldCount == 1 ? "1 bill waiting" : $"{HeldCount} bills waiting";
+
+    [ObservableProperty] private bool _isHeldPanelOpen;
+
+    [RelayCommand]
+    private void ToggleHeldPanel()
+    {
+        RefreshHeld();
+        IsHeldPanelOpen = HasHeldBills && !IsHeldPanelOpen;
+    }
+
+    /// <summary>Brings a parked bill back to the front.</summary>
+    [RelayCommand]
+    public void ResumeBill(BillTabViewModel? tab)
+    {
+        if (tab is null) return;
+
+        tab.Status = BillStatus.Draft;
+        ActiveTab = tab;
+        IsHeldPanelOpen = false;
+        RefreshHeld();
+    }
+
+    private void RefreshHeld()
+    {
+        OnPropertyChanged(nameof(HeldBills));
+        OnPropertyChanged(nameof(HeldCount));
+        OnPropertyChanged(nameof(HasHeldBills));
+        OnPropertyChanged(nameof(HeldLabel));
+    }
+
+    // ───────────────────────── last sold price ─────────────────────────
+
+    /// <summary>
+    /// What the selected customer last paid for the selected line. Internal only: it tells the
+    /// cashier whether the rate on screen matches what this shop was charged last time, and it
+    /// never reaches the printed bill.
+    /// </summary>
+    [ObservableProperty] private string? _lastSoldHint;
+
+    public bool HasLastSoldHint => !string.IsNullOrEmpty(LastSoldHint);
+
+    partial void OnLastSoldHintChanged(string? value) =>
+        OnPropertyChanged(nameof(HasLastSoldHint));
+
+    public async Task RefreshLastSoldPriceAsync(ISalesHistoryService history)
+    {
+        var tab = ActiveTab;
+        var line = tab?.SelectedLine;
+
+        if (tab?.Customer is null || line?.ProductId is not int productId)
+        {
+            LastSoldHint = null;
+            return;
+        }
+
+        try
+        {
+            var last = await history.GetLastSoldPriceAsync(
+                _session.CompanyId, tab.Customer.Id, productId);
+
+            LastSoldHint = last is null
+                ? null
+                : $"Last sold to {tab.Customer.Name} at ₹{last.UnitPrice:N2} " +
+                  $"on {last.SoldAtUtc.ToLocalTime():dd MMM}";
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not read the last sold price");
+            LastSoldHint = null;
+        }
+    }
+
+    // ───────────────────────── repeat a bill ─────────────────────────
+
+    /// <summary>
+    /// Copies a past bill's items onto a brand-new tab at today's prices. The original is only
+    /// read, never touched.
+    /// </summary>
+    public async Task RepeatBillAsync(
+        ISalesHistoryService history, long invoiceId, Party? customer)
+    {
+        var lines = await history.GetLinesForRepeatAsync(invoiceId);
+        if (lines.Count == 0) return;
+
+        NewBill();
+        var tab = ActiveTab!;
+        if (customer is not null) tab.Customer = customer;
+
+        var missing = new List<string>();
+
+        foreach (var line in lines)
+        {
+            if (line.ProductId is int productId)
+            {
+                var product = await _lookup.GetByIdAsync(
+                    _session.CompanyId, _session.WarehouseId, productId);
+
+                if (product is null)
+                {
+                    missing.Add(line.Name);
+                    continue;
+                }
+
+                // Today's tier price, not the one on the old bill.
+                var rate = _pricing.GetUnitPrice(ToProduct(product), tab.PriceTier);
+                tab.Add(new BillLineViewModel(product, line.Quantity, rate));
+            }
+            else
+            {
+                // A Quick Sale line has no product to re-price, so it carries its old rate.
+                tab.Add(new BillLineViewModel(line.Name, line.PreviousUnitPrice, line.Quantity));
+            }
+        }
+
+        await RefreshCustomerDuesAsync();
+
+        StatusMessage = missing.Count == 0
+            ? $"Repeated {lines.Count} item(s) at today's prices."
+            : $"Repeated {lines.Count - missing.Count} item(s). " +
+              $"Skipped, no longer in the catalogue: {string.Join(", ", missing)}";
+    }
 
     public IReadOnlyList<PriceTier> PriceTiers { get; } =
         [PriceTier.Retail, PriceTier.Wholesale, PriceTier.Feriwala];
@@ -210,7 +340,9 @@ public partial class BillingViewModel : ObservableObject
         if (ActiveTab is null || ActiveTab.IsEmpty) return;
 
         ActiveTab.Status = BillStatus.Held;
+        ActiveTab.HeldAtUtc = DateTime.UtcNow;
         NewBill();
+        RefreshHeld();
     }
 
     [RelayCommand]

@@ -5,6 +5,7 @@ using FmcgErp.Core.Billing;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Core.Inventory;
 using FmcgErp.Core.Ledger;
+using FmcgErp.Core.Sales;
 using FmcgErp.Core.Setup;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
@@ -91,18 +92,23 @@ public partial class App : Application
         services.AddSingleton<IProductCsvService, ProductCsvService>();
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
+        services.AddSingleton<ISalesHistoryService, SalesHistoryService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
 
         services.AddSingleton<IInvoicePdfService, InvoicePdfService>();
         services.AddSingleton<IPrintService, PrintService>();
 
         services.AddTransient<LoginViewModel>();
-        services.AddTransient<ShellViewModel>();
-        services.AddTransient<BillingViewModel>();
-        services.AddTransient<ProductsViewModel>();
-        services.AddTransient<DashboardViewModel>();
-        services.AddTransient<SettingsViewModel>();
-        services.AddTransient<CustomersViewModel>();
+
+        // One shell, one of each page. Singletons because screens hand work to each other —
+        // repeating a bill from Customers has to land on the till the user is actually looking
+        // at, and a transient registration would quietly build a second, invisible one.
+        services.AddSingleton<ShellViewModel>();
+        services.AddSingleton<BillingViewModel>();
+        services.AddSingleton<ProductsViewModel>();
+        services.AddSingleton<DashboardViewModel>();
+        services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<CustomersViewModel>();
 
         services.AddTransient<LoginWindow>();
         services.AddTransient<ShellWindow>();

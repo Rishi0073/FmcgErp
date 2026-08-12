@@ -265,6 +265,27 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
+
+                            <!-- Only rows that are actually a bill can be repeated or
+                                 reprinted, so the buttons hide on receipts and opening
+                                 balances rather than sitting there dead. -->
+                            <DataGridTemplateColumn Header="" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal"
+                                                    Visibility="{Binding InvoiceId,
+                                                        Converter={StaticResource NullToVisibility}}">
+                                            <Button Content="Repeat" FontSize="12" Padding="8,3"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Click="OnRepeatBillClick"
+                                                    ToolTip="Copy these items onto a new bill at today's prices" />
+                                            <Button Content="Reprint" FontSize="12" Padding="8,3"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Click="OnReprintBillClick" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

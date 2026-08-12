@@ -64,6 +64,21 @@ public partial class BillTabViewModel : ObservableObject
     [ObservableProperty] private decimal _customerOutstanding;
 
     [ObservableProperty] private BillStatus _status = BillStatus.Draft;
+
+    /// <summary>When the bill was parked, so the panel can show how long it has been waiting.</summary>
+    [ObservableProperty] private DateTime? _heldAtUtc;
+
+    /// <summary>"5 min" — how long this bill has been waiting.</summary>
+    public string WaitingFor
+    {
+        get
+        {
+            if (HeldAtUtc is not DateTime held) return "";
+
+            var minutes = (int)(DateTime.UtcNow - held).TotalMinutes;
+            return minutes < 1 ? "just now" : minutes < 60 ? $"{minutes} min" : $"{minutes / 60} hr";
+        }
+    }
     [ObservableProperty] private Party? _customer;
     [ObservableProperty] private PriceTier _priceTier = PriceTier.Retail;
     [ObservableProperty] private BillLineViewModel? _selectedLine;

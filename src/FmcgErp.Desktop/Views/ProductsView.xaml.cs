@@ -50,7 +50,16 @@ public partial class ProductsView : UserControl
         if (Vm is null) return;
 
         var dialog = new ProductDialog(productId) { Owner = Window.GetWindow(this) };
-        if (dialog.ShowDialog() == true) await Vm.LoadAsync();
+        var saved = dialog.ShowDialog() == true;
+
+        // The duplicate check can send us straight into the product that already exists.
+        if (!saved && dialog.OpenInstead is int existingId)
+        {
+            await OpenAsync(existingId);
+            return;
+        }
+
+        if (saved) await Vm.LoadAsync();
     }
 
     /// <summary>

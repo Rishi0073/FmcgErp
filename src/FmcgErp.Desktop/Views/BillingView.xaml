@@ -108,7 +108,8 @@
         </Grid.RowDefinitions>
 
         <!-- ══════════ TAB STRIP ══════════ -->
-        <Border Grid.Row="0" Background="{DynamicResource App.TabStrip}" Padding="8,6,8,0">
+        <Border x:Name="TabStripHost" Grid.Row="0"
+                Background="{DynamicResource App.TabStrip}" Padding="8,6,8,0">
             <ScrollViewer HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Disabled">
                 <StackPanel Orientation="Horizontal">
@@ -166,9 +167,86 @@
                             VerticalAlignment="Center" Margin="6,0,0,0"
                             Command="{Binding NewBillCommand}"
                             ToolTip="New bill (Ctrl+N)" />
+
+                    <!-- Held bills. The tabs already carry them, but with several open the
+                         count is what the cashier actually scans for. -->
+                    <Button VerticalAlignment="Center" Margin="14,0,0,0" Padding="10,5"
+                            Cursor="Hand" BorderThickness="1"
+                            Background="{DynamicResource App.WarningSoft}"
+                            BorderBrush="{DynamicResource App.Warning}"
+                            Command="{Binding ToggleHeldPanelCommand}"
+                            Visibility="{Binding HasHeldBills,
+                                Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                     Margin="0,0,7,0" Fill="{DynamicResource App.Warning}" />
+                            <TextBlock Text="{Binding HeldLabel}" FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource App.Warning}" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </ScrollViewer>
         </Border>
+
+        <!-- Held bills list, floating over the page from the strip. -->
+        <Popup IsOpen="{Binding IsHeldPanelOpen}" Placement="Bottom" AllowsTransparency="True"
+               HorizontalOffset="380" VerticalOffset="-6" StaysOpen="False"
+               PlacementTarget="{Binding ElementName=TabStripHost}">
+            <Border Background="{DynamicResource App.Surface}"
+                    BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                    CornerRadius="8" Padding="6" MinWidth="420">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.18" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="BILLS WAITING" Style="{StaticResource Label}"
+                               Margin="10,8,10,8" />
+                    <ItemsControl ItemsSource="{Binding HeldBills}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="10,8" BorderThickness="0,1,0,0"
+                                        BorderBrush="{DynamicResource App.Border}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding CustomerLabel}"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Style="{StaticResource Muted}" FontSize="11.5">
+                                                <Run Text="{Binding Title, Mode=OneWay}" />
+                                                <Run Text=" · " />
+                                                <Run Text="{Binding ItemCount, Mode=OneWay}" />
+                                                <Run Text="items" />
+                                            </TextBlock>
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center"
+                                                   FontWeight="SemiBold" Margin="12,0"
+                                                   Text="{Binding Total, StringFormat=₹{0:N2}}" />
+
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center"
+                                                   Style="{StaticResource Muted}" FontSize="11.5"
+                                                   MinWidth="60"
+                                                   Text="{Binding WaitingFor}" />
+
+                                        <Button Grid.Column="3" Content="Resume" Margin="10,0,0,0"
+                                                Style="{StaticResource PrimaryButton}"
+                                                Padding="12,6" FontSize="12"
+                                                Click="OnResumeHeldClick" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Popup>
 
         <!-- ══════════ BODY ══════════ -->
         <Grid Grid.Row="1" Margin="16,14,16,10">
@@ -374,6 +452,7 @@
                     <DataGrid x:Name="LinesGrid"
                               ItemsSource="{Binding ActiveTab.Lines}"
                               SelectedItem="{Binding ActiveTab.SelectedLine}"
+                              SelectionChanged="OnLineSelectionChanged"
                               Visibility="{Binding ActiveTab.IsEmpty,
                                   Converter={StaticResource InverseBoolToVisibility}}">
                         <DataGrid.Columns>
@@ -553,6 +632,17 @@
                             <Run Text="{Binding ActiveTab.ItemCount, Mode=OneWay}" />
                             <Run Text="items" />
                         </TextBlock>
+
+                        <!-- What this customer last paid for the selected line. For the
+                             cashier's eyes only — it never reaches the printed bill. -->
+                        <Border Margin="0,10,0,0" CornerRadius="5" Padding="10,7"
+                                Background="{DynamicResource App.SurfaceAlt}"
+                                Visibility="{Binding HasLastSoldHint,
+                                    Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding LastSoldHint}" FontSize="11.5"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource App.TextMuted}" />
+                        </Border>
 
                         <!-- A rate edited on a bill stays on that bill. This is the deliberate,
                              separate step that makes it the product's price from now on. -->

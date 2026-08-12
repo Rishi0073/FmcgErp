@@ -34,6 +34,8 @@ public partial class CustomersViewModel : ObservableObject
     public decimal TotalOutstanding => Parties.Sum(p => p.Outstanding);
     public int DueCount => Parties.Count(p => p.HasDues);
 
+    public int CompanyId => _session.CompanyId;
+
     public bool HasSelection => SelectedParty is not null;
     public string SelectedName => SelectedParty?.Name ?? "";
     public string SelectedMobile => SelectedParty?.Mobile ?? "";

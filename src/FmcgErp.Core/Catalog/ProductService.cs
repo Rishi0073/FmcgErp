@@ -59,6 +59,14 @@ public interface IProductService
 
     Task<Product?> GetAsync(int productId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Products already in the catalogue whose name is close to the one being typed, so a near
+    /// duplicate can be spotted before it is created. Never blocks: two genuinely different
+    /// items can share most of a name.
+    /// </summary>
+    Task<IReadOnlyList<Product>> FindSimilarAsync(
+        int companyId, string name, CancellationToken ct = default);
+
     /// <summary>Saves edits to an existing product. Never touches its barcodes.</summary>
     Task UpdateAsync(int productId, NewProduct input, bool isActive, CancellationToken ct = default);
 
@@ -299,6 +307,27 @@ public class ProductService : IProductService
 
         product.UpdatedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<Product>> FindSimilarAsync(
+        int companyId, string name, CancellationToken ct = default)
+    {
+        var key = SearchKeys.Normalize(name);
+        if (key.Length < 3) return Array.Empty<Product>();
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        // Either name contains the other: "Lays 50g" should flag against "Lays 50g Masala",
+        // and typing the longer name should flag against the shorter one already on file.
+        return await db.Products
+            .AsNoTracking()
+            .Where(p => p.CompanyId == companyId
+                        && (p.SearchKey == key
+                            || p.SearchKey.Contains(key)
+                            || key.Contains(p.SearchKey)))
+            .OrderBy(p => p.Name)
+            .Take(5)
+            .ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<BarcodeRow>> GetBarcodesAsync(

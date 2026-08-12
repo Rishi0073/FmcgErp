@@ -187,6 +187,11 @@ public partial class ProductDialog : Window
             CategoryId = (CategoryBox.SelectedItem as Category)?.Id,
         };
 
+        // Only when creating: a near-identical name usually means the product is already on
+        // file under a slightly different spelling. Offered, never enforced — "Lays 50g" and
+        // "Lays 50g Masala" are genuinely different items.
+        if (_editingId is null && !await ConfirmNotADuplicateAsync(name)) return;
+
         SaveButton.IsEnabled = false;
         try
         {
@@ -212,6 +217,51 @@ public partial class ProductDialog : Window
             SaveButton.IsEnabled = true;
         }
     }
+
+    /// <summary>
+    /// Returns false when the user would rather open the product that already exists.
+    /// </summary>
+    private async Task<bool> ConfirmNotADuplicateAsync(string name)
+    {
+        IReadOnlyList<Product> similar;
+        try
+        {
+            similar = await _products.FindSimilarAsync(_session.CompanyId, name);
+        }
+        catch (Exception ex)
+        {
+            // A failed duplicate check must never stop a product being created.
+            Log.Warning(ex, "Duplicate check failed for {Name}", name);
+            return true;
+        }
+
+        if (similar.Count == 0) return true;
+
+        var names = string.Join("\n", similar.Select(p =>
+            p.InternalNumber is int n ? $"  • {p.Name}  (no. {n})" : $"  • {p.Name}"));
+
+        var answer = MessageBox.Show(
+            this,
+            $"A similar product already exists:\n\n{names}\n\n" +
+            "Open the existing product instead?\n\n" +
+            "Yes — open it.\n" +
+            "No — carry on and create this as a new product.",
+            "Similar product found",
+            MessageBoxButton.YesNoCancel,
+            MessageBoxImage.Question);
+
+        if (answer == MessageBoxResult.Yes)
+        {
+            OpenInstead = similar[0].Id;
+            DialogResult = false;
+            return false;
+        }
+
+        return answer == MessageBoxResult.No;
+    }
+
+    /// <summary>Set when the user chose to open an existing product rather than create one.</summary>
+    public int? OpenInstead { get; private set; }
 
     private void ShowError(string message)
     {
