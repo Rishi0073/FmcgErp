@@ -42,15 +42,17 @@ public sealed record BarcodeRow(int Id, string Barcode, bool IsPrimary, decimal 
 /// <summary>Raised when a barcode is already pointing at a different product.</summary>
 public sealed class BarcodeInUseException : Exception
 {
-    public BarcodeInUseException(string barcode, string productName)
+    public BarcodeInUseException(string barcode, string productName, int productId)
         : base($"This barcode is already assigned to {productName}.")
     {
         Barcode = barcode;
         ProductName = productName;
+        ProductId = productId;
     }
 
     public string Barcode { get; }
     public string ProductName { get; }
+    public int ProductId { get; }
 }
 
 public interface IProductService
@@ -130,8 +132,7 @@ public class ProductService : IProductService
         var barcode = input.Barcode?.Trim();
         var hasBarcode = !string.IsNullOrWhiteSpace(barcode);
 
-        if (hasBarcode && await db.ProductBarcodes.AnyAsync(b => b.Barcode == barcode, ct))
-            throw new InvalidOperationException($"Barcode '{barcode}' is already in use.");
+        if (hasBarcode) await GuardBarcodeIsFreeAsync(db, barcode!, 0, null, ct);
 
         int? internalNumber = null;
         if (!hasBarcode)
@@ -437,7 +438,8 @@ public class ProductService : IProductService
 
         throw new BarcodeInUseException(
             barcode,
-            clash.ProductId == productId ? "this product" : clash.ProductName);
+            clash.ProductId == productId ? "this product" : clash.ProductName,
+            clash.ProductId);
     }
 
     /// <summary>The SKU mirrors the barcode unless that is taken, which keeps it human-readable.</summary>

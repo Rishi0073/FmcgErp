@@ -210,6 +210,36 @@ public partial class ProductDialog : Window
             Saved = await _lookup.GetByIdAsync(_session.CompanyId, _session.WarehouseId, id!.Value);
             DialogResult = true;
         }
+        catch (BarcodeInUseException ex)
+        {
+            // Nothing was saved — the transaction inside CreateAsync/AddBarcodeAsync rolled
+            // back, so there is no partial product sitting in the database.
+            var openExisting = MessageBox.Show(this,
+                $"⚠ Barcode already used\n\n" +
+                $"This barcode is already assigned to:\n{ex.ProductName}\n\nBarcode: {ex.Barcode}",
+                "Barcode already used", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No) == MessageBoxResult.Yes;
+
+            SaveButton.IsEnabled = true;
+
+            if (openExisting)
+            {
+                OpenInstead = ex.ProductId;
+                DialogResult = false;
+            }
+        }
+        catch (InternalNumberInUseException ex)
+        {
+            MessageBox.Show(this,
+                $"⚠ Internal Search Number already used\n\n" +
+                $"Number {ex.Number} is already assigned to:\n{ex.ProductName}\n\n" +
+                "Choose a different number, or leave it blank for the next free one.",
+                "Number already used", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+            SaveButton.IsEnabled = true;
+            InternalBox.Focus();
+            InternalBox.SelectAll();
+        }
         catch (Exception ex)
         {
             Log.Error(ex, "Could not save product {Name}", name);

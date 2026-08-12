@@ -94,30 +94,10 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn x:Name="HsnColumn"
-                                        Header="HSN" Width="66" Binding="{Binding Hsn}" />
-
-                    <DataGridTextColumn x:Name="GstRateColumn"
-                                        Header="GST%" Width="56"
-                                        Binding="{Binding GstRate, StringFormat={}{0:0.#}}">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Right" />
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-
-                    <DataGridTextColumn Header="COST" Width="76"
-                                        Binding="{Binding PurchasePrice, StringFormat={}{0:0.00}}">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Right" />
-                                <Setter Property="FontFamily" Value="Consolas" />
-                                <Setter Property="Foreground"
-                                        Value="{DynamicResource App.TextMuted}" />
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
+                    <!-- Cost, HSN and GST% are accounting/compliance fields the counter never
+                         needs to see in the everyday product list — they stay editable inside
+                         the product form for companies that have GST switched on, but this
+                         table is deliberately just identification + the three selling prices. -->
 
                     <DataGridTextColumn Header="WHOLESALE" Width="104"
                                         Binding="{Binding WholesalePrice, StringFormat={}{0:0.00}}">
