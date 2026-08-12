@@ -636,14 +636,15 @@ public partial class BillingViewModel : ObservableObject
 
     /// <summary>
     /// Prints a saved bill. Failures are reported but never thrown: the invoice is already
-    /// committed and can always be reprinted.
+    /// committed and can always be reprinted. Returns whether anything actually went out —
+    /// used by the completion screen to show "Printed successfully".
     /// </summary>
-    public async Task PrintAsync(long invoiceId, string? copyLabel)
+    public async Task<bool> PrintAsync(long invoiceId, string? copyLabel)
     {
         try
         {
             var (company, invoice) = await LoadForPrintAsync(invoiceId);
-            if (company is null || invoice is null) return;
+            if (company is null || invoice is null) return false;
 
             if (!await _print.PrintAsync(company, invoice, copyLabel))
             {
@@ -652,12 +653,45 @@ public partial class BillingViewModel : ObservableObject
                     $"No thermal printer is configured, so the bill was saved as a PDF:\n\n{path}",
                     "Printed to PDF");
             }
+
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error(ex, "Printing invoice {Id} failed", invoiceId);
             _dialogs.Warn(
                 $"The bill is saved, but printing failed.\n\n{ex.Message}", "Printing failed");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Prints every copy the owner has configured (customer + office, however many are set up).
+    /// Used for both "Print 2 copies" and "Reprint" — a reprint means the same full set again.
+    /// </summary>
+    public async Task<bool> PrintAllCopiesAsync(long invoiceId)
+    {
+        try
+        {
+            var (company, invoice) = await LoadForPrintAsync(invoiceId);
+            if (company is null || invoice is null) return false;
+
+            if (!await _print.PrintCopiesAsync(company, invoice))
+            {
+                var path = await _print.SavePdfAsync(company, invoice);
+                _dialogs.Info(
+                    $"No thermal printer is configured, so the bill was saved as a PDF:\n\n{path}",
+                    "Printed to PDF");
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Printing invoice {Id} failed", invoiceId);
+            _dialogs.Warn(
+                $"The bill is saved, but printing failed.\n\n{ex.Message}", "Printing failed");
+            return false;
         }
     }
 
@@ -665,21 +699,37 @@ public partial class BillingViewModel : ObservableObject
     /// Prints the configured copies straight after payment, when the owner has asked for that.
     /// Silent on failure — the buttons on the completion screen remain the fallback.
     /// </summary>
-    public async Task AutoPrintIfEnabledAsync(long invoiceId)
+    public async Task<bool> AutoPrintIfEnabledAsync(long invoiceId)
     {
-        if (!_settings.AutoPrintAfterPayment) return;
+        if (!_settings.AutoPrintAfterPayment) return false;
 
         try
         {
             var (company, invoice) = await LoadForPrintAsync(invoiceId);
-            if (company is null || invoice is null) return;
+            if (company is null || invoice is null) return false;
 
-            await _print.PrintCopiesAsync(company, invoice);
+            return await _print.PrintCopiesAsync(company, invoice);
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "Auto-print of invoice {Id} failed", invoiceId);
+            return false;
         }
+    }
+
+    /// <summary>Whether the till is set to print without asking, so the completion screen can skip straight past the print buttons.</summary>
+    public bool AutoPrintAfterPayment => _settings.AutoPrintAfterPayment;
+
+    /// <summary>
+    /// The receipt exactly as the configured printer would lay it out, for the on-screen
+    /// preview. Null for A4, which opens as a PDF rather than rendering as receipt text.
+    /// </summary>
+    public string? BuildReceiptPreview(SalesInvoice invoice, string? copyLabel = null)
+    {
+        if (_settings.Format == PaperFormat.A4) return null;
+        if (_session.Company is null) return null;
+
+        return _print.PreviewText(_session.Company, invoice, _settings.Format, copyLabel);
     }
 
     private async Task<(Company?, SalesInvoice?)> LoadForPrintAsync(long invoiceId)

@@ -21,6 +21,7 @@ public partial class PaymentDialog : Window
     private readonly decimal _total;
 
     private long? _invoiceId;
+    private SalesInvoice? _invoice;
 
     public PaymentDialog(BillingViewModel vm, BillTabViewModel tab)
     {
@@ -144,28 +145,81 @@ public partial class PaymentDialog : Window
         }
 
         _invoiceId = invoice.Id;
+        _invoice = invoice;
 
-        DoneNumberText.Text = invoice.InvoiceNumber;
+        DoneNumberText.Text = $"Bill No: {invoice.InvoiceNumber}";
         DoneAmountText.Text = invoice.GrandTotal.ToString("₹#,##0.00");
         DoneBalanceText.Text = invoice.BalanceAmount > 0m
             ? $"₹{invoice.BalanceAmount:N2} outstanding"
             : "";
 
+        ShowReceiptPreview(invoice);
+
         PayPanel.Visibility = Visibility.Collapsed;
         DonePanel.Visibility = Visibility.Visible;
-        CustomerCopyButton.Focus();
 
-        await _vm.AutoPrintIfEnabledAsync(invoice.Id);
+        if (_vm.AutoPrintAfterPayment)
+        {
+            // The owner asked for silent printing — the cashier should not have to press
+            // anything before the receipt is already coming out of the printer.
+            var printed = await _vm.AutoPrintIfEnabledAsync(invoice.Id);
+            DoneHeadingText.Text = "BILL PRINTED";
+            ShowPrintedStatus(printed);
+        }
+        else
+        {
+            CustomerCopyButton.Focus();
+        }
+    }
+
+    /// <summary>Renders the receipt exactly as the configured printer would lay it out.</summary>
+    private void ShowReceiptPreview(SalesInvoice invoice)
+    {
+        var text = _vm.BuildReceiptPreview(invoice);
+
+        if (text is null)
+        {
+            PreviewPaper.Visibility = Visibility.Collapsed;
+            A4NoticeText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            PreviewText.Text = text;
+            PreviewPaper.Visibility = Visibility.Visible;
+            A4NoticeText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ShowPrintedStatus(bool printed)
+    {
+        PrintStatusText.Text = printed ? "✓ Printed successfully" : "";
+        PrintStatusText.Visibility = printed ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void OnPrintCustomerClick(object sender, RoutedEventArgs e)
     {
-        if (_invoiceId is not null) await _vm.PrintAsync(_invoiceId.Value, null);
+        if (_invoiceId is null) return;
+        ShowPrintedStatus(await _vm.PrintAsync(_invoiceId.Value, null));
     }
 
     private async void OnPrintOfficeClick(object sender, RoutedEventArgs e)
     {
-        if (_invoiceId is not null) await _vm.PrintAsync(_invoiceId.Value, "Office Copy");
+        if (_invoiceId is null) return;
+        ShowPrintedStatus(await _vm.PrintAsync(_invoiceId.Value, "Office Copy"));
+    }
+
+    private async void OnPrintTwoCopiesClick(object sender, RoutedEventArgs e)
+    {
+        if (_invoiceId is null) return;
+        ShowPrintedStatus(await _vm.PrintAllCopiesAsync(_invoiceId.Value));
+    }
+
+    private async void OnReprintClick(object sender, RoutedEventArgs e)
+    {
+        // A reprint carries the same bill number as the original — nothing here creates a new
+        // invoice, it just sends the saved one to the printer again.
+        if (_invoiceId is null) return;
+        ShowPrintedStatus(await _vm.PrintAllCopiesAsync(_invoiceId.Value));
     }
 
     private void OnDoneClick(object sender, RoutedEventArgs e)
@@ -173,6 +227,10 @@ public partial class PaymentDialog : Window
         _vm.FinishActiveBill();
         DialogResult = true;
     }
+
+    /// <summary>Leaves the completed tab as it is — for when the cashier wants to check
+    /// something else before starting the next bill.</summary>
+    private void OnCloseOnlyClick(object sender, RoutedEventArgs e) => DialogResult = true;
 
     private void OnCancelClick(object sender, RoutedEventArgs e) => DialogResult = false;
 
