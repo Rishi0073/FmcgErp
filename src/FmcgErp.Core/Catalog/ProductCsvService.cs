@@ -150,6 +150,21 @@ public class ProductCsvService : IProductCsvService
                 plan.Action = CsvAction.Update;
                 plan.Message = $"Updates prices on '{existing.Name}'.";
 
+                // A barcode and an Internal Search Number are alternatives, never both. A
+                // supplier's price list often carries a number column it filled in for its own
+                // reasons; honouring it here would give a scannable product a second identifier
+                // to keep unique and burn a short number the loose goods need. Prices still
+                // update — only the number is ignored, and the preview says so.
+                var alreadyScannable = await db.ProductBarcodes
+                    .AnyAsync(b => b.ProductId == existing.Id, ct);
+
+                if (alreadyScannable && plan.InternalNumber is not null)
+                {
+                    plan.InternalNumber = null;
+                    plan.Message = $"Updates prices on '{existing.Name}'. " +
+                                   "It is found by its barcode, so the number column is ignored.";
+                }
+
                 if (plan.InternalNumber is int wanted && wanted != existing.InternalNumber)
                 {
                     var holder = await db.Products
