@@ -126,6 +126,13 @@
                                    Style="{StaticResource Muted}" FontSize="11.5"
                                    TextWrapping="Wrap" Margin="26,4,0,0"
                                    Foreground="{DynamicResource App.TextFaint}" />
+
+                        <TextBlock Text="⚠ Enter a UPI ID above, or no QR will be printed."
+                                   FontSize="11.5" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Margin="26,6,0,0"
+                                   Foreground="{DynamicResource App.Warning}"
+                                   Visibility="{Binding ShowsUpiIdMissingWarning,
+                                       Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </Border>
 

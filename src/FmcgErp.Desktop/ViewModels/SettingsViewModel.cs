@@ -49,6 +49,13 @@ public partial class SettingsViewModel : ObservableObject
 
     public bool IsThermal => SelectedFormat != "A4 invoice";
 
+    /// <summary>
+    /// True when the QR is switched on but there is no UPI ID for it to point at — otherwise the
+    /// setting looks enabled while every bill silently prints without a code.
+    /// </summary>
+    public bool ShowsUpiIdMissingWarning =>
+        PrintUpiQrByDefault && string.IsNullOrWhiteSpace(UpiId);
+
     public void Load()
     {
         _loading = true;
@@ -114,14 +121,20 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnScanIncrementsQuantityChanged(bool value) =>
         Persist(SettingKeys.ScanIncrementsQuantity, value ? "1" : "0");
 
-    partial void OnUpiIdChanged(string value) =>
+    partial void OnUpiIdChanged(string value)
+    {
         Persist(SettingKeys.UpiId, value.Trim());
+        OnPropertyChanged(nameof(ShowsUpiIdMissingWarning));
+    }
 
     partial void OnUpiBusinessNameChanged(string value) =>
         Persist(SettingKeys.UpiBusinessName, value.Trim());
 
-    partial void OnPrintUpiQrByDefaultChanged(bool value) =>
+    partial void OnPrintUpiQrByDefaultChanged(bool value)
+    {
         Persist(SettingKeys.PrintUpiQrByDefault, value ? "1" : "0");
+        OnPropertyChanged(nameof(ShowsUpiIdMissingWarning));
+    }
 
     private void Persist(string key, string? value)
     {
@@ -136,6 +149,11 @@ public partial class SettingsViewModel : ObservableObject
         {
             await _settings.SetAsync(key, value);
             StatusMessage = "Saved";
+
+            // Redraw once the value has actually landed in the settings cache. The preview reads
+            // the saved settings, so refreshing before the write completes would render the old
+            // value — turning the UPI QR on would appear to do nothing.
+            RefreshPreview();
         }
         catch (Exception ex)
         {
@@ -186,7 +204,14 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>A representative bill: a couple of ordinary lines plus a long name that wraps.</summary>
+    /// <summary>
+    /// A representative bill: a couple of ordinary lines plus a long name that wraps, part
+    /// settled in cash.
+    ///
+    /// It deliberately leaves a balance outstanding. A fully paid sample would never show the
+    /// balance line or the scan-to-pay QR — both of which only appear when money is still owed —
+    /// so the owner could turn the QR on and see no change here at all.
+    /// </summary>
     private static SalesInvoice SampleInvoice()
     {
         var invoice = new SalesInvoice
@@ -195,7 +220,8 @@ public partial class SettingsViewModel : ObservableObject
             InvoiceDateUtc = DateTime.UtcNow,
             CustomerName = "ABC Stores",
             GrandTotal = 630m,
-            PaidAmount = 630m,
+            PaidAmount = 400m,
+            BalanceAmount = 230m,
         };
 
         invoice.Lines.Add(new SalesInvoiceLine
@@ -214,7 +240,7 @@ public partial class SettingsViewModel : ObservableObject
             UnitPrice = 50m, LineTotal = 250m, UomCode = "PCS",
         });
 
-        invoice.Payments.Add(new SalesPayment { Mode = PaymentMode.Cash, Amount = 630m });
+        invoice.Payments.Add(new SalesPayment { Mode = PaymentMode.Cash, Amount = 400m });
         return invoice;
     }
 }

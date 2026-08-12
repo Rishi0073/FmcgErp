@@ -851,6 +851,44 @@ public class AuditTests : IAsyncLifetime
         Assert.Equal(qr.Link, onScreen);
     }
 
+    /// <summary>
+    /// The Settings receipt preview has to actually show the QR once it is switched on. Its
+    /// sample bill was originally fully paid, which meant the QR — printed only against money
+    /// still owed — could never appear there however the setting was configured.
+    /// </summary>
+    [Fact]
+    public void TheSettingsPreviewShowsTheQrOnceItIsSwitchedOn()
+    {
+        var settings = UpiSettings(printByDefault: true);
+        var print = PrintServiceWith(settings);
+
+        var vm = new SettingsViewModel(settings, print, new FakeDialogService(), _session);
+        vm.Load();
+
+        Assert.Contains("SCAN TO PAY WITH UPI", vm.Preview);
+        Assert.Contains("abirami@okicici", vm.Preview);
+
+        // And it disappears again when switched off.
+        settings.PrintUpiQrByDefault = false;
+        vm.RefreshPreview();
+
+        Assert.DoesNotContain("SCAN TO PAY", vm.Preview);
+    }
+
+    [Fact]
+    public void TheSettingsPreviewWarnsWhenTheQrIsOnWithNoUpiId()
+    {
+        var settings = UpiSettings(printByDefault: true);
+        settings.UpiId = null;
+
+        var vm = new SettingsViewModel(
+            settings, PrintServiceWith(settings), new FakeDialogService(), _session);
+        vm.Load();
+
+        Assert.True(vm.ShowsUpiIdMissingWarning);
+        Assert.DoesNotContain("SCAN TO PAY", vm.Preview);
+    }
+
     [Fact]
     public async Task TheBillQrNeverRevealsTheCustomersPriceBand()
     {
