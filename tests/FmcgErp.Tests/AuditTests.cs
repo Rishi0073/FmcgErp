@@ -685,6 +685,50 @@ public class AuditTests : IAsyncLifetime
         Assert.DoesNotContain("am=350.00", qr.Link);
     }
 
+    /// <summary>
+    /// Cash 666 + Online/UPI 3224 on a 3890 bill. Typing the UPI figure records the tender, but
+    /// the customer still has to actually send it — so the bill must carry a code for exactly
+    /// that 3224, not for the full 3890 and not nothing at all.
+    /// </summary>
+    [Fact]
+    public async Task TheQrAsksForTheUpiShareOfAFullyTenderedBill()
+    {
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+
+        var created = await Products.CreateAsync(_session.CompanyId,
+            new NewProduct { Name = "Bulk Order", RetailPrice = 778m });
+        var product = (await Lookup.GetByIdAsync(
+            _session.CompanyId, _session.WarehouseId, created.Id))!;
+
+        vm.AddProduct(product, 5m);
+
+        var saved = await vm.CheckoutAsync([
+            new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 666m },
+            new BillDraftPayment { Mode = PaymentMode.Upi, Amount = 3224m },
+        ]);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var invoice = await db.SalesInvoices
+            .Include(i => i.Lines).Include(i => i.Payments)
+            .FirstAsync(i => i.Id == saved!.Id);
+
+        Assert.Equal(3890m, invoice.GrandTotal);
+        Assert.Equal(0m, invoice.BalanceAmount);
+
+        var qr = PrintServiceWith(UpiSettings()).BuildUpiQr(PrintCompany(), invoice);
+
+        Assert.NotNull(qr);
+        Assert.Equal(3224m, qr!.Amount);
+        Assert.Contains("am=3224.00", qr.Link);
+        Assert.DoesNotContain("am=3890.00", qr.Link);
+
+        var text = ThermalReceiptBuilder.Preview(
+            PrintCompany(), invoice, ThermalPaper.Mm80, null, qr);
+        Assert.Contains("SCAN TO PAY WITH UPI", text);
+        Assert.Contains("Pay 3224.00", text);
+    }
+
     [Fact]
     public async Task ASettledBillCarriesNoQrSoNobodyPaysTwice()
     {

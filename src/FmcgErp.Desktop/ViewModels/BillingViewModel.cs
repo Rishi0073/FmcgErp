@@ -840,6 +840,9 @@ public partial class BillingViewModel : ObservableObject
     /// <summary>False when no UPI ID is configured, so the QR option is not offered at all.</summary>
     public bool HasUpiId => !string.IsNullOrWhiteSpace(_settings.UpiId);
 
+    /// <summary>What a scan-to-pay code on this bill would ask the customer to send.</summary>
+    public decimal UpiQrAmountFor(SalesInvoice invoice) => PrintService.UpiQrAmount(invoice);
+
     /// <summary>
     /// The receipt exactly as the configured printer would lay it out, for the on-screen
     /// preview. Null for A4, which opens as a PDF rather than rendering as receipt text.

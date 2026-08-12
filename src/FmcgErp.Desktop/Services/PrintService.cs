@@ -51,8 +51,25 @@ public class PrintService : IPrintService
     }
 
     /// <summary>
-    /// The QR always encodes what is still owed, never the bill total. On a bill already part
-    /// settled in cash, a QR for the full amount would invite the customer to pay twice.
+    /// What the QR should ask the customer to send — never the bill total when part of it was
+    /// settled another way, which would invite paying twice.
+    ///
+    /// Anything still outstanding comes first. Failing that, the Online/UPI figure the cashier
+    /// entered is what the customer is expected to transfer: typing it records the tender, but
+    /// the money only actually arrives once they scan and send it. A bill settled entirely in
+    /// cash needs no code at all.
+    /// </summary>
+    public static decimal UpiQrAmount(SalesInvoice invoice)
+    {
+        if (invoice.BalanceAmount > 0m) return invoice.BalanceAmount;
+
+        return invoice.Payments
+            .Where(p => p.Mode == PaymentMode.Upi)
+            .Sum(p => p.Amount);
+    }
+
+    /// <summary>
+    /// The scan-to-pay block for a bill, or null when one should not be printed.
     /// </summary>
     public UpiQrDetails? BuildUpiQr(Company company, SalesInvoice invoice, bool? printUpiQr = null)
     {
@@ -61,8 +78,8 @@ public class PrintService : IPrintService
         var upiId = _settings.UpiId?.Trim();
         if (string.IsNullOrWhiteSpace(upiId)) return null;
 
-        var outstanding = invoice.BalanceAmount;
-        if (outstanding <= 0m) return null;
+        var amount = UpiQrAmount(invoice);
+        if (amount <= 0m) return null;
 
         var payee = string.IsNullOrWhiteSpace(_settings.UpiBusinessName)
             ? company.Name
@@ -76,7 +93,7 @@ public class PrintService : IPrintService
             ? invoice.InvoiceNumber[(slash + 1)..].TrimStart('0')
             : invoice.InvoiceNumber;
 
-        return new UpiQrDetails(upiId, payee, outstanding, $"Bill {serial}");
+        return new UpiQrDetails(upiId, payee, amount, $"Bill {serial}");
     }
 
     public async Task<bool> PrintAsync(Company company, SalesInvoice invoice,

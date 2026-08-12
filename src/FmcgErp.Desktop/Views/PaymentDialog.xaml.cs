@@ -209,14 +209,16 @@ public partial class PaymentDialog : Window
             ? $"₹{invoice.BalanceAmount:N2} outstanding"
             : "";
 
-        // The QR is for money still owed, so it only appears when there is any.
-        if (invoice.BalanceAmount > 0m && _vm.HasUpiId)
+        // Offered whenever there is a UPI figure to ask for — either money still outstanding, or
+        // an Online/UPI amount the customer has yet to actually send.
+        var qrAmount = _vm.UpiQrAmountFor(invoice);
+        if (qrAmount > 0m && _vm.HasUpiId)
         {
             PrintQrCheck.IsChecked = _vm.PrintUpiQrByDefault;
             PrintQrCheck.Visibility = Visibility.Visible;
             PrintQrHint.Text =
-                $"Prints a scan-to-pay code for the ₹{invoice.BalanceAmount:N2} still outstanding — " +
-                "not the full bill. Printing it does not mark the bill as paid.";
+                $"Prints a scan-to-pay code for ₹{qrAmount:N2} — not the full bill. " +
+                "Untick it if that money is already in. Printing a code never marks a bill as paid.";
             PrintQrHint.Visibility = Visibility.Visible;
         }
 
