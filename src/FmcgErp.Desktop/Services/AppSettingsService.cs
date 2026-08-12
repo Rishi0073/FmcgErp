@@ -19,6 +19,7 @@ public static class SettingKeys
     /// <summary>Repeat scans of the same item bump the quantity instead of adding a row.</summary>
     public const string ScanIncrementsQuantity = "scan.increment";
 
+
     /// <summary>Where the cursor lands when a new bill opens: barcode | search | customer.</summary>
     public const string InitialCursor = "billing.initialcursor";
 

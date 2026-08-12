@@ -90,6 +90,7 @@ public partial class App : Application
         services.AddSingleton<IProductLookupService, ProductLookupService>();
         services.AddSingleton<IInternalNumberService, InternalNumberService>();
         services.AddSingleton<IProductService, ProductService>();
+        services.AddSingleton<ICategoryService, CategoryService>();
         services.AddSingleton<IProductCsvService, ProductCsvService>();
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<IHeldBillService, HeldBillService>();

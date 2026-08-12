@@ -1,0 +1,713 @@
+<UserControl x:Class="FmcgErp.Desktop.Views.CounterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        Laid out to match the counter software this shop already knows: cart on the left,
+        category strip down the middle, tile grid on the right, totals and actions across the
+        bottom. The dense, high-contrast look is deliberate — it is what the cashier reads at a
+        glance without leaving the keyboard.
+
+        The grid deliberately carries only Name / Price / Quantity / Total. The reference screen
+        also showed Barcode, Disc, MRP and Qty-Pcs columns, and Discount and Tax in the totals
+        strip, but this shop runs no discount system and the counter never needs those figures.
+    -->
+
+    <UserControl.Resources>
+
+        <SolidColorBrush x:Key="Pos.Chrome" Color="#D6D3CE" />
+        <SolidColorBrush x:Key="Pos.Blue" Color="#1F5FBF" />
+        <SolidColorBrush x:Key="Pos.BlueDark" Color="#17408A" />
+        <SolidColorBrush x:Key="Pos.Green" Color="#1FA648" />
+        <SolidColorBrush x:Key="Pos.Red" Color="#D32F2F" />
+        <SolidColorBrush x:Key="Pos.Gold" Color="#F2C230" />
+        <SolidColorBrush x:Key="Pos.HeaderText" Color="White" />
+
+        <!-- Category button: the tall rounded blue plates down the middle column. -->
+        <Style x:Key="CategoryPlate" TargetType="Button">
+            <Setter Property="Height" Value="62" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="10" BorderThickness="1"
+                                BorderBrush="#0E2F66">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#5C9BE8" Offset="0" />
+                                    <GradientStop Color="#1F5FBF" Offset="0.5" />
+                                    <GradientStop Color="#17408A" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Pos.Gold}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The chunky bottom-row action buttons (F1- New, F6- Print …). -->
+        <Style x:Key="PosAction" TargetType="Button">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="MinWidth" Value="110" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="#0E2F66">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#4A8BDC" Offset="0" />
+                                    <GradientStop Color="#1F5FBF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Pos.Gold}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PosGreen" TargetType="Button" BasedOn="{StaticResource PosAction}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="#12692E">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#39C767" Offset="0" />
+                                    <GradientStop Color="#1FA648" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Pos.Gold}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PosRed" TargetType="Button" BasedOn="{StaticResource PosAction}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="4" Background="{StaticResource Pos.Red}"
+                                BorderThickness="1" BorderBrush="#8E1B1B">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Pos.Gold}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact entry field for the dense top strip. -->
+        <Style x:Key="PosField" TargetType="TextBox">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="5,3" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#8C8C8C" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style x:Key="PosCaption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#0E2F66" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+        </Style>
+
+        <!-- One cell of the ITEMS / QTY / TOTAL BILL strip. -->
+        <Style x:Key="SummaryCell" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#8C8C8C" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="#ECEAE6" />
+        </Style>
+
+        <Style x:Key="SummaryCaption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#1A1A1A" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,4,0,3" />
+        </Style>
+
+        <Style x:Key="SummaryValue" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,0,5" />
+        </Style>
+
+    </UserControl.Resources>
+
+    <Grid Background="{StaticResource Pos.Chrome}">
+        <Grid.ColumnDefinitions>
+            <!-- The cart is the widest panel, as on the reference till, but it gives ground
+                 before the tile grid does when the window is narrow. -->
+            <ColumnDefinition Width="560" MinWidth="470" />
+            <ColumnDefinition Width="150" />
+            <ColumnDefinition Width="*" MinWidth="430" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ════════════════════ LEFT: ENTRY + CART ════════════════════ -->
+        <Grid Grid.Column="0" Margin="6,6,3,6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ── top entry strip ── -->
+            <Border Grid.Row="0" Background="#E4E1DC" BorderBrush="#A9A9A9" BorderThickness="1"
+                    Padding="6" Margin="0,0,0,5">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="64" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="By Product :"
+                               Style="{StaticResource PosCaption}" />
+                    <TextBlock Grid.Row="0" Grid.Column="3" Text="Barcode :"
+                               Style="{StaticResource PosCaption}" />
+                    <TextBlock Grid.Row="0" Grid.Column="6" Text="QTY :"
+                               Style="{StaticResource PosCaption}" />
+
+                    <!-- Type-ahead search. Results drop under it exactly as before. -->
+                    <Grid Grid.Row="1" Grid.Column="1" Panel.ZIndex="30">
+                        <TextBox x:Name="SearchBox" Style="{StaticResource PosField}"
+                                 Text="{Binding ScanText, UpdateSourceTrigger=PropertyChanged}"
+                                 KeyDown="OnSearchKeyDown" />
+                        <TextBlock Text="Name, brand, alias or number…" IsHitTestVisible="False"
+                                   Margin="7,0,0,0" VerticalAlignment="Center" FontSize="12"
+                                   Foreground="#9A9A9A"
+                                   Visibility="{Binding ScanText,
+                                       Converter={StaticResource EmptyToVisibility}}" />
+
+                        <Popup IsOpen="{Binding IsSearchOpen}" Placement="Bottom"
+                               AllowsTransparency="True" StaysOpen="False"
+                               PlacementTarget="{Binding ElementName=SearchBox}">
+                            <Border Background="White" BorderBrush="#1F5FBF" BorderThickness="1"
+                                    MinWidth="420" MaxHeight="330">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3" />
+                                </Border.Effect>
+                                <ListBox x:Name="ResultsList" ItemsSource="{Binding SearchResults}"
+                                         SelectedItem="{Binding SelectedSearchResult}"
+                                         BorderThickness="0"
+                                         PreviewMouseLeftButtonUp="OnResultClick">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Width="400" Margin="2,3">
+                                                <TextBlock Text="{Binding Name}" FontSize="13" />
+                                                <TextBlock Text="{Binding RetailPrice, StringFormat={}{0:N2}}"
+                                                           HorizontalAlignment="Right"
+                                                           FontFamily="Consolas" FontSize="13"
+                                                           FontWeight="SemiBold" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                        </Popup>
+                    </Grid>
+
+                    <!-- Dedicated scanner field: always armed, never steals from search. -->
+                    <TextBox x:Name="BarcodeBox" Grid.Row="1" Grid.Column="4"
+                             Style="{StaticResource PosField}"
+                             KeyDown="OnBarcodeKeyDown" />
+
+                    <TextBox x:Name="QtyBox" Grid.Row="1" Grid.Column="7" Text="1"
+                             Style="{StaticResource PosField}"
+                             HorizontalContentAlignment="Right" />
+                </Grid>
+            </Border>
+
+            <!-- ── action row ── -->
+            <Grid Grid.Row="1" Margin="0,0,0,5">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Hold" Style="{StaticResource PosAction}" MinWidth="76"
+                            Height="32" Command="{Binding HoldBillCommand}" ToolTip="F7" />
+                    <Button Content="Unhold" Style="{StaticResource PosAction}" MinWidth="80"
+                            Height="32" Click="OnUnholdClick" />
+                    <Button x:Name="HeldChip" Style="{StaticResource PosRed}" MinWidth="120"
+                            Height="32" Click="OnUnholdClick"
+                            Content="{Binding HeldLabel}"
+                            Visibility="{Binding HasHeldBills,
+                                Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="＋ Bill" Style="{StaticResource PosGreen}" MinWidth="76"
+                            Height="32" Command="{Binding NewBillCommand}" ToolTip="Ctrl+N" />
+                    <Button Content="Clear" Style="{StaticResource PosAction}" MinWidth="70"
+                            Height="32" Command="{Binding ClearBillCommand}" />
+                </StackPanel>
+
+                <!-- Bill tabs sit to the right of the action row, still Chrome-style. -->
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled"
+                              HorizontalAlignment="Right" MaxWidth="240">
+                    <ItemsControl ItemsSource="{Binding Tabs}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Height="32" MinWidth="64" Margin="0,0,3,0"
+                                        Style="{StaticResource PosAction}"
+                                        Content="{Binding Title}" FontSize="11.5"
+                                        Click="OnTabClick" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- ── the cart ── -->
+            <Border Grid.Row="2" BorderBrush="#1F5FBF" BorderThickness="2" Background="White">
+                <DataGrid x:Name="LinesGrid"
+                          ItemsSource="{Binding ActiveTab.Lines}"
+                          SelectedItem="{Binding ActiveTab.SelectedLine}"
+                          AutoGenerateColumns="False" HeadersVisibility="Column"
+                          CanUserAddRows="False" CanUserResizeRows="False"
+                          BorderThickness="0" GridLinesVisibility="All"
+                          HorizontalGridLinesBrush="#C8C8C8"
+                          VerticalGridLinesBrush="#C8C8C8"
+                          RowHeight="30" FontSize="14"
+                          SelectionChanged="OnLineSelectionChanged">
+
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="{StaticResource Pos.Blue}" />
+                            <Setter Property="Foreground" Value="White" />
+                            <Setter Property="FontWeight" Value="Bold" />
+                            <Setter Property="FontSize" Value="13" />
+                            <Setter Property="Height" Value="34" />
+                            <Setter Property="Padding" Value="8,0" />
+                            <Setter Property="BorderBrush" Value="#17408A" />
+                            <Setter Property="BorderThickness" Value="0,0,1,0" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
+
+                    <!-- The selected line is picked out in gold, as on the reference screen. -->
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource Pos.Gold}" />
+                                    <Setter Property="Foreground" Value="#1A1A1A" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Product Name" Width="*"
+                                            Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+
+                        <DataGridTextColumn Header="Price" Width="110"
+                                            Binding="{Binding UnitPrice, StringFormat={}{0:0.##},
+                                                UpdateSourceTrigger=LostFocus}">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="HorizontalAlignment" Value="Right" />
+                                    <Setter Property="FontFamily" Value="Consolas" />
+                                    <Setter Property="Margin" Value="0,0,6,0" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <DataGridTextColumn Header="Quantity" Width="100"
+                                            Binding="{Binding Quantity, StringFormat={}{0:0.###},
+                                                UpdateSourceTrigger=LostFocus}">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="HorizontalAlignment" Value="Right" />
+                                    <Setter Property="FontFamily" Value="Consolas" />
+                                    <Setter Property="Margin" Value="0,0,6,0" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <DataGridTextColumn Header="Total" Width="130" IsReadOnly="True"
+                                            Binding="{Binding LineTotal, StringFormat={}{0:N2}}">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="HorizontalAlignment" Value="Right" />
+                                    <Setter Property="FontFamily" Value="Consolas" />
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                    <Setter Property="Margin" Value="0,0,6,0" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <!-- ── quick quantity ── -->
+            <Border Grid.Row="3" Background="#E4E1DC" BorderBrush="#A9A9A9" BorderThickness="1,0,1,1"
+                    Padding="5,4">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="ADD QTY" Style="{StaticResource PosCaption}"
+                               Margin="4,0,8,0" />
+                    <ItemsControl ItemsSource="{Binding QuickQuantities}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Label}" Tag="{Binding Amount}"
+                                        Click="OnQuickQuantityClick" Height="26" MinWidth="40"
+                                        Margin="0,0,4,0" Style="{StaticResource PosAction}"
+                                        FontSize="12" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ── totals strip ── -->
+            <Grid Grid.Row="4" Margin="0,5,0,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.6*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource SummaryCell}">
+                    <StackPanel>
+                        <TextBlock Text="ITEMS" Style="{StaticResource SummaryCaption}" />
+                        <TextBlock Text="{Binding ActiveTab.ItemCount}"
+                                   Style="{StaticResource SummaryValue}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource SummaryCell}">
+                    <StackPanel>
+                        <TextBlock Text="QTY" Style="{StaticResource SummaryCaption}" />
+                        <TextBlock Text="{Binding ActiveTab.TotalQuantity, StringFormat={}{0:0.###}}"
+                                   Style="{StaticResource SummaryValue}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- The one figure the cashier and customer both look at. -->
+                <Border Grid.Column="2" Style="{StaticResource SummaryCell}"
+                        Background="{StaticResource Pos.Gold}">
+                    <StackPanel>
+                        <TextBlock Text="TOTAL BILL" Style="{StaticResource SummaryCaption}" />
+                        <TextBlock Text="{Binding ActiveTab.Total, StringFormat={}{0:N2}}"
+                                   Style="{StaticResource SummaryValue}" FontSize="24" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ── pay + invoice bar ── -->
+            <Grid Grid.Row="5">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="1.4*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Row="0" Grid.Column="0">
+                    <TextBlock Text="Shortcut Key" FontSize="11.5" FontWeight="Bold"
+                               Foreground="#0E2F66" Margin="0,0,0,3" />
+                    <TextBlock x:Name="LastSoldText" FontSize="11.5" TextWrapping="Wrap"
+                               Foreground="#8A6D1B"
+                               Text="{Binding LastSoldHint}"
+                               Visibility="{Binding HasLastSoldHint,
+                                   Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+
+                <Button Grid.Row="0" Grid.Column="2" Content="Quick Pay  ·  F8"
+                        Style="{StaticResource PosGreen}" Height="60" FontSize="20"
+                        Click="OnPaymentClick" />
+
+                <Border Grid.Row="1" Grid.ColumnSpan="3" Margin="0,5,0,0"
+                        Background="{StaticResource Pos.BlueDark}" Padding="8,5">
+                    <Grid>
+                        <TextBlock Text="{Binding ActiveTab.CustomerLabel}" Foreground="White"
+                                   FontSize="12.5" FontWeight="SemiBold" />
+                        <TextBlock HorizontalAlignment="Right" Foreground="#CFE0FF" FontSize="12.5">
+                            <Run Text="Bill:" />
+                            <Run Text="{Binding ActiveTab.Title, Mode=OneWay}" />
+                        </TextBlock>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ════════════════════ MIDDLE: CATEGORIES ════════════════════ -->
+        <Grid Grid.Column="1" Margin="3,6,3,6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Button Grid.Row="0" Content="Sort" Style="{StaticResource PosRed}"
+                    Height="34" Margin="0,0,0,6" Click="OnSortCategoriesClick" />
+
+            <Button Grid.Row="1" Content="▲" Style="{StaticResource PosAction}"
+                    Height="34" FontSize="16" Margin="0,0,0,6"
+                    Click="OnCategoryScrollUpClick" />
+
+            <Button Grid.Row="2" Content="＋ New Category" Style="{StaticResource PosGreen}"
+                    Height="56" Margin="0,0,0,8" Click="OnNewCategoryClick" />
+
+            <ScrollViewer x:Name="CategoryScroller" Grid.Row="3"
+                          VerticalScrollBarVisibility="Hidden">
+                <ItemsControl ItemsSource="{Binding VisualCategories}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Name}" Tag="{Binding}"
+                                    Style="{StaticResource CategoryPlate}"
+                                    Click="OnCategoryClick"
+                                    MouseRightButtonUp="OnCategoryRightClick"
+                                    ToolTip="Right-click to rename, reorder or hide" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <Button Grid.Row="4" Content="▼" Style="{StaticResource PosAction}"
+                    Height="34" FontSize="16" Margin="0,6,0,0"
+                    Click="OnCategoryScrollDownClick" />
+        </Grid>
+
+        <!-- ════════════════════ RIGHT: CUSTOMER + TILES ════════════════════ -->
+        <Grid Grid.Column="2" Margin="3,6,6,6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ── customer strip ── -->
+            <Border Grid.Row="0" Background="#E4E1DC" BorderBrush="#A9A9A9" BorderThickness="1"
+                    Padding="6" Margin="0,0,0,5">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="180" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Customer :"
+                               Style="{StaticResource PosCaption}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Contact No :"
+                               Style="{StaticResource PosCaption}" />
+                    <TextBlock Grid.Row="0" Grid.Column="6" Text="Type (internal) :"
+                               Style="{StaticResource PosCaption}" />
+
+                    <ComboBox Grid.Row="1" Grid.Column="0" Height="26" FontSize="13"
+                              ItemsSource="{Binding Customers}" DisplayMemberPath="Name"
+                              SelectedItem="{Binding ActiveTab.Customer}"
+                              IsEditable="True" IsTextSearchEnabled="True" />
+
+                    <TextBox Grid.Row="1" Grid.Column="2" Style="{StaticResource PosField}"
+                             IsReadOnly="True"
+                             Text="{Binding ActiveTab.Customer.Mobile, Mode=OneWay}" />
+
+                    <Button Grid.Row="1" Grid.Column="4" Content="＋" Width="30" Height="26"
+                            Style="{StaticResource PosGreen}" MinWidth="30" FontSize="15"
+                            Click="OnNewCustomerClick" ToolTip="Add a customer without leaving the bill" />
+
+                    <!-- Internal only. Never reaches any printed document. -->
+                    <ComboBox Grid.Row="1" Grid.Column="7" Height="26" FontSize="13"
+                              ItemsSource="{Binding PriceTiers}"
+                              SelectedItem="{Binding ActiveTab.PriceTier}" />
+                </Grid>
+            </Border>
+
+            <!-- ── filters ── -->
+            <Border Grid.Row="1" Background="#E4E1DC" BorderBrush="#A9A9A9" BorderThickness="1"
+                    Padding="6,4" Margin="0,0,0,5">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="SHOW :" Style="{StaticResource PosCaption}" Margin="2,0,8,0" />
+                    <ItemsControl ItemsSource="{Binding VisualFilters}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding}" Tag="{Binding}"
+                                        Click="OnVisualFilterClick" Height="28" MinWidth="110"
+                                        Margin="0,0,5,0" Style="{StaticResource PosAction}"
+                                        FontSize="12" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="One click bills a tile."
+                               FontSize="11.5" Foreground="#5A5A5A" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Margin="12,0,0,0"
+                               ToolTip="Tiles are for goods with no manufacturer barcode." />
+                </StackPanel>
+            </Border>
+
+            <!-- ── product tiles ── -->
+            <Border Grid.Row="2" Background="#F4F2EF" BorderBrush="#A9A9A9" BorderThickness="1">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="6">
+                    <ItemsControl x:Name="TileHost" ItemsSource="{Binding VisualProducts}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="132" Height="164" Margin="0,0,7,7"
+                                        Background="White" BorderBrush="#1F5FBF"
+                                        BorderThickness="1" Cursor="Hand"
+                                        Tag="{Binding}" MouseLeftButtonUp="OnTileClick">
+                                    <DockPanel>
+                                        <!-- Blue price bar along the bottom of every tile. -->
+                                        <Border DockPanel.Dock="Bottom" Height="34"
+                                                Background="{StaticResource Pos.Blue}">
+                                            <TextBlock Foreground="White" FontSize="13"
+                                                       FontWeight="Bold" TextAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       Text="{Binding RetailPrice,
+                                                           StringFormat={}₹ {0:N2}}" />
+                                        </Border>
+
+                                        <Border DockPanel.Dock="Bottom" Height="36" Padding="4,2"
+                                                Background="#ECEAE6">
+                                            <TextBlock Text="{Binding Name}" FontSize="11.5"
+                                                       FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       TextAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </Border>
+
+                                        <Grid ClipToBounds="True">
+                                            <!-- Placeholder shows through when there is no photo. -->
+                                            <TextBlock Text="NO IMAGE" FontSize="11"
+                                                       Foreground="#B0B0B0"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                            <Image Source="{Binding ImagePath}"
+                                                   Stretch="UniformToFill" />
+                                        </Grid>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+
+            <!-- ── bottom action bar ──
+                 Wraps rather than scrolls: a shortcut the cashier cannot see is a shortcut they
+                 will not use, and the reference bar is always fully visible. -->
+            <Grid Grid.Row="3" Margin="0,5,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <WrapPanel Grid.Column="0" Orientation="Horizontal">
+                    <Button Content="＋ New Product" Style="{StaticResource PosGreen}"
+                            MinWidth="132" Margin="0,0,6,4" Click="OnNewProductClick"
+                            ToolTip="For goods with no manufacturer barcode" />
+                    <Button Content="F1- Help" Style="{StaticResource PosAction}"
+                            MinWidth="88" Margin="0,0,6,4" Tag="F1" Click="OnShortcutClick" />
+                    <Button Content="F3- Product" Style="{StaticResource PosAction}"
+                            MinWidth="104" Margin="0,0,6,4" Tag="F3" Click="OnShortcutClick" />
+                    <Button Content="F4- Quick Sale" Style="{StaticResource PosAction}"
+                            MinWidth="118" Margin="0,0,6,4" Tag="F4" Click="OnShortcutClick" />
+                    <Button Content="F5- Price" Style="{StaticResource PosAction}"
+                            MinWidth="90" Margin="0,0,6,4" Tag="F5" Click="OnShortcutClick" />
+                    <Button Content="F6- Qty" Style="{StaticResource PosAction}"
+                            MinWidth="84" Margin="0,0,6,4" Tag="F6" Click="OnShortcutClick" />
+                    <Button Content="F7- Hold" Style="{StaticResource PosAction}"
+                            MinWidth="88" Margin="0,0,6,4" Tag="F7" Click="OnShortcutClick" />
+                    <Button Content="F10- New" Style="{StaticResource PosAction}"
+                            MinWidth="92" Margin="0,0,6,4" Tag="F10" Click="OnShortcutClick" />
+                </WrapPanel>
+
+                <Button Grid.Column="1" Content="Pay" Style="{StaticResource PosGreen}"
+                        MinWidth="160" Height="56" FontSize="22" Margin="6,0,0,4"
+                        VerticalAlignment="Top" Click="OnPaymentClick" />
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -140,6 +140,21 @@ public partial class BillingViewModel : ObservableObject
 
     public IReadOnlyList<string> VisualFilters { get; } = ["No Barcode", "All Products", "Favorites"];
 
+    /// <summary>Reloads the category strip after one is added, renamed or hidden.</summary>
+    public async Task RefreshCategoriesAsync()
+    {
+        var selected = SelectedVisualCategory?.Id;
+
+        VisualCategories.Clear();
+        await LoadVisualCategoriesAsync();
+
+        if (selected is int id)
+        {
+            SelectedVisualCategory =
+                VisualCategories.FirstOrDefault(c => c.Id == id) ?? VisualCategories.FirstOrDefault();
+        }
+    }
+
     public ObservableCollection<ProductLookup> VisualProducts { get; } = new();
     public ObservableCollection<VisualCategoryOption> VisualCategories { get; } = new();
 

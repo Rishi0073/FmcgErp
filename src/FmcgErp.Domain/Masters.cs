@@ -47,6 +47,9 @@ public class Category
     public string Name { get; set; } = "";
     public int? ParentId { get; set; }
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Position on the counter's category strip, so the busiest sit nearest the top.</summary>
+    public int SortOrder { get; set; }
 }
 
 /// <summary>

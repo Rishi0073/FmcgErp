@@ -102,6 +102,9 @@ public partial class BillTabViewModel : ObservableObject
 
     public string CustomerLabel => Customer?.Name ?? "Cash Customer";
     public int ItemCount => Lines.Count;
+
+    /// <summary>Every unit on the bill, which is the figure the counter's QTY box shows.</summary>
+    public decimal TotalQuantity => Lines.Sum(l => l.Quantity);
     public bool IsEmpty => Lines.Count == 0;
 
     public bool IsHeld => Status == BillStatus.Held;
@@ -200,6 +203,7 @@ public partial class BillTabViewModel : ObservableObject
         Total = totals.GrandTotal;
 
         OnPropertyChanged(nameof(ItemCount));
+        OnPropertyChanged(nameof(TotalQuantity));
         OnPropertyChanged(nameof(IsEmpty));
     }
 
@@ -257,6 +261,7 @@ public partial class BillTabViewModel : ObservableObject
     private void OnLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         OnPropertyChanged(nameof(ItemCount));
+        OnPropertyChanged(nameof(TotalQuantity));
         OnPropertyChanged(nameof(IsEmpty));
     }
 

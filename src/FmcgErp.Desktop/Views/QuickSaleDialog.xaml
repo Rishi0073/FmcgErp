@@ -1,0 +1,50 @@
+<Window x:Class="FmcgErp.Desktop.Views.QuickSaleDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Quick Sale"
+        Height="430" Width="380"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource App.Background}">
+
+    <Grid Margin="24">
+        <StackPanel>
+            <TextBlock Text="Quick Sale" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Price and quantity are all that is needed. Nothing is added to the catalogue."
+                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+            <TextBlock Text="NAME (OPTIONAL)" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <TextBox x:Name="NameBox" FontSize="15" Padding="10,8" TabIndex="0"
+                     KeyDown="OnKeyDown" Margin="0,0,0,12" />
+
+            <TextBlock Text="PRICE" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <TextBox x:Name="PriceBox" Style="{StaticResource MoneyBox}" TabIndex="1"
+                     FontSize="20" Padding="12,10" KeyDown="OnKeyDown" Margin="0,0,0,12" />
+
+            <TextBlock Text="QUANTITY" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <TextBox x:Name="QuantityBox" Style="{StaticResource MoneyBox}" TabIndex="2"
+                     FontSize="20" Padding="12,10" Text="1" KeyDown="OnKeyDown" />
+
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource App.Danger}"
+                       FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                       Visibility="Collapsed" />
+
+            <TextBlock Text="Enter adds it. Esc cancels."
+                       Style="{StaticResource Muted}" FontSize="11.5" Margin="0,10,0,0"
+                       Foreground="{DynamicResource App.TextFaint}" />
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="1.4*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Cancel" Height="44" TabIndex="4"
+                        IsCancel="True" Click="OnCancelClick" />
+                <Button Grid.Column="2" Content="ADD" Height="44" TabIndex="3"
+                        Style="{StaticResource SuccessButton}" MinHeight="44"
+                        IsDefault="True" Click="OnAddClick" />
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Window>
