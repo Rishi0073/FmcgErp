@@ -33,6 +33,16 @@ public static class DbPaths
         }
     }
 
+    public static string ProductImagesDirectory
+    {
+        get
+        {
+            var dir = Path.Combine(DataDirectory, "ProductImages");
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+    }
+
     public static string BuildConnectionString(string? databaseFile = null) =>
         $"Data Source={databaseFile ?? DatabaseFile};Cache=Shared;Foreign Keys=True";
 }

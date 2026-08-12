@@ -30,6 +30,9 @@ public sealed class NewProduct
     public string? HsnCode { get; set; }
     public decimal GstRate { get; set; }
 
+    /// <summary>Just the stored filename (e.g. "a1b2c3.jpg"), not a full path. Null clears it.</summary>
+    public string? ImagePath { get; set; }
+
     /// <summary>True for loose goods priced per kilo.</summary>
     public bool IsWeighed { get; set; }
 
@@ -176,6 +179,7 @@ public class ProductService : IProductService
             WholesalePrice = input.WholesalePrice,
             FeriwalaPrice = input.FeriwalaPrice,
             IsPriceInclusiveOfTax = true,
+            ImagePath = input.ImagePath,
         };
 
         if (hasBarcode)
@@ -233,6 +237,7 @@ public class ProductService : IProductService
         product.HsnCode = input.HsnCode;
         product.GstRate = input.GstRate;
         product.PurchasePrice = input.PurchasePrice;
+        product.ImagePath = input.ImagePath;
 
         // The three tier prices are stored separately and are never derived from one another.
         product.RetailPrice = input.RetailPrice;

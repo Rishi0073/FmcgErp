@@ -1,14 +1,17 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
 using FmcgErp.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Win32;
 using Serilog;
 
 namespace FmcgErp.Desktop.Views;
@@ -32,6 +35,9 @@ public partial class ProductDialog : Window
     // This compact form deliberately has no Cost field, but an edit must not silently zero out
     // a purchase cost that was set some other way (CSV import, an earlier fuller form, etc).
     private decimal _existingPurchasePrice;
+
+    /// <summary>Just the filename under DbPaths.ProductImagesDirectory, or null for no photo.</summary>
+    private string? _imageFileName;
 
     /// <summary>One barcode row. <see cref="Id"/> is null until the row is actually persisted —
     /// for a brand-new product that only happens once the whole form is saved.</summary>
@@ -68,6 +74,11 @@ public partial class ProductDialog : Window
         BarcodeList.ItemsSource = _barcodeRows;
         _barcodeRows.CollectionChanged += (_, _) => UpdateIdentifierState();
 
+        // The live tile preview mirrors exactly what Visual Quick Billing will show, so the
+        // name band updates as the counter types rather than only after Save.
+        NameBox.TextChanged += (_, _) =>
+            PhotoPreviewName.Text = string.IsNullOrWhiteSpace(NameBox.Text) ? "Product name" : NameBox.Text;
+
         Loaded += async (_, _) =>
         {
             await LoadCategoriesAsync();
@@ -92,6 +103,7 @@ public partial class ProductDialog : Window
         Title = "Add product";
         EditButtons.Visibility = Visibility.Collapsed;
         AddButtons.Visibility = Visibility.Visible;
+        LoadPhotoPreview();
     }
 
     /// <summary>
@@ -132,6 +144,10 @@ public partial class ProductDialog : Window
         ActiveCheck.IsChecked = product.IsActive;
         _existingPurchasePrice = product.PurchasePrice;
 
+        _imageFileName = product.ImagePath;
+        PhotoPreviewName.Text = product.Name;
+        LoadPhotoPreview();
+
         if (product.CategoryId is int categoryId)
         {
             CategoryBox.SelectedItem = (CategoryBox.ItemsSource as IEnumerable<Category>)
@@ -161,6 +177,75 @@ public partial class ProductDialog : Window
         {
             // A missing category list must never block creating a product.
             Log.Warning(ex, "Could not load categories");
+        }
+    }
+
+    // ───────────────────────── photo ─────────────────────────
+
+    private void OnChangePhotoClick(object sender, RoutedEventArgs e)
+    {
+        var picker = new OpenFileDialog
+        {
+            Title = "Choose a product photo",
+            Filter = "Images (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp",
+        };
+
+        if (picker.ShowDialog(this) != true) return;
+
+        try
+        {
+            var extension = Path.GetExtension(picker.FileName);
+            var fileName = $"{Guid.NewGuid():N}{extension}";
+            var destination = Path.Combine(DbPaths.ProductImagesDirectory, fileName);
+
+            File.Copy(picker.FileName, destination, overwrite: true);
+
+            _imageFileName = fileName;
+            LoadPhotoPreview();
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not copy product photo from {Path}", picker.FileName);
+            MessageBox.Show(this, $"That photo could not be used.\n\n{ex.Message}",
+                "Photo", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnRemovePhotoClick(object sender, RoutedEventArgs e)
+    {
+        // The file on disk is left alone — it may still be referenced if the counter cancels
+        // this dialog without saving, and an orphaned image is harmless either way.
+        _imageFileName = null;
+        LoadPhotoPreview();
+    }
+
+    private void LoadPhotoPreview()
+    {
+        PhotoPreview.Source = null;
+        PhotoPlaceholderText.Visibility = Visibility.Visible;
+        RemovePhotoButton.Visibility = Visibility.Collapsed;
+
+        if (_imageFileName is null) return;
+
+        var path = Path.Combine(DbPaths.ProductImagesDirectory, _imageFileName);
+        if (!File.Exists(path)) return;
+
+        try
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.UriSource = new Uri(path, UriKind.Absolute);
+            image.EndInit();
+            image.Freeze();
+
+            PhotoPreview.Source = image;
+            PhotoPlaceholderText.Visibility = Visibility.Collapsed;
+            RemovePhotoButton.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not load product photo {Path}", path);
         }
     }
 
@@ -386,6 +471,7 @@ public partial class ProductDialog : Window
             WholesalePrice = wholesale,
             FeriwalaPrice = feriwala,
             PurchasePrice = _existingPurchasePrice,
+            ImagePath = _imageFileName,
             Barcode = _barcodeRows.Count > 0 ? _barcodeRows[0].Barcode : null,
             InternalNumber = ParseNumber(InternalBox.Text),
             CategoryId = (CategoryBox.SelectedItem as Category)?.Id,
@@ -494,6 +580,10 @@ public partial class ProductDialog : Window
         _barcodeRows.Clear();
         ErrorText.Visibility = Visibility.Collapsed;
         ClearBarcodeError();
+
+        // A photo is specific to one product — it does not carry over the way Category does.
+        _imageFileName = null;
+        LoadPhotoPreview();
 
         NameBox.Focus();
     }

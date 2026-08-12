@@ -30,6 +30,9 @@ public sealed class ProductLookup
 
     /// <summary>Quantity a single scan of the matched barcode should add (1 for a loose pouch).</summary>
     public decimal QuantityPerScan { get; init; } = 1m;
+
+    /// <summary>Full path to the product's photo, for the Visual Quick Billing tile. Null shows a placeholder.</summary>
+    public string? ImagePath { get; init; }
 }
 
 public interface IProductLookupService
@@ -163,8 +166,15 @@ public class ProductLookupService : IProductLookupService
             .FirstOrDefaultAsync(p => p.Id == productId, ct);
     }
 
-    private static IQueryable<ProductLookup> Project(AppDbContext db, int companyId, int warehouseId) =>
-        db.Products
+    private static IQueryable<ProductLookup> Project(AppDbContext db, int companyId, int warehouseId)
+    {
+        // Only the filename is stored in the row; resolved here to a real path so every caller —
+        // the billing tile included — can hand it straight to an Image control. Plain string
+        // concatenation rather than Path.Combine because the SQLite provider can translate `+`
+        // into SQL but not an arbitrary static method call.
+        var imageDir = DbPaths.ProductImagesDirectory;
+
+        return db.Products
             .AsNoTracking()
             .Where(p => p.CompanyId == companyId && p.IsActive)
             .Select(p => new ProductLookup
@@ -192,7 +202,9 @@ public class ProductLookupService : IProductLookupService
                     .Where(s => s.ProductId == p.Id && s.WarehouseId == warehouseId)
                     .Sum(s => (decimal?)s.Quantity) ?? 0m,
                 QuantityPerScan = 1m,
+                ImagePath = p.ImagePath == null ? null : imageDir + "\\" + p.ImagePath,
             });
+    }
 
     private static ProductLookup Clone(ProductLookup src, string barcode, decimal qtyPerScan) => new()
     {
@@ -216,5 +228,6 @@ public class ProductLookupService : IProductLookupService
         IsPriceInclusiveOfTax = src.IsPriceInclusiveOfTax,
         StockOnHand = src.StockOnHand,
         QuantityPerScan = qtyPerScan <= 0m ? 1m : qtyPerScan,
+        ImagePath = src.ImagePath,
     };
 }

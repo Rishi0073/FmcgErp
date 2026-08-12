@@ -62,6 +62,53 @@
                     </StackPanel>
                 </Border>
 
+                <!-- ══════════ photo ══════════ -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="PHOTO" Style="{StaticResource Section}" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5"
+                                   TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="Optional — used for the Visual Quick Billing tile, most useful for loose goods that have no barcode. Billing works fine without one." />
+
+                        <StackPanel Orientation="Horizontal">
+                            <!-- Live preview: exactly the tile Visual Quick Billing will show —
+                                 photo, then the name band beneath it. -->
+                            <Border Width="112" Height="130" CornerRadius="8"
+                                    BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                                    Background="{DynamicResource App.SurfaceAlt}"
+                                    ClipToBounds="True">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Bottom" Padding="6,6"
+                                            Background="{DynamicResource App.Surface}"
+                                            BorderBrush="{DynamicResource App.Border}"
+                                            BorderThickness="0,1,0,0">
+                                        <TextBlock x:Name="PhotoPreviewName" Text="Product name"
+                                                   FontSize="11.5" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" TextAlignment="Center"
+                                                   MaxHeight="30" TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                    <Grid>
+                                        <Image x:Name="PhotoPreview" Stretch="UniformToFill" />
+                                        <TextBlock x:Name="PhotoPlaceholderText" Text="No photo"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" FontSize="11.5"
+                                                   Foreground="{DynamicResource App.TextFaint}" />
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+
+                            <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                <Button Content="Change Photo" HorizontalAlignment="Left"
+                                        Click="OnChangePhotoClick" Margin="0,0,0,8" />
+                                <Button x:Name="RemovePhotoButton" Content="Remove Photo"
+                                        HorizontalAlignment="Left" Foreground="{DynamicResource App.Danger}"
+                                        Style="{StaticResource GhostButton}"
+                                        Click="OnRemovePhotoClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- ══════════ pricing ══════════ -->
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
