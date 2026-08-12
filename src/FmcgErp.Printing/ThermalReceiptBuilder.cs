@@ -29,9 +29,15 @@ public class ThermalReceiptBuilder
     private readonly int _width;
     private readonly Encoding _encoding;
 
+    private readonly int _dots;
+
     public ThermalReceiptBuilder(ThermalPaper paper)
     {
         _width = paper == ThermalPaper.Mm58 ? 32 : 48;
+
+        // Printable dots across the head: the near-universal 203 dpi figures for each roll.
+        _dots = paper == ThermalPaper.Mm58 ? 384 : 576;
+
         // Code page 437 is what virtually every cheap thermal printer boots into.
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         _encoding = Encoding.GetEncoding(437);
@@ -42,12 +48,15 @@ public class ThermalReceiptBuilder
     /// <param name="copyLabel">
     /// Marks one of two otherwise identical prints, e.g. "OFFICE COPY". Null prints no label.
     /// </param>
+    /// <param name="upiQr">
+    /// Scan-to-pay block for whatever is still owed. Null prints no QR.
+    /// </param>
     public static byte[] Build(
         Company company, SalesInvoice invoice, ThermalPaper paper, bool openCashDrawer,
-        string? copyLabel = null)
+        string? copyLabel = null, UpiQrDetails? upiQr = null)
     {
         var b = new ThermalReceiptBuilder(paper);
-        b.Compose(company, invoice, copyLabel);
+        b.Compose(company, invoice, copyLabel, upiQr);
 
         // Just enough feed to clear the cutter. Anything more is wasted roll on every sale.
         b.Feed(2);
@@ -62,11 +71,12 @@ public class ThermalReceiptBuilder
     /// sees in Settings is the exact character layout that will hit the paper.
     /// </summary>
     public static string Preview(
-        Company company, SalesInvoice invoice, ThermalPaper paper, string? copyLabel = null)
+        Company company, SalesInvoice invoice, ThermalPaper paper, string? copyLabel = null,
+        UpiQrDetails? upiQr = null)
     {
         var b = new ThermalReceiptBuilder(paper);
         b.PlainText = true;
-        b.Compose(company, invoice, copyLabel);
+        b.Compose(company, invoice, copyLabel, upiQr);
         return b._plain.ToString();
     }
 
@@ -75,7 +85,8 @@ public class ThermalReceiptBuilder
     /// <summary>Suppresses ESC/POS control bytes and captures the text instead.</summary>
     private bool PlainText { get; set; }
 
-    private void Compose(Company company, SalesInvoice invoice, string? copyLabel)
+    private void Compose(
+        Company company, SalesInvoice invoice, string? copyLabel, UpiQrDetails? upiQr = null)
     {
         Initialize();
 
@@ -155,6 +166,24 @@ public class ThermalReceiptBuilder
             Bold(true);
             Pair("BALANCE DUE", Amount(invoice.BalanceAmount));
             Bold(false);
+        }
+
+        // ── scan to pay ──
+        // Only ever for money still owed. Printing a QR for the full total on a bill that has
+        // already been settled would invite the customer to pay twice.
+        if (upiQr is not null && upiQr.Amount > 0m)
+        {
+            Divider();
+            Center();
+            Bold(true);
+            Line("SCAN TO PAY WITH UPI");
+            Bold(false);
+            Line("");
+            QrCode(upiQr.Link);
+            Line("");
+            Line($"Pay {Amount(upiQr.Amount)}");
+            Wrapped($"UPI: {upiQr.UpiId}");
+            Left();
         }
 
         Line("");
@@ -294,6 +323,95 @@ public class ThermalReceiptBuilder
         }
 
         if (current.Length > 0) Line(current.ToString());
+    }
+
+    /// <summary>
+    /// Prints a QR as a raster bitmap (GS v 0) rather than using the printer's own QR command.
+    /// The native command is faster but is missing or subtly different on much of the cheap
+    /// hardware a shop actually buys; a raster image prints identically on anything that can
+    /// print a logo.
+    /// </summary>
+    public void QrCode(string link)
+    {
+        var modules = UpiQr.Matrix(link);
+        var count = modules.GetLength(0);
+        if (count == 0) return;
+
+        // Sized to a physical target rather than a share of the roll: a phone camera needs
+        // roughly 20 mm square regardless of paper width, and a percentage of a 58 mm roll comes
+        // out too small to scan. 152 dots is ~19 mm at 203 dpi. Capped at 45% of the head so a
+        // dense symbol still fits, and at 8 so a short link does not print a giant square.
+        const int TargetDots = 152;
+        var wanted = (TargetDots + count - 1) / count;               // round up
+        var fits = Math.Max(1, _dots * 45 / 100 / count);
+
+        var scale = Math.Max(2, Math.Min(8, Math.Min(wanted, fits)));
+        var qrDots = count * scale;
+
+        if (PlainText)
+        {
+            DrawQrPlaceholder(qrDots);
+            return;
+        }
+
+        var rowBytes = _dots / 8;
+        var leftPad = Math.Max(0, (_dots - qrDots) / 2);
+
+        // GS v 0: m=0 (normal density), then width in bytes and height in dots, little-endian.
+        Raw(Gs, (byte)'v', (byte)'0', 0,
+            (byte)(rowBytes & 0xFF), (byte)(rowBytes >> 8),
+            (byte)(qrDots & 0xFF), (byte)(qrDots >> 8));
+
+        var raster = new byte[rowBytes * qrDots];
+
+        for (var y = 0; y < qrDots; y++)
+        {
+            var moduleY = y / scale;
+            var rowStart = y * rowBytes;
+
+            for (var x = 0; x < qrDots; x++)
+            {
+                if (!modules[moduleY, x / scale]) continue;
+
+                var dotX = leftPad + x;
+                if (dotX >= _dots) break;
+
+                // Each byte carries eight horizontal dots, most significant bit leftmost.
+                raster[rowStart + (dotX / 8)] |= (byte)(0x80 >> (dotX % 8));
+            }
+        }
+
+        _stream.Write(raster, 0, raster.Length);
+    }
+
+    /// <summary>
+    /// Stands in for the QR in the on-screen preview, at the height the real symbol will occupy
+    /// so the preview does not understate how much roll the bill uses.
+    /// </summary>
+    private void DrawQrPlaceholder(int qrDots)
+    {
+        const string Label = "[QR CODE]";
+
+        // A character cell is roughly 24 dots tall and 12 wide on a 203 dpi head.
+        var rows = Math.Max(3, qrDots / 24);
+
+        // Wide enough for the label and its borders, but never wider than the roll — on 58 mm
+        // paper the box would otherwise be narrower than the text it has to hold.
+        var cells = Math.Clamp(qrDots / 12, Label.Length + 2, _width);
+
+        var inner = cells - 2;
+        Line("+" + new string('-', inner) + "+");
+
+        for (var i = 0; i < rows; i++)
+        {
+            var text = i == rows / 2 ? Label : "";
+            var pad = Math.Max(0, (inner - text.Length) / 2);
+            var tail = Math.Max(0, inner - pad - text.Length);
+
+            Line("|" + new string(' ', pad) + text + new string(' ', tail) + "|");
+        }
+
+        Line("+" + new string('-', inner) + "+");
     }
 
     private void Raw(params byte[] bytes)

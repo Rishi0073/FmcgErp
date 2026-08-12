@@ -10,6 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
     <PackageReference Include="QuestPDF" Version="2024.12.3" />
     <!-- Only used to enumerate installed print queues for the printer-picker in Settings. -->
     <PackageReference Include="System.Drawing.Common" Version="8.0.10" />

@@ -1,5 +1,6 @@
 using FmcgErp.Desktop.Services;
 using FmcgErp.Domain;
+using FmcgErp.Printing;
 
 namespace FmcgErp.Tests;
 
@@ -9,25 +10,33 @@ public sealed class FakePrintService : IPrintService
     public List<string?> PrintedCopies { get; } = new();
     public int CopyBatches { get; private set; }
 
+    /// <summary>What each print was told about the UPI QR, so a test can prove it was passed on.</summary>
+    public List<bool?> QrRequests { get; } = new();
+
     public Task<bool> PrintAsync(Company company, SalesInvoice invoice, string? copyLabel = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default, bool? printUpiQr = null)
     {
         PrintedCopies.Add(copyLabel);
+        QrRequests.Add(printUpiQr);
         return Task.FromResult(true);
     }
 
     public Task<bool> PrintCopiesAsync(Company company, SalesInvoice invoice,
-        CancellationToken ct = default)
+        CancellationToken ct = default, bool? printUpiQr = null)
     {
         CopyBatches++;
+        QrRequests.Add(printUpiQr);
         return Task.FromResult(true);
     }
 
     public Task<string> SavePdfAsync(Company company, SalesInvoice invoice,
-        CancellationToken ct = default) => Task.FromResult("");
+        CancellationToken ct = default, bool? printUpiQr = null) => Task.FromResult("");
 
     public string PreviewText(Company company, SalesInvoice invoice, PaperFormat format,
-        string? copyLabel = null) => "";
+        string? copyLabel = null, bool? printUpiQr = null) => "";
+
+    public UpiQrDetails? BuildUpiQr(Company company, SalesInvoice invoice, bool? printUpiQr = null) =>
+        null;
 
     public Task TestPrintAsync(Company company, CancellationToken ct = default) =>
         Task.CompletedTask;
@@ -66,6 +75,7 @@ public sealed class FakeAppSettings : IAppSettings
     public bool ScanIncrementsQuantity { get; set; } = true;
     public string? UpiId { get; set; }
     public string? UpiBusinessName { get; set; }
+    public bool PrintUpiQrByDefault { get; set; }
 
     private readonly HashSet<int> _favorites = new();
     public IReadOnlySet<int> FavoriteProductIds => _favorites;

@@ -40,6 +40,7 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private string _upiId = "";
     [ObservableProperty] private string _upiBusinessName = "";
+    [ObservableProperty] private bool _printUpiQrByDefault;
 
     /// <summary>Monospace text of a sample receipt at the selected width.</summary>
     [ObservableProperty] private string _preview = "";
@@ -71,6 +72,7 @@ public partial class SettingsViewModel : ObservableObject
             ScanIncrementsQuantity = _settings.ScanIncrementsQuantity;
             UpiId = _settings.UpiId ?? "";
             UpiBusinessName = _settings.UpiBusinessName ?? "";
+            PrintUpiQrByDefault = _settings.PrintUpiQrByDefault;
         }
         finally
         {
@@ -117,6 +119,9 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnUpiBusinessNameChanged(string value) =>
         Persist(SettingKeys.UpiBusinessName, value.Trim());
+
+    partial void OnPrintUpiQrByDefaultChanged(bool value) =>
+        Persist(SettingKeys.PrintUpiQrByDefault, value ? "1" : "0");
 
     private void Persist(string key, string? value)
     {

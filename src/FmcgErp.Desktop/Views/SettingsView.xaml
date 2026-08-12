@@ -116,7 +116,15 @@
                                  FontSize="14" />
                         <TextBlock Text="Shown in the customer's UPI app as who they're paying. Leave blank to use the shop name."
                                    Style="{StaticResource Muted}" FontSize="11.5"
-                                   TextWrapping="Wrap" Margin="0,4,0,0"
+                                   TextWrapping="Wrap" Margin="0,4,0,14"
+                                   Foreground="{DynamicResource App.TextFaint}" />
+
+                        <CheckBox Content="Print UPI QR on bills by default"
+                                  IsChecked="{Binding PrintUpiQrByDefault}"
+                                  Foreground="{DynamicResource App.Text}" />
+                        <TextBlock Text="Puts a scan-to-pay code on the bill for whatever is still owed. The cashier can tick it off for any single bill. A printed QR never marks a bill as paid."
+                                   Style="{StaticResource Muted}" FontSize="11.5"
+                                   TextWrapping="Wrap" Margin="26,4,0,0"
                                    Foreground="{DynamicResource App.TextFaint}" />
                     </StackPanel>
                 </Border>

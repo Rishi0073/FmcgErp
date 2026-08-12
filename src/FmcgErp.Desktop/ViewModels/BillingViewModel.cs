@@ -753,16 +753,16 @@ public partial class BillingViewModel : ObservableObject
     /// committed and can always be reprinted. Returns whether anything actually went out —
     /// used by the completion screen to show "Printed successfully".
     /// </summary>
-    public async Task<bool> PrintAsync(long invoiceId, string? copyLabel)
+    public async Task<bool> PrintAsync(long invoiceId, string? copyLabel, bool? printUpiQr = null)
     {
         try
         {
             var (company, invoice) = await LoadForPrintAsync(invoiceId);
             if (company is null || invoice is null) return false;
 
-            if (!await _print.PrintAsync(company, invoice, copyLabel))
+            if (!await _print.PrintAsync(company, invoice, copyLabel, default, printUpiQr))
             {
-                var path = await _print.SavePdfAsync(company, invoice);
+                var path = await _print.SavePdfAsync(company, invoice, default, printUpiQr);
                 _dialogs.Info(
                     $"No thermal printer is configured, so the bill was saved as a PDF:\n\n{path}",
                     "Printed to PDF");
@@ -783,16 +783,16 @@ public partial class BillingViewModel : ObservableObject
     /// Prints every copy the owner has configured (customer + office, however many are set up).
     /// Used for both "Print 2 copies" and "Reprint" — a reprint means the same full set again.
     /// </summary>
-    public async Task<bool> PrintAllCopiesAsync(long invoiceId)
+    public async Task<bool> PrintAllCopiesAsync(long invoiceId, bool? printUpiQr = null)
     {
         try
         {
             var (company, invoice) = await LoadForPrintAsync(invoiceId);
             if (company is null || invoice is null) return false;
 
-            if (!await _print.PrintCopiesAsync(company, invoice))
+            if (!await _print.PrintCopiesAsync(company, invoice, default, printUpiQr))
             {
-                var path = await _print.SavePdfAsync(company, invoice);
+                var path = await _print.SavePdfAsync(company, invoice, default, printUpiQr);
                 _dialogs.Info(
                     $"No thermal printer is configured, so the bill was saved as a PDF:\n\n{path}",
                     "Printed to PDF");
@@ -834,16 +834,24 @@ public partial class BillingViewModel : ObservableObject
     /// <summary>Whether the till is set to print without asking, so the completion screen can skip straight past the print buttons.</summary>
     public bool AutoPrintAfterPayment => _settings.AutoPrintAfterPayment;
 
+    /// <summary>Whether the "Print UPI QR" tick starts on.</summary>
+    public bool PrintUpiQrByDefault => _settings.PrintUpiQrByDefault;
+
+    /// <summary>False when no UPI ID is configured, so the QR option is not offered at all.</summary>
+    public bool HasUpiId => !string.IsNullOrWhiteSpace(_settings.UpiId);
+
     /// <summary>
     /// The receipt exactly as the configured printer would lay it out, for the on-screen
     /// preview. Null for A4, which opens as a PDF rather than rendering as receipt text.
     /// </summary>
-    public string? BuildReceiptPreview(SalesInvoice invoice, string? copyLabel = null)
+    public string? BuildReceiptPreview(
+        SalesInvoice invoice, string? copyLabel = null, bool? printUpiQr = null)
     {
         if (_settings.Format == PaperFormat.A4) return null;
         if (_session.Company is null) return null;
 
-        return _print.PreviewText(_session.Company, invoice, _settings.Format, copyLabel);
+        return _print.PreviewText(
+            _session.Company, invoice, _settings.Format, copyLabel, printUpiQr);
     }
 
     private async Task<(Company?, SalesInvoice?)> LoadForPrintAsync(long invoiceId)

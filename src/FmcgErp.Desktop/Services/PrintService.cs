@@ -14,17 +14,24 @@ public interface IPrintService
     /// because no printer is set, so the caller can fall back to a PDF.
     /// </summary>
     Task<bool> PrintAsync(Company company, SalesInvoice invoice, string? copyLabel = null,
-        CancellationToken ct = default);
+        CancellationToken ct = default, bool? printUpiQr = null);
 
     /// <summary>Prints the configured number of copies, labelling the second if asked to.</summary>
     Task<bool> PrintCopiesAsync(Company company, SalesInvoice invoice,
-        CancellationToken ct = default);
+        CancellationToken ct = default, bool? printUpiQr = null);
 
-    Task<string> SavePdfAsync(Company company, SalesInvoice invoice, CancellationToken ct = default);
+    Task<string> SavePdfAsync(Company company, SalesInvoice invoice, CancellationToken ct = default,
+        bool? printUpiQr = null);
 
     /// <summary>Character-exact text of the thermal receipt, for the on-screen preview.</summary>
     string PreviewText(Company company, SalesInvoice invoice, PaperFormat format,
-        string? copyLabel = null);
+        string? copyLabel = null, bool? printUpiQr = null);
+
+    /// <summary>
+    /// The scan-to-pay block for a bill, or null when one should not be printed — nothing still
+    /// owed, no UPI ID configured, or the cashier unticked it.
+    /// </summary>
+    UpiQrDetails? BuildUpiQr(Company company, SalesInvoice invoice, bool? printUpiQr = null);
 
     /// <summary>Sends a short alignment slip so the roll width can be checked.</summary>
     Task TestPrintAsync(Company company, CancellationToken ct = default);
@@ -43,14 +50,43 @@ public class PrintService : IPrintService
         _pdf = pdf;
     }
 
+    /// <summary>
+    /// The QR always encodes what is still owed, never the bill total. On a bill already part
+    /// settled in cash, a QR for the full amount would invite the customer to pay twice.
+    /// </summary>
+    public UpiQrDetails? BuildUpiQr(Company company, SalesInvoice invoice, bool? printUpiQr = null)
+    {
+        if (!(printUpiQr ?? _settings.PrintUpiQrByDefault)) return null;
+
+        var upiId = _settings.UpiId?.Trim();
+        if (string.IsNullOrWhiteSpace(upiId)) return null;
+
+        var outstanding = invoice.BalanceAmount;
+        if (outstanding <= 0m) return null;
+
+        var payee = string.IsNullOrWhiteSpace(_settings.UpiBusinessName)
+            ? company.Name
+            : _settings.UpiBusinessName!;
+
+        // Just the running serial, not the full "INV/2026-27/00042". Every character in the note
+        // grows the QR, and on a 58 mm roll that is the difference between a symbol a phone
+        // reads first time and one it does not.
+        var slash = invoice.InvoiceNumber.LastIndexOf('/');
+        var serial = slash >= 0
+            ? invoice.InvoiceNumber[(slash + 1)..].TrimStart('0')
+            : invoice.InvoiceNumber;
+
+        return new UpiQrDetails(upiId, payee, outstanding, $"Bill {serial}");
+    }
+
     public async Task<bool> PrintAsync(Company company, SalesInvoice invoice,
-        string? copyLabel = null, CancellationToken ct = default)
+        string? copyLabel = null, CancellationToken ct = default, bool? printUpiQr = null)
     {
         if (_settings.Format == PaperFormat.A4)
         {
             // A4 goes out as a PDF and is opened in the system viewer. Rendering a PDF straight
             // to a Windows queue needs a print engine this app deliberately does not carry.
-            var path = await SavePdfAsync(company, invoice, ct);
+            var path = await SavePdfAsync(company, invoice, ct, printUpiQr);
             OpenInShell(path);
             return true;
         }
@@ -63,7 +99,8 @@ public class PrintService : IPrintService
             : ThermalPaper.Mm80;
 
         var bytes = ThermalReceiptBuilder.Build(
-            company, invoice, paper, _settings.OpenCashDrawer, copyLabel);
+            company, invoice, paper, _settings.OpenCashDrawer, copyLabel,
+            BuildUpiQr(company, invoice, printUpiQr));
 
         // The spooler call blocks, so keep it off the UI thread — a jammed printer must never
         // freeze the till.
@@ -75,7 +112,7 @@ public class PrintService : IPrintService
     }
 
     public async Task<bool> PrintCopiesAsync(Company company, SalesInvoice invoice,
-        CancellationToken ct = default)
+        CancellationToken ct = default, bool? printUpiQr = null)
     {
         var copies = _settings.CopyCount;
         var printedSomething = false;
@@ -86,7 +123,7 @@ public class PrintService : IPrintService
             // copies are unlabelled duplicates.
             var label = i == 1 && _settings.LabelOfficeCopy ? "Office Copy" : null;
 
-            if (await PrintAsync(company, invoice, label, ct)) printedSomething = true;
+            if (await PrintAsync(company, invoice, label, ct, printUpiQr)) printedSomething = true;
             else return false;
         }
 
@@ -94,20 +131,22 @@ public class PrintService : IPrintService
     }
 
     public async Task<string> SavePdfAsync(Company company, SalesInvoice invoice,
-        CancellationToken ct = default)
+        CancellationToken ct = default, bool? printUpiQr = null)
     {
         var folder = _settings.Get(SettingKeys.PdfFolder);
         if (string.IsNullOrWhiteSpace(folder))
             folder = Path.Combine(DbPaths.DataDirectory, "Invoices");
 
-        return await Task.Run(() => _pdf.SaveToFile(company, invoice, folder), ct);
+        var qr = BuildUpiQr(company, invoice, printUpiQr);
+        return await Task.Run(() => _pdf.SaveToFile(company, invoice, folder, qr), ct);
     }
 
     public string PreviewText(Company company, SalesInvoice invoice, PaperFormat format,
-        string? copyLabel = null)
+        string? copyLabel = null, bool? printUpiQr = null)
     {
         var paper = format == PaperFormat.Thermal58 ? ThermalPaper.Mm58 : ThermalPaper.Mm80;
-        return ThermalReceiptBuilder.Preview(company, invoice, paper, copyLabel);
+        return ThermalReceiptBuilder.Preview(
+            company, invoice, paper, copyLabel, BuildUpiQr(company, invoice, printUpiQr));
     }
 
     public async Task TestPrintAsync(Company company, CancellationToken ct = default)

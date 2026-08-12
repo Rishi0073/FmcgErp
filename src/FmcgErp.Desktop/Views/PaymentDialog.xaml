@@ -157,6 +157,15 @@
 
                 <Border Style="{StaticResource Divider}" Margin="0,16,0,14" />
 
+                <!-- Only meaningful while something is still owed; hidden on a settled bill. -->
+                <CheckBox x:Name="PrintQrCheck" Content="Print UPI QR on bill"
+                          Foreground="{DynamicResource App.Text}" Margin="0,0,0,4"
+                          Visibility="Collapsed" Checked="OnPrintQrToggled"
+                          Unchecked="OnPrintQrToggled" />
+                <TextBlock x:Name="PrintQrHint" Style="{StaticResource Muted}" FontSize="11.5"
+                           TextWrapping="Wrap" Margin="26,0,0,12" Visibility="Collapsed"
+                           Foreground="{DynamicResource App.TextFaint}" />
+
                 <Button x:Name="CustomerCopyButton" Content="PRINT CUSTOMER COPY"
                         Style="{StaticResource PrimaryButton}" Height="44"
                         Click="OnPrintCustomerClick" Margin="0,0,0,8" />

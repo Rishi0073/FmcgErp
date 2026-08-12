@@ -634,6 +634,241 @@ public class AuditTests : IAsyncLifetime
         }
     }
 
+    // ═════════════════ UPI QR ON THE PRINTED BILL ═════════════════
+
+    private PrintService PrintServiceWith(FakeAppSettings settings) =>
+        new(settings, new InvoicePdfService());
+
+    private static FakeAppSettings UpiSettings(bool printByDefault = true) => new()
+    {
+        UpiId = "abirami@okicici",
+        UpiBusinessName = "Abirami Biscuit Stall",
+        PrintUpiQrByDefault = printByDefault,
+    };
+
+    /// <summary>Bill of 350 with 200 already taken in cash, so 150 is still owed.</summary>
+    private async Task<SalesInvoice> PartlyPaidBillAsync()
+    {
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+
+        var created = await Products.CreateAsync(_session.CompanyId,
+            new NewProduct { Name = "Case of Biscuits", RetailPrice = 350m });
+        var product = (await Lookup.GetByIdAsync(
+            _session.CompanyId, _session.WarehouseId, created.Id))!;
+
+        vm.ActiveTab!.Customer = vm.Customers.First(c => c.PriceTier == PriceTier.Wholesale);
+        vm.AddProduct(product, 1m);
+        vm.ActiveTab.Lines[0].UnitPrice = 350m;
+
+        var invoice = await vm.CheckoutAsync(
+            [new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 200m }]);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        return await db.SalesInvoices
+            .Include(i => i.Lines).Include(i => i.Payments)
+            .FirstAsync(i => i.Id == invoice!.Id);
+    }
+
+    [Fact]
+    public async Task TheBillQrAsksForWhatIsStillOwedNotTheBillTotal()
+    {
+        var invoice = await PartlyPaidBillAsync();
+        Assert.Equal(350m, invoice.GrandTotal);
+        Assert.Equal(150m, invoice.BalanceAmount);
+
+        var qr = PrintServiceWith(UpiSettings()).BuildUpiQr(PrintCompany(), invoice);
+
+        Assert.NotNull(qr);
+        Assert.Equal(150m, qr!.Amount);
+        Assert.Contains("am=150.00", qr.Link);
+        Assert.DoesNotContain("am=350.00", qr.Link);
+    }
+
+    [Fact]
+    public async Task ASettledBillCarriesNoQrSoNobodyPaysTwice()
+    {
+        var vm = CreateViewModel();
+        var lays = await LaysAsync();
+        vm.AddProduct(lays, 10m);
+
+        var saved = await vm.CheckoutAsync(
+            [new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 180m }]);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var invoice = await db.SalesInvoices
+            .Include(i => i.Lines).Include(i => i.Payments)
+            .FirstAsync(i => i.Id == saved!.Id);
+
+        Assert.Equal(0m, invoice.BalanceAmount);
+        Assert.Null(PrintServiceWith(UpiSettings()).BuildUpiQr(PrintCompany(), invoice));
+    }
+
+    [Fact]
+    public async Task NoQrIsPrintedWhenTheShopHasNotSetUpAUpiId()
+    {
+        var invoice = await PartlyPaidBillAsync();
+
+        var settings = UpiSettings();
+        settings.UpiId = null;
+
+        Assert.Null(PrintServiceWith(settings).BuildUpiQr(PrintCompany(), invoice));
+    }
+
+    [Fact]
+    public async Task TheCashierCanTurnTheQrOffOrOnForASingleBill()
+    {
+        var invoice = await PartlyPaidBillAsync();
+
+        // Default on, unticked for this bill.
+        Assert.Null(PrintServiceWith(UpiSettings(printByDefault: true))
+            .BuildUpiQr(PrintCompany(), invoice, printUpiQr: false));
+
+        // Default off, ticked on for this bill.
+        Assert.NotNull(PrintServiceWith(UpiSettings(printByDefault: false))
+            .BuildUpiQr(PrintCompany(), invoice, printUpiQr: true));
+
+        // Default off and left alone.
+        Assert.Null(PrintServiceWith(UpiSettings(printByDefault: false))
+            .BuildUpiQr(PrintCompany(), invoice));
+    }
+
+    [Fact]
+    public async Task PrintingAQrDoesNotMarkTheBillAsPaid()
+    {
+        var invoice = await PartlyPaidBillAsync();
+
+        var service = PrintServiceWith(UpiSettings());
+        service.PreviewText(PrintCompany(), invoice, PaperFormat.Thermal80);
+        ThermalReceiptBuilder.Build(PrintCompany(), invoice, ThermalPaper.Mm80, false, null,
+            service.BuildUpiQr(PrintCompany(), invoice));
+
+        // Rendering a QR is not a payment: the saved bill is untouched.
+        await using var db = await Factory.CreateDbContextAsync();
+        var reloaded = await db.SalesInvoices.FirstAsync(i => i.Id == invoice.Id);
+
+        Assert.Equal(200m, reloaded.PaidAmount);
+        Assert.Equal(150m, reloaded.BalanceAmount);
+    }
+
+    [Theory]
+    [InlineData(ThermalPaper.Mm58, 32)]
+    [InlineData(ThermalPaper.Mm80, 48)]
+    public async Task TheQrBlockFitsBothRollWidthsAndNamesTheAmount(ThermalPaper paper, int width)
+    {
+        var invoice = await PartlyPaidBillAsync();
+        var qr = PrintServiceWith(UpiSettings()).BuildUpiQr(PrintCompany(), invoice);
+
+        var text = ThermalReceiptBuilder.Preview(PrintCompany(), invoice, paper, null, qr);
+
+        Assert.Contains("SCAN TO PAY WITH UPI", text);
+        Assert.Contains("Pay 150.00", text);
+        Assert.Contains("abirami@okicici", text);
+
+        Assert.All(text.Split('\n').Select(l => l.TrimEnd('\r')),
+            line => Assert.True(line.Length <= width,
+                $"QR block overflows {width} chars on {(int)paper}mm: '{line}' ({line.Length})"));
+    }
+
+    [Fact]
+    public async Task TheReceiptIsShorterWithoutTheQrThanWithIt()
+    {
+        var invoice = await PartlyPaidBillAsync();
+        var qr = PrintServiceWith(UpiSettings()).BuildUpiQr(PrintCompany(), invoice);
+
+        var without = ThermalReceiptBuilder.Preview(PrintCompany(), invoice, ThermalPaper.Mm80);
+        var with = ThermalReceiptBuilder.Preview(PrintCompany(), invoice, ThermalPaper.Mm80, null, qr);
+
+        Assert.DoesNotContain("SCAN TO PAY", without);
+        Assert.True(with.Split('\n').Length > without.Split('\n').Length);
+    }
+
+    /// <summary>
+    /// The real ESC/POS bytes, not the preview: the raster header has to declare a width and
+    /// height the printer can actually consume, or the head prints garbage.
+    /// </summary>
+    [Theory]
+    [InlineData(ThermalPaper.Mm58, 384)]
+    [InlineData(ThermalPaper.Mm80, 576)]
+    public async Task TheQrIsEmittedAsAWellFormedEscPosRaster(ThermalPaper paper, int paperDots)
+    {
+        var invoice = await PartlyPaidBillAsync();
+        var qr = PrintServiceWith(UpiSettings()).BuildUpiQr(PrintCompany(), invoice);
+
+        var bytes = ThermalReceiptBuilder.Build(
+            PrintCompany(), invoice, paper, openCashDrawer: false, copyLabel: null, upiQr: qr);
+
+        // GS v 0 — locate the raster header.
+        var at = -1;
+        for (var i = 0; i < bytes.Length - 8; i++)
+        {
+            if (bytes[i] == 0x1D && bytes[i + 1] == (byte)'v'
+                                 && bytes[i + 2] == (byte)'0' && bytes[i + 3] == 0)
+            {
+                at = i;
+                break;
+            }
+        }
+
+        Assert.True(at >= 0, "No GS v 0 raster command was emitted for the QR.");
+
+        var rowBytes = bytes[at + 4] | (bytes[at + 5] << 8);
+        var rows = bytes[at + 6] | (bytes[at + 7] << 8);
+
+        Assert.Equal(paperDots / 8, rowBytes);
+        Assert.True(rows > 0 && rows <= paperDots, $"Implausible QR height: {rows}");
+
+        // The declared payload must actually be present, or the printer reads past the image.
+        Assert.True(bytes.Length >= at + 8 + (rowBytes * rows),
+            "The raster header promises more data than was written.");
+
+        // And it must not be blank.
+        var payload = bytes.Skip(at + 8).Take(rowBytes * rows);
+        Assert.Contains(payload, b => b != 0);
+    }
+
+    [Fact]
+    public async Task TheA4InvoiceRendersWithAQrWithoutFallingOver()
+    {
+        var invoice = await PartlyPaidBillAsync();
+        var qr = PrintServiceWith(UpiSettings()).BuildUpiQr(PrintCompany(), invoice);
+
+        var pdf = new InvoicePdfService().Render(PrintCompany(), invoice, qr);
+
+        Assert.NotEmpty(pdf);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+    }
+
+    [Fact]
+    public async Task TheOnScreenQrAndThePrintedQrEncodeTheSameLink()
+    {
+        var invoice = await PartlyPaidBillAsync();
+        var qr = PrintServiceWith(UpiSettings()).BuildUpiQr(PrintCompany(), invoice)!;
+
+        var onScreen = new UpiQrService()
+            .BuildPaymentLink(qr.UpiId, qr.PayeeName, qr.Amount, qr.Note);
+
+        Assert.Equal(qr.Link, onScreen);
+    }
+
+    [Fact]
+    public async Task TheBillQrNeverRevealsTheCustomersPriceBand()
+    {
+        var invoice = await PartlyPaidBillAsync();
+        Assert.Equal(PriceTier.Wholesale, invoice.PriceTier);
+
+        var qr = PrintServiceWith(UpiSettings()).BuildUpiQr(PrintCompany(), invoice)!;
+        var text = ThermalReceiptBuilder.Preview(
+            PrintCompany(), invoice, ThermalPaper.Mm80, null, qr);
+
+        foreach (var forbidden in new[]
+                 { "Wholesale", "Retail", "Feriwala", "Price Level", "Price Category" })
+        {
+            Assert.DoesNotContain(forbidden, qr.Link, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(forbidden, text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     // ═════════════════ 6 & 14/15. PRINTING AND PRIVACY ═════════════════
 
     /// <summary>

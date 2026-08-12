@@ -22,6 +22,9 @@ public static class SettingKeys
     public const string UpiId = "payments.upi.id";
     public const string UpiBusinessName = "payments.upi.businessname";
 
+    /// <summary>Whether the "Print UPI QR" tick starts on for each bill.</summary>
+    public const string PrintUpiQrByDefault = "payments.upi.printqr";
+
     /// <summary>Comma-separated product ids starred for the Visual Quick Billing grid.</summary>
     public const string FavoriteProducts = "billing.visual.favorites";
 }
@@ -64,6 +67,8 @@ public interface IAppSettings
 
     /// <summary>Payee name shown in the customer's UPI app. Falls back to the company name.</summary>
     string? UpiBusinessName { get; }
+
+    bool PrintUpiQrByDefault { get; }
 
     IReadOnlySet<int> FavoriteProductIds { get; }
     Task ToggleFavoriteProductAsync(int productId, CancellationToken ct = default);
@@ -140,6 +145,9 @@ public class AppSettingsService : IAppSettings
 
     public string? UpiId => Get(SettingKeys.UpiId);
     public string? UpiBusinessName => Get(SettingKeys.UpiBusinessName);
+
+    // Off unless asked for: a shop with no UPI ID set up must not start printing empty QR blocks.
+    public bool PrintUpiQrByDefault => GetBool(SettingKeys.PrintUpiQrByDefault);
 
     public IReadOnlySet<int> FavoriteProductIds => (Get(SettingKeys.FavoriteProducts) ?? "")
         .Split(',', StringSplitOptions.RemoveEmptyEntries)

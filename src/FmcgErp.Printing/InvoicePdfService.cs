@@ -7,11 +7,13 @@ namespace FmcgErp.Printing;
 
 public interface IInvoicePdfService
 {
-    byte[] Render(Company company, SalesInvoice invoice);
-    string SaveToFile(Company company, SalesInvoice invoice, string directory);
+    byte[] Render(Company company, SalesInvoice invoice, UpiQrDetails? upiQr = null);
+    string SaveToFile(Company company, SalesInvoice invoice, string directory,
+        UpiQrDetails? upiQr = null);
 
     /// <summary>Renders each page to a PNG, for an on-screen print preview.</summary>
-    IReadOnlyList<byte[]> RenderPreviewImages(Company company, SalesInvoice invoice);
+    IReadOnlyList<byte[]> RenderPreviewImages(Company company, SalesInvoice invoice,
+        UpiQrDetails? upiQr = null);
 }
 
 /// <summary>Renders the A4 tax invoice used for wholesale and GST-registered buyers.</summary>
@@ -24,24 +26,27 @@ public class InvoicePdfService : IInvoicePdfService
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
-    public byte[] Render(Company company, SalesInvoice invoice) =>
-        Build(company, invoice).GeneratePdf();
+    public byte[] Render(Company company, SalesInvoice invoice, UpiQrDetails? upiQr = null) =>
+        Build(company, invoice, upiQr).GeneratePdf();
 
-    public string SaveToFile(Company company, SalesInvoice invoice, string directory)
+    public string SaveToFile(Company company, SalesInvoice invoice, string directory,
+        UpiQrDetails? upiQr = null)
     {
         Directory.CreateDirectory(directory);
         var safeNumber = invoice.InvoiceNumber.Replace('/', '-');
         var path = Path.Combine(directory, $"{safeNumber}.pdf");
-        File.WriteAllBytes(path, Render(company, invoice));
+        File.WriteAllBytes(path, Render(company, invoice, upiQr));
         return path;
     }
 
-    public IReadOnlyList<byte[]> RenderPreviewImages(Company company, SalesInvoice invoice) =>
-        Build(company, invoice)
+    public IReadOnlyList<byte[]> RenderPreviewImages(Company company, SalesInvoice invoice,
+        UpiQrDetails? upiQr = null) =>
+        Build(company, invoice, upiQr)
             .GenerateImages(new ImageGenerationSettings { RasterDpi = 120 })
             .ToList();
 
-    private static IDocument Build(Company company, SalesInvoice invoice) =>
+    private static IDocument Build(
+        Company company, SalesInvoice invoice, UpiQrDetails? upiQr = null) =>
         Document.Create(doc =>
         {
             doc.Page(page =>
@@ -51,7 +56,7 @@ public class InvoicePdfService : IInvoicePdfService
                 page.DefaultTextStyle(t => t.FontSize(9).FontFamily(Fonts.Calibri));
 
                 page.Header().Element(c => Header(c, company, invoice));
-                page.Content().Element(c => Content(c, invoice, company.IsGstEnabled));
+                page.Content().Element(c => Content(c, invoice, company.IsGstEnabled, upiQr));
                 page.Footer().Element(c => Footer(c, company, invoice));
             });
         });
@@ -120,7 +125,8 @@ public class InvoicePdfService : IInvoicePdfService
         });
     }
 
-    private static void Content(IContainer container, SalesInvoice invoice, bool gstEnabled)
+    private static void Content(IContainer container, SalesInvoice invoice, bool gstEnabled,
+        UpiQrDetails? upiQr = null)
     {
         container.Column(col =>
         {
@@ -198,6 +204,17 @@ public class InvoicePdfService : IInvoicePdfService
                         c.Item().PaddingTop(8).Text("Payments").SemiBold();
                         foreach (var p in invoice.Payments)
                             c.Item().Text($"{p.Mode}: {p.Amount:0.00}");
+                    }
+
+                    // Scan-to-pay for whatever is still owed. Kept small: it is a convenience
+                    // beside the figures, not the focus of the page.
+                    if (upiQr is not null && upiQr.Amount > 0m)
+                    {
+                        c.Item().PaddingTop(10).Text("UPI Payment").SemiBold();
+                        c.Item().PaddingTop(4).Width(96).Height(96)
+                            .Image(UpiQr.Png(upiQr.Link, 8));
+                        c.Item().PaddingTop(3).Text($"Scan to Pay {upiQr.Amount:0.00}");
+                        c.Item().Text($"UPI ID: {upiQr.UpiId}").FontSize(9);
                     }
                 });
 

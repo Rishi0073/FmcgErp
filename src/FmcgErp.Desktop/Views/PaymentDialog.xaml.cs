@@ -209,6 +209,17 @@ public partial class PaymentDialog : Window
             ? $"₹{invoice.BalanceAmount:N2} outstanding"
             : "";
 
+        // The QR is for money still owed, so it only appears when there is any.
+        if (invoice.BalanceAmount > 0m && _vm.HasUpiId)
+        {
+            PrintQrCheck.IsChecked = _vm.PrintUpiQrByDefault;
+            PrintQrCheck.Visibility = Visibility.Visible;
+            PrintQrHint.Text =
+                $"Prints a scan-to-pay code for the ₹{invoice.BalanceAmount:N2} still outstanding — " +
+                "not the full bill. Printing it does not mark the bill as paid.";
+            PrintQrHint.Visibility = Visibility.Visible;
+        }
+
         ShowReceiptPreview(invoice);
 
         PayPanel.Visibility = Visibility.Collapsed;
@@ -228,10 +239,20 @@ public partial class PaymentDialog : Window
         }
     }
 
+    /// <summary>Ticking the QR on or off redraws the preview, so it always matches what prints.</summary>
+    private void OnPrintQrToggled(object sender, RoutedEventArgs e)
+    {
+        if (_invoice is not null) ShowReceiptPreview(_invoice);
+    }
+
+    /// <summary>Whether this print should carry a QR: the tick if shown, else the saved default.</summary>
+    private bool PrintQr =>
+        PrintQrCheck.Visibility == Visibility.Visible && PrintQrCheck.IsChecked == true;
+
     /// <summary>Renders the receipt exactly as the configured printer would lay it out.</summary>
     private void ShowReceiptPreview(SalesInvoice invoice)
     {
-        var text = _vm.BuildReceiptPreview(invoice);
+        var text = _vm.BuildReceiptPreview(invoice, printUpiQr: PrintQr);
 
         if (text is null)
         {
@@ -255,19 +276,21 @@ public partial class PaymentDialog : Window
     private async void OnPrintCustomerClick(object sender, RoutedEventArgs e)
     {
         if (_invoiceId is null) return;
-        ShowPrintedStatus(await _vm.PrintAsync(_invoiceId.Value, null));
+        ShowPrintedStatus(await _vm.PrintAsync(_invoiceId.Value, null, PrintQr));
     }
 
     private async void OnPrintOfficeClick(object sender, RoutedEventArgs e)
     {
+        // The office copy is the shop's own record; a scan-to-pay code on it would only invite
+        // someone to pay against the file copy.
         if (_invoiceId is null) return;
-        ShowPrintedStatus(await _vm.PrintAsync(_invoiceId.Value, "Office Copy"));
+        ShowPrintedStatus(await _vm.PrintAsync(_invoiceId.Value, "Office Copy", printUpiQr: false));
     }
 
     private async void OnPrintTwoCopiesClick(object sender, RoutedEventArgs e)
     {
         if (_invoiceId is null) return;
-        ShowPrintedStatus(await _vm.PrintAllCopiesAsync(_invoiceId.Value));
+        ShowPrintedStatus(await _vm.PrintAllCopiesAsync(_invoiceId.Value, PrintQr));
     }
 
     private async void OnReprintClick(object sender, RoutedEventArgs e)
@@ -275,7 +298,7 @@ public partial class PaymentDialog : Window
         // A reprint carries the same bill number as the original — nothing here creates a new
         // invoice, it just sends the saved one to the printer again.
         if (_invoiceId is null) return;
-        ShowPrintedStatus(await _vm.PrintAllCopiesAsync(_invoiceId.Value));
+        ShowPrintedStatus(await _vm.PrintAllCopiesAsync(_invoiceId.Value, PrintQr));
     }
 
     private void OnDoneClick(object sender, RoutedEventArgs e)

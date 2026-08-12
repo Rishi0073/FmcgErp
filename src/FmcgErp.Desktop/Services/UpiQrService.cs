@@ -1,5 +1,4 @@
-using System.Globalization;
-using QRCoder;
+using FmcgErp.Printing;
 
 namespace FmcgErp.Desktop.Services;
 
@@ -21,31 +20,16 @@ public interface IUpiQrService
     byte[] BuildQrPng(string paymentLink);
 }
 
+/// <summary>
+/// Delegates to <see cref="UpiQr"/> so the QR shown on the payment screen and the one printed on
+/// the bill are generated from a single definition of the link format — two codes for one payment
+/// would be worse than none.
+/// </summary>
 public sealed class UpiQrService : IUpiQrService
 {
-    public string BuildPaymentLink(string upiId, string payeeName, decimal amount, string? note = null)
-    {
-        var amountText = amount.ToString("0.00", CultureInfo.InvariantCulture);
+    public string BuildPaymentLink(
+        string upiId, string payeeName, decimal amount, string? note = null) =>
+        UpiQr.BuildLink(upiId, payeeName, amount, note);
 
-        var link = "upi://pay" +
-                   $"?pa={Uri.EscapeDataString(upiId)}" +
-                   $"&pn={Uri.EscapeDataString(payeeName)}" +
-                   $"&am={amountText}" +
-                   "&cu=INR";
-
-        if (!string.IsNullOrWhiteSpace(note))
-            link += $"&tn={Uri.EscapeDataString(note)}";
-
-        return link;
-    }
-
-    public byte[] BuildQrPng(string paymentLink)
-    {
-        using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(paymentLink, QRCodeGenerator.ECCLevel.M);
-
-        // The pure-managed renderer: no System.Drawing surface needed just to get PNG bytes.
-        var png = new PngByteQRCode(data);
-        return png.GetGraphic(20);
-    }
+    public byte[] BuildQrPng(string paymentLink) => UpiQr.Png(paymentLink);
 }
