@@ -38,6 +38,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _openCashDrawer;
     [ObservableProperty] private bool _scanIncrementsQuantity = true;
 
+    [ObservableProperty] private string _upiId = "";
+    [ObservableProperty] private string _upiBusinessName = "";
+
     /// <summary>Monospace text of a sample receipt at the selected width.</summary>
     [ObservableProperty] private string _preview = "";
 
@@ -66,6 +69,8 @@ public partial class SettingsViewModel : ObservableObject
             AutoPrintAfterPayment = _settings.AutoPrintAfterPayment;
             OpenCashDrawer = _settings.OpenCashDrawer;
             ScanIncrementsQuantity = _settings.ScanIncrementsQuantity;
+            UpiId = _settings.UpiId ?? "";
+            UpiBusinessName = _settings.UpiBusinessName ?? "";
         }
         finally
         {
@@ -106,6 +111,12 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnScanIncrementsQuantityChanged(bool value) =>
         Persist(SettingKeys.ScanIncrementsQuantity, value ? "1" : "0");
+
+    partial void OnUpiIdChanged(string value) =>
+        Persist(SettingKeys.UpiId, value.Trim());
+
+    partial void OnUpiBusinessNameChanged(string value) =>
+        Persist(SettingKeys.UpiBusinessName, value.Trim());
 
     private void Persist(string key, string? value)
     {

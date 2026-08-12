@@ -64,6 +64,8 @@ public sealed class FakeAppSettings : IAppSettings
     public bool AutoPrintAfterPayment { get; set; }
     public bool OpenCashDrawer { get; set; }
     public bool ScanIncrementsQuantity { get; set; } = true;
+    public string? UpiId { get; set; }
+    public string? UpiBusinessName { get; set; }
 
     public string PriceLevelName(PriceTier tier) => $"Price Level {(int)tier}";
 }

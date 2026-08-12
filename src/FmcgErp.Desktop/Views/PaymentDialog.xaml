@@ -61,15 +61,21 @@
                          TextChanged="OnAmountChanged" />
             </Grid>
 
-            <Grid Margin="0,0,0,10">
+            <Grid Margin="0,0,0,2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="150" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="Online / UPI" Style="{StaticResource PayLabel}" />
                 <TextBox x:Name="OnlineBox" Grid.Column="1" Style="{StaticResource PayBox}"
                          TextChanged="OnAmountChanged" />
+                <Button Grid.Column="2" Content="QR" Margin="8,0,0,0" MinHeight="48" Width="52"
+                        Click="OnShowUpiQrClick" ToolTip="Show a scan-to-pay UPI QR for this amount" />
             </Grid>
+            <TextBlock x:Name="UpiConfirmedText" Style="{StaticResource Muted}" FontSize="11.5"
+                       Margin="0,0,0,8" Visibility="Collapsed"
+                       Foreground="{DynamicResource App.Success}" />
 
             <Grid Margin="0,0,0,4">
                 <Grid.ColumnDefinitions>

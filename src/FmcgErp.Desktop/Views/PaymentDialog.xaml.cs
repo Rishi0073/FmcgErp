@@ -23,6 +23,12 @@ public partial class PaymentDialog : Window
     private long? _invoiceId;
     private SalesInvoice? _invoice;
 
+    // Set once the cashier confirms a UPI QR scan actually got paid. Cleared whenever the
+    // Online amount changes afterwards, so a stale reference can never attach to a different
+    // figure than the one the customer actually scanned.
+    private string? _upiReference;
+    private decimal? _upiConfirmedAmount;
+
     public PaymentDialog(BillingViewModel vm, BillTabViewModel tab)
     {
         InitializeComponent();
@@ -54,7 +60,49 @@ public partial class PaymentDialog : Window
         };
     }
 
-    private void OnAmountChanged(object sender, TextChangedEventArgs e) => UpdateTotals();
+    private void OnAmountChanged(object sender, TextChangedEventArgs e)
+    {
+        // The QR that was scanned was baked for a specific figure. If the cashier edits the
+        // Online amount afterwards, that confirmation no longer means anything.
+        if (_upiConfirmedAmount is decimal confirmed && confirmed != Online)
+        {
+            _upiReference = null;
+            _upiConfirmedAmount = null;
+            UpiConfirmedText.Visibility = Visibility.Collapsed;
+        }
+
+        UpdateTotals();
+    }
+
+    private void OnShowUpiQrClick(object sender, RoutedEventArgs e)
+    {
+        // Whatever is already in the Online box; if the cashier hasn't typed anything yet,
+        // default to whatever of the bill isn't already covered by cash/credit.
+        var amount = Online > 0m ? Online : Math.Max(0m, _total - Cash - Credit);
+        if (amount <= 0m)
+        {
+            MessageBox.Show(this, "Enter an amount for Online / UPI first.",
+                "UPI Payment", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new UpiQrDialog(amount) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        OnlineBox.TextChanged -= OnAmountChanged;
+        OnlineBox.Text = amount.ToString("0.##");
+        OnlineBox.TextChanged += OnAmountChanged;
+
+        _upiReference = dialog.ReferenceNumber;
+        _upiConfirmedAmount = amount;
+
+        UpiConfirmedText.Text = _upiReference is null
+            ? $"✓ UPI payment of ₹{amount:N2} confirmed"
+            : $"✓ UPI payment of ₹{amount:N2} confirmed — ref {_upiReference}";
+        UpiConfirmedText.Visibility = Visibility.Visible;
+
+        UpdateTotals();
+    }
 
     private void UpdateTotals()
     {
@@ -131,7 +179,15 @@ public partial class PaymentDialog : Window
         if (recordedCash > 0m)
             payments.Add(new BillDraftPayment { Mode = PaymentMode.Cash, Amount = recordedCash });
         if (Online > 0m)
-            payments.Add(new BillDraftPayment { Mode = PaymentMode.Upi, Amount = Online });
+        {
+            // Only a reference collected for this exact amount travels with the payment — the
+            // TextChanged handler already clears it the moment the figure stops matching.
+            var reference = _upiConfirmedAmount == Online ? _upiReference : null;
+            payments.Add(new BillDraftPayment
+            {
+                Mode = PaymentMode.Upi, Amount = Online, ReferenceNumber = reference,
+            });
+        }
 
         // Credit is deliberately not a payment row: leaving it out is what makes the balance
         // fall to the customer's ledger inside BillingService.

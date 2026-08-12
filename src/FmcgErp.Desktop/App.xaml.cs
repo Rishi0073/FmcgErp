@@ -97,6 +97,7 @@ public partial class App : Application
 
         services.AddSingleton<IInvoicePdfService, InvoicePdfService>();
         services.AddSingleton<IPrintService, PrintService>();
+        services.AddSingleton<IUpiQrService, UpiQrService>();
 
         services.AddTransient<LoginViewModel>();
 

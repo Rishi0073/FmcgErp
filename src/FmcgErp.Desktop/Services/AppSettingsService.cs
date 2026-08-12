@@ -18,6 +18,9 @@ public static class SettingKeys
 
     /// <summary>Repeat scans of the same item bump the quantity instead of adding a row.</summary>
     public const string ScanIncrementsQuantity = "scan.increment";
+
+    public const string UpiId = "payments.upi.id";
+    public const string UpiBusinessName = "payments.upi.businessname";
 }
 
 public enum PaperFormat
@@ -52,6 +55,12 @@ public interface IAppSettings
     bool AutoPrintAfterPayment { get; }
     bool OpenCashDrawer { get; }
     bool ScanIncrementsQuantity { get; }
+
+    /// <summary>The shop's VPA (e.g. "shop@bank"). Null until the owner sets it in Settings.</summary>
+    string? UpiId { get; }
+
+    /// <summary>Payee name shown in the customer's UPI app. Falls back to the company name.</summary>
+    string? UpiBusinessName { get; }
 }
 
 public class AppSettingsService : IAppSettings
@@ -122,4 +131,7 @@ public class AppSettingsService : IAppSettings
     public bool AutoPrintAfterPayment => GetBool(SettingKeys.AutoPrintAfterPayment, true);
     public bool OpenCashDrawer => GetBool(SettingKeys.OpenCashDrawer);
     public bool ScanIncrementsQuantity => GetBool(SettingKeys.ScanIncrementsQuantity, true);
+
+    public string? UpiId => Get(SettingKeys.UpiId);
+    public string? UpiBusinessName => Get(SettingKeys.UpiBusinessName);
 }
