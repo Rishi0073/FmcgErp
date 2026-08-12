@@ -747,6 +747,9 @@ namespace FmcgErp.Data.Migrations
                     b.Property<double>("Mrp")
                         .HasColumnType("REAL");
 
+                    b.Property<int>("Origin")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("ProductId")
                         .HasColumnType("INTEGER");
 

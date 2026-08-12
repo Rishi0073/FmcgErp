@@ -88,6 +88,7 @@ public class BillingService : IBillingService
                 ProductId = src.ProductId,
                 BatchId = src.BatchId,
                 IsQuickSale = src.IsQuickSale || src.ProductId is null,
+                Origin = src.Origin,
                 ProductName = src.ProductName,
                 HsnCode = src.HsnCode,
                 UomCode = src.UomCode,

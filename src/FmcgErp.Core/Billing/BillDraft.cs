@@ -34,6 +34,10 @@ public sealed class BillDraftLine : IBillLineInput
     public int? ProductId { get; set; }
     public int? BatchId { get; set; }
     public bool IsQuickSale { get; set; }
+
+    /// <summary>How the line reached the bill. Internal only.</summary>
+    public BillLineOrigin Origin { get; set; } = BillLineOrigin.Catalog;
+
     public string ProductName { get; set; } = "";
     public string? HsnCode { get; set; }
     public string UomCode { get; set; } = "PCS";

@@ -38,6 +38,11 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _openCashDrawer;
     [ObservableProperty] private bool _scanIncrementsQuantity = true;
 
+    public IReadOnlyList<string> InitialCursors { get; } =
+        ["Barcode", "Product search", "Customer"];
+
+    [ObservableProperty] private string _selectedInitialCursor = "Barcode";
+
     [ObservableProperty] private string _upiId = "";
     [ObservableProperty] private string _upiBusinessName = "";
     [ObservableProperty] private bool _printUpiQrByDefault;
@@ -77,6 +82,13 @@ public partial class SettingsViewModel : ObservableObject
             AutoPrintAfterPayment = _settings.AutoPrintAfterPayment;
             OpenCashDrawer = _settings.OpenCashDrawer;
             ScanIncrementsQuantity = _settings.ScanIncrementsQuantity;
+
+            SelectedInitialCursor = _settings.InitialCursor switch
+            {
+                Services.InitialCursor.ProductSearch => "Product search",
+                Services.InitialCursor.Customer => "Customer",
+                _ => "Barcode",
+            };
             UpiId = _settings.UpiId ?? "";
             UpiBusinessName = _settings.UpiBusinessName ?? "";
             PrintUpiQrByDefault = _settings.PrintUpiQrByDefault;
@@ -120,6 +132,14 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnScanIncrementsQuantityChanged(bool value) =>
         Persist(SettingKeys.ScanIncrementsQuantity, value ? "1" : "0");
+
+    partial void OnSelectedInitialCursorChanged(string value) =>
+        Persist(SettingKeys.InitialCursor, value switch
+        {
+            "Product search" => "search",
+            "Customer" => "customer",
+            _ => "barcode",
+        });
 
     partial void OnUpiIdChanged(string value)
     {

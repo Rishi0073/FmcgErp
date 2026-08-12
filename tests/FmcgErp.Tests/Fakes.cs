@@ -73,6 +73,7 @@ public sealed class FakeAppSettings : IAppSettings
     public bool AutoPrintAfterPayment { get; set; }
     public bool OpenCashDrawer { get; set; }
     public bool ScanIncrementsQuantity { get; set; } = true;
+    public InitialCursor InitialCursor { get; set; } = InitialCursor.Barcode;
     public string? UpiId { get; set; }
     public string? UpiBusinessName { get; set; }
     public bool PrintUpiQrByDefault { get; set; }

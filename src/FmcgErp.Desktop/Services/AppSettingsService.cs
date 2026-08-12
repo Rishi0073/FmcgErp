@@ -19,6 +19,9 @@ public static class SettingKeys
     /// <summary>Repeat scans of the same item bump the quantity instead of adding a row.</summary>
     public const string ScanIncrementsQuantity = "scan.increment";
 
+    /// <summary>Where the cursor lands when a new bill opens: barcode | search | customer.</summary>
+    public const string InitialCursor = "billing.initialcursor";
+
     public const string UpiId = "payments.upi.id";
     public const string UpiBusinessName = "payments.upi.businessname";
 
@@ -27,6 +30,19 @@ public static class SettingKeys
 
     /// <summary>Comma-separated product ids starred for the Visual Quick Billing grid.</summary>
     public const string FavoriteProducts = "billing.visual.favorites";
+}
+
+/// <summary>Where the cursor starts on a new bill.</summary>
+public enum InitialCursor
+{
+    /// <summary>The scan box — the counter default, so a scanner works without a click.</summary>
+    Barcode,
+
+    /// <summary>The same box, but the shop thinks of it as typing rather than scanning.</summary>
+    ProductSearch,
+
+    /// <summary>The customer picker, for a shop that names the buyer before ringing anything up.</summary>
+    Customer,
 }
 
 public enum PaperFormat
@@ -61,6 +77,7 @@ public interface IAppSettings
     bool AutoPrintAfterPayment { get; }
     bool OpenCashDrawer { get; }
     bool ScanIncrementsQuantity { get; }
+    InitialCursor InitialCursor { get; }
 
     /// <summary>The shop's VPA (e.g. "shop@bank"). Null until the owner sets it in Settings.</summary>
     string? UpiId { get; }
@@ -142,6 +159,14 @@ public class AppSettingsService : IAppSettings
     public bool AutoPrintAfterPayment => GetBool(SettingKeys.AutoPrintAfterPayment, true);
     public bool OpenCashDrawer => GetBool(SettingKeys.OpenCashDrawer);
     public bool ScanIncrementsQuantity => GetBool(SettingKeys.ScanIncrementsQuantity, true);
+
+    // Barcode by default: the scanner has to work the moment a bill opens, with no click.
+    public InitialCursor InitialCursor => Get(SettingKeys.InitialCursor) switch
+    {
+        "search" => InitialCursor.ProductSearch,
+        "customer" => InitialCursor.Customer,
+        _ => InitialCursor.Barcode,
+    };
 
     public string? UpiId => Get(SettingKeys.UpiId);
     public string? UpiBusinessName => Get(SettingKeys.UpiBusinessName);

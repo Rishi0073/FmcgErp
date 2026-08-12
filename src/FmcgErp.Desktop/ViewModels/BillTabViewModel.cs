@@ -216,6 +216,7 @@ public partial class BillTabViewModel : ObservableObject
         {
             ProductId = l.ProductId,
             IsQuickSale = l.IsQuickSale,
+            Origin = l.Origin,
             ProductName = l.Name,
             HsnCode = l.HsnCode,
             UomCode = l.UomCode,

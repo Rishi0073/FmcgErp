@@ -349,6 +349,252 @@ public class AuditTests : IAsyncLifetime
         Assert.Empty(vm.ActiveTab!.Lines);
     }
 
+    // ═════════════════ FEATURES 1-8 ═════════════════
+
+    [Fact]
+    public async Task RegisteringACustomerMidBillLeavesTheBillUntouched()
+    {
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+
+        var lays = await LaysAsync();
+        vm.AddProduct(lays, 10m);
+        vm.ActiveTab!.Lines[0].UnitPrice = 16.5m;
+        var totalBefore = vm.ActiveTab.Total;
+
+        var ledger = _services.GetRequiredService<ICustomerLedgerService>();
+        var created = await ledger.CreateAsync(_session.CompanyId,
+            new CustomerDetails { Name = "ABC Stores", Mobile = "9876543210" });
+
+        await vm.LoadAsync();
+        vm.ActiveTab.Customer = vm.Customers.First(c => c.Id == created.Id);
+
+        // The line, its negotiated rate and the total all survive.
+        Assert.Single(vm.ActiveTab.Lines);
+        Assert.Equal(10m, vm.ActiveTab.Lines[0].Quantity);
+        Assert.Equal(16.5m, vm.ActiveTab.Lines[0].UnitPrice);
+        Assert.Equal(totalBefore, vm.ActiveTab.Total);
+        Assert.Equal("ABC Stores", vm.ActiveTab.Customer!.Name);
+    }
+
+    [Fact]
+    public async Task ANewCustomerNeedsOnlyAName()
+    {
+        var ledger = _services.GetRequiredService<ICustomerLedgerService>();
+
+        var created = await ledger.CreateAsync(_session.CompanyId,
+            new CustomerDetails { Name = "Walk-in Shop" });
+
+        Assert.True(created.Id > 0);
+        Assert.Equal("Walk-in Shop", created.Name);
+        Assert.True(created.IsActive);
+    }
+
+    [Fact]
+    public async Task ASimilarCustomerIsFoundByNameOrMobileBeforeCreatingADuplicate()
+    {
+        var ledger = _services.GetRequiredService<ICustomerLedgerService>();
+        await ledger.CreateAsync(_session.CompanyId,
+            new CustomerDetails { Name = "ABC Stores", Mobile = "9876543210" });
+
+        // Typed a shorter name.
+        Assert.NotEmpty(await ledger.FindSimilarAsync(_session.CompanyId, "ABC", null));
+
+        // Typed a longer one.
+        Assert.NotEmpty(await ledger.FindSimilarAsync(_session.CompanyId, "ABC Stores Ltd", null));
+
+        // Different name, same number.
+        Assert.NotEmpty(
+            await ledger.FindSimilarAsync(_session.CompanyId, "Totally Other", "9876543210"));
+
+        // Genuinely different.
+        Assert.Empty(await ledger.FindSimilarAsync(_session.CompanyId, "Zebra Traders", "1112223334"));
+    }
+
+    [Fact]
+    public async Task ARenamedCustomerKeepsTheSameId()
+    {
+        var ledger = _services.GetRequiredService<ICustomerLedgerService>();
+        var created = await ledger.CreateAsync(_session.CompanyId,
+            new CustomerDetails { Name = "ABC Stores" });
+
+        await ledger.UpdateAsync(_session.CompanyId, created.Id,
+            new CustomerDetails { Name = "ABC Super Stores" });
+
+        var reloaded = await ledger.GetPartyAsync(_session.CompanyId, created.Id);
+
+        Assert.Equal(created.Id, reloaded!.Id);
+        Assert.Equal("ABC Super Stores", reloaded.Name);
+    }
+
+    /// <summary>
+    /// One bill carrying all four entry routes at once, which is the whole point of the mixed
+    /// cart: the total is the sum of its lines however each one arrived.
+    /// </summary>
+    [Fact]
+    public async Task OneBillHoldsScannedSearchedQuickAndDirectSaleLines()
+    {
+        var vm = CreateViewModel();
+        var lays = await LaysAsync();
+
+        vm.AddProduct(lays, 10m, BillLineOrigin.Barcode);                 // 10 × 18 = 180
+
+        var parle = await Products.CreateAsync(_session.CompanyId, new NewProduct
+        {
+            Name = "Parle-G", Barcode = "890111111111", RetailPrice = 10m,
+        });
+        vm.AddProduct((await Lookup.GetByIdAsync(
+            _session.CompanyId, _session.WarehouseId, parle.Id))!, 20m);  // 20 × 10 = 200
+
+        vm.QuickSalePrice = "25";                                          // unnamed → Quick Sale
+        vm.QuickSaleQuantity = "5";
+        vm.AddQuickSale();                                                 // 125
+
+        vm.QuickSaleName = "Notebook";                                     // named → Direct Sale
+        vm.QuickSalePrice = "50";
+        vm.QuickSaleQuantity = "2";
+        vm.AddQuickSale();                                                 // 100
+
+        Assert.Equal(4, vm.ActiveTab!.Lines.Count);
+        Assert.Equal(605m, vm.ActiveTab.Total);
+
+        var invoice = await vm.CheckoutAsync(
+            [new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 605m }]);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var lines = await db.SalesInvoiceLines
+            .Where(l => l.SalesInvoiceId == invoice!.Id)
+            .ToListAsync();
+
+        // Each line remembers how it arrived.
+        Assert.Equal(BillLineOrigin.Barcode, lines[0].Origin);
+        Assert.Equal(BillLineOrigin.Catalog, lines[1].Origin);
+        Assert.Equal(BillLineOrigin.QuickSale, lines[2].Origin);
+        Assert.Equal(BillLineOrigin.DirectSale, lines[3].Origin);
+
+        // And the saved total still equals the sum of the lines.
+        Assert.Equal(605m, lines.Sum(l => l.LineTotal));
+    }
+
+    [Fact]
+    public async Task TheLineOriginNeverReachesTheCustomersBill()
+    {
+        var vm = CreateViewModel();
+        var lays = await LaysAsync();
+
+        vm.AddProduct(lays, 1m, BillLineOrigin.Barcode);
+        vm.QuickSaleName = "Notebook";
+        vm.QuickSalePrice = "50";
+        vm.QuickSaleQuantity = "2";
+        vm.AddQuickSale();
+
+        var saved = await vm.CheckoutAsync(
+            [new BillDraftPayment { Mode = PaymentMode.Cash, Amount = 118m }]);
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var invoice = await db.SalesInvoices
+            .Include(i => i.Lines).Include(i => i.Payments)
+            .FirstAsync(i => i.Id == saved!.Id);
+
+        var text = ThermalReceiptBuilder.Preview(
+            PrintCompany(), invoice, ThermalPaper.Mm80, null);
+
+        foreach (var name in Enum.GetNames<BillLineOrigin>())
+            Assert.DoesNotContain(name, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task EditingOneLineDoesNotDisturbTheOthers()
+    {
+        var vm = CreateViewModel();
+        var lays = await LaysAsync();
+
+        vm.AddProduct(lays, 10m);                      // 180
+        vm.QuickSaleName = "Notebook";
+        vm.QuickSalePrice = "50";
+        vm.QuickSaleQuantity = "2";
+        vm.AddQuickSale();                             // 100
+        Assert.Equal(280m, vm.ActiveTab!.Total);
+
+        // Change the first line's quantity: the second is untouched, the total follows.
+        vm.ActiveTab.Lines[0].Quantity = 5m;
+        vm.ActiveTab.Recalculate();
+
+        Assert.Equal(90m, vm.ActiveTab.Lines[0].LineTotal);
+        Assert.Equal(100m, vm.ActiveTab.Lines[1].LineTotal);
+        Assert.Equal(190m, vm.ActiveTab.Total);
+
+        // Remove the first: the second survives intact.
+        vm.ActiveTab.SelectedLine = vm.ActiveTab.Lines[0];
+        vm.RemoveLineCommand.Execute(null);
+
+        Assert.Single(vm.ActiveTab.Lines);
+        Assert.Equal("Notebook", vm.ActiveTab.Lines[0].Name);
+        Assert.Equal(100m, vm.ActiveTab.Total);
+    }
+
+    [Fact]
+    public async Task AnUnknownBarcodeIsReportedAndCreatesNothing()
+    {
+        var vm = CreateViewModel();
+        await LaysAsync();
+
+        await using var before = await Factory.CreateDbContextAsync();
+        var productsBefore = await before.Products.CountAsync();
+
+        vm.ScanText = "999000111222";
+        await vm.SubmitScanCommand.ExecuteAsync(null);
+
+        Assert.True(vm.HasUnknownScan);
+        Assert.Equal("999000111222", vm.UnknownScanCode);
+
+        // Nothing was billed and nothing was created.
+        Assert.Empty(vm.ActiveTab!.Lines);
+        await using var db = await Factory.CreateDbContextAsync();
+        Assert.Equal(productsBefore, await db.Products.CountAsync());
+
+        // The next scan clears it and works normally.
+        vm.ScanText = "890123456001";
+        await vm.SubmitScanCommand.ExecuteAsync(null);
+
+        Assert.False(vm.HasUnknownScan);
+        Assert.Single(vm.ActiveTab.Lines);
+    }
+
+    [Fact]
+    public async Task AKnownBarcodeNeverRaisesTheUnknownBanner()
+    {
+        var vm = CreateViewModel();
+        await LaysAsync();
+
+        vm.ScanText = "890123456001";
+        await vm.SubmitScanCommand.ExecuteAsync(null);
+
+        Assert.False(vm.HasUnknownScan);
+        Assert.Single(vm.ActiveTab!.Lines);
+    }
+
+    [Theory]
+    [InlineData("barcode", InitialCursor.Barcode)]
+    [InlineData("search", InitialCursor.ProductSearch)]
+    [InlineData("customer", InitialCursor.Customer)]
+    [InlineData(null, InitialCursor.Barcode)]        // never configured
+    [InlineData("nonsense", InitialCursor.Barcode)]  // corrupted value
+    public async Task TheInitialCursorSettingSurvivesARestart(string? stored, InitialCursor expected)
+    {
+        // A real settings service reading a real database, so this proves persistence rather
+        // than a value held in memory.
+        var settings = new AppSettingsService(Factory);
+        await settings.LoadAsync(_session.CompanyId);
+        await settings.SetAsync(SettingKeys.InitialCursor, stored);
+
+        // Reload from scratch, as the next launch would.
+        var reopened = new AppSettingsService(Factory);
+        await reopened.LoadAsync(_session.CompanyId);
+
+        Assert.Equal(expected, reopened.InitialCursor);
+    }
+
     // ═════════════════ 9. SCANNING ═════════════════
 
     [Fact]

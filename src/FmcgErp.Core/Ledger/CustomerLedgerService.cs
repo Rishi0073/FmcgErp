@@ -76,6 +76,13 @@ public interface ICustomerLedgerService
     Task<Party> CreateAsync(int companyId, CustomerDetails details, CancellationToken ct = default);
 
     /// <summary>
+    /// Customers who look like the one being typed — same mobile, or a name close enough to be
+    /// the same shop. Never blocks: two genuinely different shops can share a name.
+    /// </summary>
+    Task<IReadOnlyList<LedgerParty>> FindSimilarAsync(
+        int companyId, string name, string? mobile, CancellationToken ct = default);
+
+    /// <summary>
     /// Saves edits. Changing the opening balance moves the live balance by the same amount, so
     /// correcting a mistyped carry-forward does not silently lose or invent money.
     /// </summary>
@@ -428,6 +435,39 @@ public class CustomerLedgerService : ICustomerLedgerService
         await tx.CommitAsync(ct);
 
         return payment;
+    }
+
+    public async Task<IReadOnlyList<LedgerParty>> FindSimilarAsync(
+        int companyId, string name, string? mobile, CancellationToken ct = default)
+    {
+        name = (name ?? "").Trim();
+        mobile = mobile?.Trim();
+
+        if (name.Length == 0 && string.IsNullOrEmpty(mobile))
+            return Array.Empty<LedgerParty>();
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        var key = name.ToUpperInvariant();
+
+        var matches = await db.Parties
+            .AsNoTracking()
+            .Where(p => p.CompanyId == companyId && p.IsActive
+                        && p.Type != PartyType.Supplier
+                        && ((mobile != null && mobile != "" && p.Mobile == mobile)
+                            // Either name containing the other: "ABC" finds "ABC Stores", and
+                            // typing the full "ABC Stores" still finds a stored "ABC".
+                            || (name.Length >= 3
+                                && (p.Name.ToUpper().Contains(key)
+                                    || key.Contains(p.Name.ToUpper())))))
+            .OrderBy(p => p.Name)
+            .Take(5)
+            .Select(p => new LedgerParty(
+                p.Id, p.Name, p.Mobile, p.Type, p.PriceTier,
+                p.OutstandingBalance, p.CreditLimit, null))
+            .ToListAsync(ct);
+
+        return matches;
     }
 
     public async Task<PartyPayment> RecordReceiptAsync(

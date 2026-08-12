@@ -489,6 +489,9 @@ public partial class BillingViewModel : ObservableObject
         var text = ScanText.Trim();
         if (text.Length == 0) return;
 
+        // A fresh attempt clears whatever the last one said.
+        UnknownScanCode = null;
+
         // "3*" before a code adds three of it — the usual counter shorthand.
         var quantity = 1m;
         var star = text.IndexOf('*');
@@ -505,7 +508,7 @@ public partial class BillingViewModel : ObservableObject
 
         if (product is not null)
         {
-            AddProduct(product, product.QuantityPerScan * quantity);
+            AddProduct(product, product.QuantityPerScan * quantity, BillLineOrigin.Barcode);
             ResetSearch();
             return;
         }
@@ -518,8 +521,28 @@ public partial class BillingViewModel : ObservableObject
         {
             AddProduct(SearchResults[0], quantity);
             ResetSearch();
+            return;
         }
+
+        // Nothing matched at all. A scanner fires and moves on, so this must not block the
+        // counter with a dialog — the cashier is told inline and the next scan still works.
+        if (SearchResults.Count == 0) ShowUnknownScan(text);
     }
+
+    // ───────────────────────── unknown barcode ─────────────────────────
+
+    /// <summary>The code that matched nothing, so the banner can offer to look it up or add it.</summary>
+    [ObservableProperty] private string? _unknownScanCode;
+
+    public bool HasUnknownScan => !string.IsNullOrEmpty(UnknownScanCode);
+
+    partial void OnUnknownScanCodeChanged(string? value) =>
+        OnPropertyChanged(nameof(HasUnknownScan));
+
+    private void ShowUnknownScan(string code) => UnknownScanCode = code;
+
+    [RelayCommand]
+    public void DismissUnknownScan() => UnknownScanCode = null;
 
     partial void OnScanTextChanged(string value)
     {
@@ -596,13 +619,14 @@ public partial class BillingViewModel : ObservableObject
         ResetSearch();
     }
 
-    public void AddProduct(ProductLookup product, decimal quantity)
+    public void AddProduct(ProductLookup product, decimal quantity,
+        BillLineOrigin origin = BillLineOrigin.Catalog)
     {
         if (ActiveTab is null) return;
         if (quantity <= 0m) quantity = 1m;
 
         var rate = _pricing.GetUnitPrice(ToProduct(product), ActiveTab.PriceTier);
-        ActiveTab.Add(new BillLineViewModel(product, quantity, rate));
+        ActiveTab.Add(new BillLineViewModel(product, quantity, rate, origin));
     }
 
     // ───────────────────────── quick sale ─────────────────────────

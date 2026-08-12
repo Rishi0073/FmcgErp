@@ -5,7 +5,9 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Core.Sales;
+using FmcgErp.Desktop.Services;
 using FmcgErp.Desktop.ViewModels;
+using FmcgErp.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FmcgErp.Desktop.Views;
@@ -16,14 +18,14 @@ public partial class BillingView : UserControl
     {
         InitializeComponent();
 
-        Loaded += (_, _) => FocusSearch();
+        Loaded += (_, _) => FocusInitialTarget();
         PreviewKeyDown += OnPreviewKeyDown;
         PreviewTextInput += OnPreviewTextInput;
 
-        // Coming back from another screen, the caret belongs in the search box.
+        // Coming back from another screen, the caret returns to wherever bills are meant to start.
         IsVisibleChanged += (_, e) =>
         {
-            if (e.NewValue is true) FocusSearch();
+            if (e.NewValue is true) FocusInitialTarget();
         };
     }
 
@@ -35,6 +37,72 @@ public partial class BillingView : UserControl
             SearchBox.Focus();
             SearchBox.SelectAll();
         }), DispatcherPriority.Input);
+
+    /// <summary>
+    /// Puts the cursor where the owner asked for it on a fresh bill, so the first scan or
+    /// keystroke needs no mouse click. Barcode and Product search are the same box — the shop
+    /// simply thinks of it differently — so only Customer changes where focus lands.
+    /// </summary>
+    private void FocusInitialTarget()
+    {
+        var target = App.Services.GetRequiredService<IAppSettings>().InitialCursor;
+
+        if (target == InitialCursor.Customer)
+        {
+            Dispatcher.BeginInvoke(new Action(() => CustomerBox.Focus()), DispatcherPriority.Input);
+            return;
+        }
+
+        FocusSearch();
+    }
+
+    // ───────────────────────── customers ─────────────────────────
+
+    /// <summary>
+    /// Registers a customer mid-bill. The bill is untouched throughout: nothing here reloads the
+    /// screen or clears a line already rung up.
+    /// </summary>
+    private async void OnAddCustomerClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+
+        var dialog = new QuickCustomerDialog { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() != true || dialog.Customer is null) return;
+
+        // Reload the list so the new name is selectable, then put them on this bill.
+        await Vm.LoadAsync();
+
+        var customer = Vm.Customers.FirstOrDefault(c => c.Id == dialog.Customer.Id);
+        if (customer is null || Vm.ActiveTab is null) return;
+
+        Vm.ActiveTab.Customer = customer;
+        await Vm.RepriceActiveTabAsync();
+
+        FocusSearch();
+    }
+
+    // ───────────────────────── unknown barcode ─────────────────────────
+
+    private async void OnUnknownAddProductClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+
+        var code = Vm.UnknownScanCode;
+        Vm.DismissUnknownScanCommand.Execute(null);
+
+        await AddProductAsync(code);
+    }
+
+    private void OnUnknownSearchClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+
+        // Drop the code back into the box so the cashier can edit it into a name.
+        Vm.ScanText = Vm.UnknownScanCode ?? "";
+        Vm.DismissUnknownScanCommand.Execute(null);
+
+        FocusSearch();
+    }
 
     /// <summary>
     /// Sends stray typing to the search box.
@@ -228,11 +296,16 @@ public partial class BillingView : UserControl
     private async void OnAddProductClick(object sender, RoutedEventArgs e) =>
         await AddProductAsync();
 
-    private async Task AddProductAsync()
+    /// <param name="barcode">
+    /// A code that scanned to nothing, pre-filled so the cashier does not retype it.
+    /// </param>
+    private async Task AddProductAsync(string? barcode = null)
     {
         if (Vm is null) return;
 
         var dialog = new ProductDialog { Owner = Window.GetWindow(this) };
+        if (barcode is { Length: > 0 }) dialog.PrefillBarcode(barcode);
+
         if (dialog.ShowDialog() != true || dialog.Saved is null) return;
 
         // Straight onto the bill: the point of adding it here was to sell it now.

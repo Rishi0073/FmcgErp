@@ -16,6 +16,26 @@ public enum PriceTier
     Feriwala = 3,
 }
 
+/// <summary>
+/// How a line reached the bill. Kept so the counter's own records can tell a scanned sale from a
+/// hand-typed one; it is never printed on the customer's copy, which shows only name, price,
+/// quantity and total.
+/// </summary>
+public enum BillLineOrigin
+{
+    /// <summary>Catalogue product added from the search results.</summary>
+    Catalog = 0,
+
+    /// <summary>Catalogue product identified by a scanned or typed barcode.</summary>
+    Barcode = 1,
+
+    /// <summary>Uncatalogued item entered through Quick Sale with no name.</summary>
+    QuickSale = 2,
+
+    /// <summary>Uncatalogued item entered by hand with a name — a notebook, a one-off.</summary>
+    DirectSale = 3,
+}
+
 public enum PaymentMode
 {
     Cash = 1,

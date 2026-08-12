@@ -94,6 +94,24 @@ public partial class ProductDialog : Window
     /// <summary>The saved product, ready to drop onto a bill.</summary>
     public ProductLookup? Saved { get; private set; }
 
+    /// <summary>
+    /// Seeds the barcode list with a code that scanned to nothing, so creating the product it
+    /// belongs to does not mean retyping it off the packet.
+    /// </summary>
+    public void PrefillBarcode(string barcode)
+    {
+        barcode = barcode.Trim();
+        if (barcode.Length == 0) return;
+
+        Loaded += (_, _) =>
+        {
+            if (_barcodeRows.Any(r => r.Barcode == barcode)) return;
+
+            _barcodeRows.Add(new BarcodeRowVm { Barcode = barcode, SavedBarcode = barcode });
+            UpdateIdentifierState();
+        };
+    }
+
     /// <summary>Set when the user chose to open an existing product rather than create one.</summary>
     public int? OpenInstead { get; private set; }
 

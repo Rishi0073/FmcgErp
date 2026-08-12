@@ -73,6 +73,9 @@ public class SalesInvoiceLine
     /// <summary>True when this line was rung up as a Quick Sale rather than from the catalogue.</summary>
     public bool IsQuickSale { get; set; }
 
+    /// <summary>How this line reached the bill. Internal only — never printed for the customer.</summary>
+    public BillLineOrigin Origin { get; set; } = BillLineOrigin.Catalog;
+
     /// <summary>What to show on screen and on the receipt when the item was never named.</summary>
     public string DisplayName =>
         string.IsNullOrWhiteSpace(ProductName) ? "Item" : ProductName;

@@ -13,9 +13,11 @@ namespace FmcgErp.Desktop.ViewModels;
 /// </summary>
 public partial class BillLineViewModel : ObservableObject, IBillLineInput
 {
-    /// <summary>Line from the catalogue.</summary>
-    public BillLineViewModel(ProductLookup product, decimal quantity, decimal unitPrice)
+    /// <summary>Line from the catalogue, however it was found.</summary>
+    public BillLineViewModel(ProductLookup product, decimal quantity, decimal unitPrice,
+        BillLineOrigin origin = BillLineOrigin.Catalog)
     {
+        Origin = origin;
         ProductId = product.Id;
         UomCode = product.UomCode;
         IsWeighed = product.IsWeighed;
@@ -38,6 +40,12 @@ public partial class BillLineViewModel : ObservableObject, IBillLineInput
     public BillLineViewModel(string? name, decimal unitPrice, decimal quantity)
     {
         IsQuickSale = true;
+
+        // A named one-off is a Direct Sale, an unnamed one a Quick Sale. Both behave
+        // identically on the bill; only the shop's own record tells them apart.
+        Origin = string.IsNullOrWhiteSpace(name)
+            ? BillLineOrigin.QuickSale
+            : BillLineOrigin.DirectSale;
         UomCode = "PCS";
         IsPriceInclusiveOfTax = true;
 
@@ -48,6 +56,9 @@ public partial class BillLineViewModel : ObservableObject, IBillLineInput
 
     public int? ProductId { get; }
     public bool IsQuickSale { get; }
+
+    /// <summary>How this line reached the bill. Internal only — never printed.</summary>
+    public BillLineOrigin Origin { get; }
     public string UomCode { get; }
     public bool IsWeighed { get; }
     public string? HsnCode { get; }
