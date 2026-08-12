@@ -113,6 +113,7 @@ public partial class App : Application
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<CustomersViewModel>();
+        services.AddSingleton<FinanceViewModel>();
 
         services.AddTransient<LoginWindow>();
         services.AddTransient<ShellWindow>();

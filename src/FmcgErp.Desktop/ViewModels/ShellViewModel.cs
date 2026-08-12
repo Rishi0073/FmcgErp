@@ -9,9 +9,9 @@ public enum ShellPage
     Dashboard,
     Billing,
     Customers,
+    Finance,
     Feriwalas,
     Products,
-    Purchases,
     Reports,
     Settings,
 }
@@ -28,7 +28,8 @@ public partial class ShellViewModel : ObservableObject
         ProductsViewModel products,
         DashboardViewModel dashboard,
         SettingsViewModel settings,
-        CustomersViewModel customers)
+        CustomersViewModel customers,
+        FinanceViewModel finance)
     {
         _theme = theme;
         _session = session;
@@ -38,6 +39,7 @@ public partial class ShellViewModel : ObservableObject
         Dashboard = dashboard;
         Settings = settings;
         Customers = customers;
+        Finance = finance;
     }
 
     public BillingViewModel Billing { get; }
@@ -45,6 +47,7 @@ public partial class ShellViewModel : ObservableObject
     public DashboardViewModel Dashboard { get; }
     public SettingsViewModel Settings { get; }
     public CustomersViewModel Customers { get; }
+    public FinanceViewModel Finance { get; }
 
     // Billing opens first: it is what the app is for.
     [ObservableProperty] private ShellPage _currentPage = ShellPage.Billing;
@@ -60,14 +63,15 @@ public partial class ShellViewModel : ObservableObject
     public bool IsSettings => CurrentPage == ShellPage.Settings;
     public bool IsCustomers => CurrentPage == ShellPage.Customers;
 
+    public bool IsFinance => CurrentPage == ShellPage.Finance;
+
     /// <summary>True for the sections that are still to be built, which show a placeholder.</summary>
     public bool IsPlaceholder =>
-        CurrentPage is ShellPage.Feriwalas or ShellPage.Purchases or ShellPage.Reports;
+        CurrentPage is ShellPage.Feriwalas or ShellPage.Reports;
 
     public string PlaceholderTitle => CurrentPage switch
     {
         ShellPage.Feriwalas => "Feriwalas",
-        ShellPage.Purchases => "Purchases",
         ShellPage.Reports => "Reports",
         _ => "",
     };
@@ -75,7 +79,6 @@ public partial class ShellViewModel : ObservableObject
     public string PlaceholderDetail => CurrentPage switch
     {
         ShellPage.Feriwalas => "Stock issue and return, daily settlement, vendor ledger and route management.",
-        ShellPage.Purchases => "Purchase entry, supplier ledgers and purchase returns.",
         ShellPage.Reports => "Sales, profit, stock and GST reports with Excel and PDF export.",
         _ => "",
     };
@@ -95,6 +98,7 @@ public partial class ShellViewModel : ObservableObject
         if (page == ShellPage.Dashboard) await Dashboard.LoadAsync();
         if (page == ShellPage.Products) await Products.LoadAsync();
         if (page == ShellPage.Customers) await Customers.LoadAsync();
+        if (page == ShellPage.Finance) await Finance.LoadAsync();
     }
 
     partial void OnCurrentPageChanged(ShellPage value)

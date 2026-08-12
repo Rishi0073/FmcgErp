@@ -1,0 +1,61 @@
+<Window x:Class="FmcgErp.Desktop.Views.VoucherDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Voucher"
+        Height="560" Width="440"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource App.Background}">
+
+    <Grid Margin="24">
+        <StackPanel>
+            <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}" />
+            <TextBlock x:Name="SubtitleText" Style="{StaticResource Muted}" Margin="0,4,0,18"
+                       TextWrapping="Wrap" />
+
+            <TextBlock Text="DATE" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <DatePicker x:Name="DateBox" Margin="0,0,0,14" />
+
+            <TextBlock Text="CATEGORY" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <ComboBox x:Name="CategoryBox" IsEditable="True" Margin="0,0,0,4" />
+            <TextBlock Text="Pick one, or type your own."
+                       Style="{StaticResource Muted}" FontSize="11.5" Margin="0,0,0,14"
+                       Foreground="{DynamicResource App.TextFaint}" />
+
+            <TextBlock Text="DESCRIPTION (OPTIONAL)" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <TextBox x:Name="DescriptionBox" Margin="0,0,0,14" />
+
+            <TextBlock Text="AMOUNT" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <TextBox x:Name="AmountBox" Style="{StaticResource MoneyBox}"
+                     FontSize="20" Padding="12,10" Margin="0,0,0,14" />
+
+            <TextBlock Text="PAID BY" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <RadioButton x:Name="CashRadio" Content="Cash" GroupName="Mode"
+                             IsChecked="True" Margin="0,0,20,0"
+                             Foreground="{DynamicResource App.Text}" />
+                <RadioButton x:Name="OnlineRadio" Content="Bank / UPI" GroupName="Mode"
+                             Foreground="{DynamicResource App.Text}" />
+            </StackPanel>
+            <TextBlock Text="Cash and bank money are always reported separately."
+                       Style="{StaticResource Muted}" FontSize="11.5"
+                       Foreground="{DynamicResource App.TextFaint}" />
+
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource App.Danger}"
+                       TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+
+            <Grid Margin="0,20,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="1.4*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Cancel" Height="44"
+                        IsCancel="True" Click="OnCancelClick" />
+                <Button Grid.Column="2" Content="SAVE VOUCHER" Height="44"
+                        Style="{StaticResource SuccessButton}" MinHeight="44"
+                        IsDefault="True" Click="OnSaveClick" />
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Window>

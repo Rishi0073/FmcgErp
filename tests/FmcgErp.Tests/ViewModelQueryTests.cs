@@ -3,6 +3,7 @@
 using System.IO;
 using FmcgErp.Core.Billing;
 using FmcgErp.Core.Catalog;
+using FmcgErp.Core.Finance;
 using FmcgErp.Core.Inventory;
 using FmcgErp.Core.Ledger;
 using FmcgErp.Core.Setup;
@@ -42,6 +43,8 @@ public class ViewModelQueryTests : IAsyncLifetime
         services.AddSingleton<IProductLookupService, ProductLookupService>();
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
+        services.AddSingleton<IVoucherService, VoucherService>();
+        services.AddSingleton<IFinancialSummaryService, FinancialSummaryService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
 
         _services = services.BuildServiceProvider();
@@ -234,8 +237,8 @@ public class ViewModelQueryTests : IAsyncLifetime
     [InlineData(ShellPage.Customers)]
     [InlineData(ShellPage.Products)]
     [InlineData(ShellPage.Settings)]
+    [InlineData(ShellPage.Finance)]
     [InlineData(ShellPage.Feriwalas)]
-    [InlineData(ShellPage.Purchases)]
     [InlineData(ShellPage.Reports)]
     public void EverySidebarEntryShowsSomething(ShellPage page)
     {
@@ -255,6 +258,11 @@ public class ViewModelQueryTests : IAsyncLifetime
                 new FakeAppSettings(), new FakePrintService(), new FakeDialogService(), _session),
             new CustomersViewModel(
                 _services.GetRequiredService<ICustomerLedgerService>(),
+                _session, new FakeDialogService()),
+            new FinanceViewModel(
+                _services.GetRequiredService<ICustomerLedgerService>(),
+                _services.GetRequiredService<IVoucherService>(),
+                _services.GetRequiredService<IFinancialSummaryService>(),
                 _session, new FakeDialogService()));
 
         // Park somewhere else first: assigning a property its existing value raises nothing,
@@ -264,10 +272,16 @@ public class ViewModelQueryTests : IAsyncLifetime
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
         vm.CurrentPage = page;
 
-        // Either a real page claims the screen, or the placeholder does. Never neither.
-        var shown = vm.IsDashboard || vm.IsBilling || vm.IsCustomers || vm.IsProducts
-                    || vm.IsSettings || vm.IsPlaceholder;
-        Assert.True(shown, $"{page} shows no content at all.");
+        // Either the page's own flag claims the screen, or the placeholder does. Never neither.
+        //
+        // Found by reflection rather than a hand-written list of flags: this test exists because
+        // a page was added and its flag forgotten, and a list here would rot exactly the same way
+        // — as it duly did the first time a page was added after it was written.
+        var flag = vm.GetType().GetProperty($"Is{page}")?.GetValue(vm) as bool?;
+        var shown = flag == true || vm.IsPlaceholder;
+
+        Assert.True(shown,
+            $"{page} shows no content at all: neither Is{page} nor IsPlaceholder is true.");
 
         // And the change has to be announced, or the binding never repaints.
         Assert.Contains(raised, name => string.IsNullOrEmpty(name) || name == $"Is{page}");

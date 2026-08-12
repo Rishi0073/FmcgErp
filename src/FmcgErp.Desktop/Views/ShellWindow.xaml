@@ -67,9 +67,10 @@
                                  CommandParameter="{x:Static vm:ShellPage.Products}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
-                                 Content="🛒   Purchases"
+                                 Content="💰   Finance"
+                                 IsChecked="{Binding IsFinance, Mode=OneWay}"
                                  Command="{Binding NavigateCommand}"
-                                 CommandParameter="{x:Static vm:ShellPage.Purchases}" />
+                                 CommandParameter="{x:Static vm:ShellPage.Finance}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
                                  Content="📊   Reports"
@@ -106,6 +107,11 @@
                                  Visibility="{Binding DataContext.IsCustomers,
                                      RelativeSource={RelativeSource AncestorType=Window},
                                      Converter={StaticResource BoolToVisibility}}" />
+
+            <views:FinanceView DataContext="{Binding Finance}"
+                               Visibility="{Binding DataContext.IsFinance,
+                                   RelativeSource={RelativeSource AncestorType=Window},
+                                   Converter={StaticResource BoolToVisibility}}" />
 
             <views:SettingsView DataContext="{Binding Settings}"
                                 Visibility="{Binding DataContext.IsSettings,
