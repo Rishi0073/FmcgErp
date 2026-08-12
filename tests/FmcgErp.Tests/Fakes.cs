@@ -67,6 +67,15 @@ public sealed class FakeAppSettings : IAppSettings
     public string? UpiId { get; set; }
     public string? UpiBusinessName { get; set; }
 
+    private readonly HashSet<int> _favorites = new();
+    public IReadOnlySet<int> FavoriteProductIds => _favorites;
+
+    public Task ToggleFavoriteProductAsync(int productId, CancellationToken ct = default)
+    {
+        if (!_favorites.Remove(productId)) _favorites.Add(productId);
+        return Task.CompletedTask;
+    }
+
     public string PriceLevelName(PriceTier tier) => $"Price Level {(int)tier}";
 }
 

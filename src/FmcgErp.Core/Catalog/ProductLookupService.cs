@@ -45,6 +45,14 @@ public interface IProductLookupService
 
     Task<ProductLookup?> GetByIdAsync(int companyId, int warehouseId, int productId,
         CancellationToken ct = default);
+
+    /// <summary>
+    /// Products for the Visual Quick Billing grid — everything, or just the no-barcode goods the
+    /// mode exists for, optionally narrowed to one category or one set of ids (favourites).
+    /// </summary>
+    Task<IReadOnlyList<ProductLookup>> BrowseAsync(int companyId, int warehouseId,
+        bool noBarcodeOnly, int? categoryId, IReadOnlyCollection<int>? restrictToIds,
+        int limit = 300, CancellationToken ct = default);
 }
 
 public class ProductLookupService : IProductLookupService
@@ -166,7 +174,33 @@ public class ProductLookupService : IProductLookupService
             .FirstOrDefaultAsync(p => p.Id == productId, ct);
     }
 
-    private static IQueryable<ProductLookup> Project(AppDbContext db, int companyId, int warehouseId)
+    public async Task<IReadOnlyList<ProductLookup>> BrowseAsync(int companyId, int warehouseId,
+        bool noBarcodeOnly, int? categoryId, IReadOnlyCollection<int>? restrictToIds,
+        int limit = 300, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        var products = db.Products
+            .AsNoTracking()
+            .Where(p => p.CompanyId == companyId && p.IsActive);
+
+        if (noBarcodeOnly) products = products.Where(p => !p.Barcodes.Any());
+        if (categoryId is int cid) products = products.Where(p => p.CategoryId == cid);
+        if (restrictToIds is not null) products = products.Where(p => restrictToIds.Contains(p.Id));
+
+        return await ProjectFrom(products, db, warehouseId)
+            .OrderBy(p => p.Name)
+            .Take(limit)
+            .ToListAsync(ct);
+    }
+
+    private static IQueryable<ProductLookup> Project(AppDbContext db, int companyId, int warehouseId) =>
+        ProjectFrom(
+            db.Products.AsNoTracking().Where(p => p.CompanyId == companyId && p.IsActive),
+            db, warehouseId);
+
+    private static IQueryable<ProductLookup> ProjectFrom(
+        IQueryable<Product> products, AppDbContext db, int warehouseId)
     {
         // Only the filename is stored in the row; resolved here to a real path so every caller —
         // the billing tile included — can hand it straight to an Image control. Plain string
@@ -174,9 +208,7 @@ public class ProductLookupService : IProductLookupService
         // into SQL but not an arbitrary static method call.
         var imageDir = DbPaths.ProductImagesDirectory;
 
-        return db.Products
-            .AsNoTracking()
-            .Where(p => p.CompanyId == companyId && p.IsActive)
+        return products
             .Select(p => new ProductLookup
             {
                 Id = p.Id,

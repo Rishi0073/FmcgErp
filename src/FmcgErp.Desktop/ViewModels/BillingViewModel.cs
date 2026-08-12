@@ -110,6 +110,120 @@ public partial class BillingViewModel : ObservableObject
         OnPropertyChanged(nameof(HeldLabel));
     }
 
+    // ───────────────────────── visual quick billing ─────────────────────────
+
+    public sealed record VisualCategoryOption(int? Id, string Name);
+
+    public IReadOnlyList<string> VisualFilters { get; } = ["No Barcode", "All Products", "Favorites"];
+
+    public ObservableCollection<ProductLookup> VisualProducts { get; } = new();
+    public ObservableCollection<VisualCategoryOption> VisualCategories { get; } = new();
+
+    [ObservableProperty] private bool _isVisualMode;
+    [ObservableProperty] private string _visualFilter = "No Barcode";
+    [ObservableProperty] private VisualCategoryOption? _selectedVisualCategory;
+    [ObservableProperty] private bool _isVisualBusy;
+
+    partial void OnVisualFilterChanged(string value) => _ = LoadVisualProductsAsync();
+    partial void OnSelectedVisualCategoryChanged(VisualCategoryOption? value) => _ = LoadVisualProductsAsync();
+
+    /// <summary>F11 and the toggle button both land here, so they can never drift apart.</summary>
+    [RelayCommand]
+    public void ToggleVisualMode()
+    {
+        IsVisualMode = !IsVisualMode;
+
+        if (IsVisualMode)
+        {
+            // The inline Quick Sale row shares screen space with the tile grid, so switching
+            // in closes it rather than leaving a hidden-but-open row behind.
+            IsQuickSaleOpen = false;
+            CloseSearch();
+            _ = EnterVisualModeAsync();
+        }
+    }
+
+    private async Task EnterVisualModeAsync()
+    {
+        if (VisualCategories.Count == 0) await LoadVisualCategoriesAsync();
+        await LoadVisualProductsAsync();
+    }
+
+    private async Task LoadVisualCategoriesAsync()
+    {
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var categories = await db.Categories
+                .AsNoTracking()
+                .Where(c => c.CompanyId == _session.CompanyId && c.IsActive)
+                .OrderBy(c => c.Name)
+                .Select(c => new VisualCategoryOption(c.Id, c.Name))
+                .ToListAsync();
+
+            VisualCategories.Clear();
+            VisualCategories.Add(new VisualCategoryOption(null, "ALL"));
+            foreach (var c in categories) VisualCategories.Add(c);
+            SelectedVisualCategory = VisualCategories[0];
+        }
+        catch (Exception ex)
+        {
+            // A missing category list must never block the grid itself from loading.
+            Log.Warning(ex, "Could not load Visual Quick Billing categories");
+        }
+    }
+
+    /// <summary>
+    /// Reloads the tile grid for whatever filter and category are currently selected.
+    /// No-barcode products lead by default — the mode exists to make exactly those items fast to
+    /// bill, since they have no scan shortcut of their own.
+    /// </summary>
+    public async Task LoadVisualProductsAsync()
+    {
+        if (_session.CompanyId == 0) return;
+
+        IsVisualBusy = true;
+        try
+        {
+            if (VisualFilter == "Favorites" && _settings.FavoriteProductIds.Count == 0)
+            {
+                VisualProducts.Clear();
+                return;
+            }
+
+            IReadOnlyCollection<int>? restrict =
+                VisualFilter == "Favorites" ? _settings.FavoriteProductIds : null;
+
+            var results = await _lookup.BrowseAsync(
+                _session.CompanyId, _session.WarehouseId,
+                noBarcodeOnly: VisualFilter == "No Barcode",
+                categoryId: SelectedVisualCategory?.Id,
+                restrictToIds: restrict);
+
+            VisualProducts.Clear();
+            foreach (var product in results) VisualProducts.Add(product);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not load Visual Quick Billing products");
+        }
+        finally
+        {
+            IsVisualBusy = false;
+        }
+    }
+
+    /// <summary>One click, straight onto the current bill — no barcode, no search, no dialog.</summary>
+    public void AddFromVisualTile(ProductLookup product) => AddProduct(product, 1m);
+
+    public bool IsFavorite(int productId) => _settings.FavoriteProductIds.Contains(productId);
+
+    public async Task ToggleFavoriteAsync(int productId)
+    {
+        await _settings.ToggleFavoriteProductAsync(productId);
+        if (VisualFilter == "Favorites") await LoadVisualProductsAsync();
+    }
+
     // ───────────────────────── last sold price ─────────────────────────
 
     /// <summary>

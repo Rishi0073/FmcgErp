@@ -21,6 +21,9 @@ public static class SettingKeys
 
     public const string UpiId = "payments.upi.id";
     public const string UpiBusinessName = "payments.upi.businessname";
+
+    /// <summary>Comma-separated product ids starred for the Visual Quick Billing grid.</summary>
+    public const string FavoriteProducts = "billing.visual.favorites";
 }
 
 public enum PaperFormat
@@ -61,6 +64,9 @@ public interface IAppSettings
 
     /// <summary>Payee name shown in the customer's UPI app. Falls back to the company name.</summary>
     string? UpiBusinessName { get; }
+
+    IReadOnlySet<int> FavoriteProductIds { get; }
+    Task ToggleFavoriteProductAsync(int productId, CancellationToken ct = default);
 }
 
 public class AppSettingsService : IAppSettings
@@ -134,4 +140,18 @@ public class AppSettingsService : IAppSettings
 
     public string? UpiId => Get(SettingKeys.UpiId);
     public string? UpiBusinessName => Get(SettingKeys.UpiBusinessName);
+
+    public IReadOnlySet<int> FavoriteProductIds => (Get(SettingKeys.FavoriteProducts) ?? "")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries)
+        .Select(s => int.TryParse(s, out var n) ? n : 0)
+        .Where(n => n > 0)
+        .ToHashSet();
+
+    public async Task ToggleFavoriteProductAsync(int productId, CancellationToken ct = default)
+    {
+        var set = new HashSet<int>(FavoriteProductIds);
+        if (!set.Remove(productId)) set.Add(productId);
+
+        await SetAsync(SettingKeys.FavoriteProducts, string.Join(',', set), ct);
+    }
 }

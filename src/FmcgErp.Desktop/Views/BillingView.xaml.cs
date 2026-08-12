@@ -325,6 +325,7 @@ public partial class BillingView : UserControl
             case Key.F8:
             case Key.F9:
             case Key.F10:
+            case Key.F11:
                 e.Handled = true;
                 await RunShortcutAsync(e.Key.ToString());
                 break;
@@ -390,7 +391,47 @@ public partial class BillingView : UserControl
                 Vm.NewBillCommand.Execute(null);
                 FocusSearch();
                 break;
+
+            case "F11":
+                Vm.ToggleVisualModeCommand.Execute(null);
+                break;
         }
+    }
+
+    // ───────────────────────── visual quick billing ─────────────────────────
+
+    private void OnVisualFilterClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null || sender is not Button { Tag: string filter }) return;
+        Vm.VisualFilter = filter;
+    }
+
+    private void OnVisualCategoryClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+        if (sender is not Button { Tag: BillingViewModel.VisualCategoryOption category }) return;
+
+        Vm.SelectedVisualCategory = category;
+    }
+
+    /// <summary>Click adds it; click again bumps the quantity — the same merge-by-product-and-price
+    /// behaviour as scanning the same barcode twice.</summary>
+    private void OnVisualTileClick(object sender, MouseButtonEventArgs e)
+    {
+        if (Vm is null) return;
+        if (sender is not FrameworkElement { Tag: ProductLookup product }) return;
+
+        Vm.AddFromVisualTile(product);
+    }
+
+    private async void OnToggleFavoriteClick(object sender, RoutedEventArgs e)
+    {
+        // The star sits on top of the tile's click handler; stop the click from also adding the
+        // product to the bill.
+        e.Handled = true;
+
+        if (Vm is null || sender is not Button { Tag: ProductLookup product }) return;
+        await Vm.ToggleFavoriteAsync(product.Id);
     }
 
     private void ShowHelp()
