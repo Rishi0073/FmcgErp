@@ -174,7 +174,21 @@ public partial class BillingView : UserControl
         Vm.OpenQuickSaleCommand.Execute(null);
 
         // Price is the first thing worth typing; the name is optional.
-        Dispatcher.BeginInvoke(new Action(() => QuickPrice.Focus()), DispatcherPriority.Input);
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            QuickPrice.Focus();
+            QuickPrice.SelectAll();
+        }), DispatcherPriority.Input);
+    }
+
+    /// <summary>Fills the Qty field without submitting — typing a number and Enter is just as fast.</summary>
+    private void OnQuickSaleQuantityShortcutClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null || sender is not Button { Tag: decimal amount }) return;
+
+        Vm.QuickSaleQuantity = amount.ToString("0.##");
+        QuickQuantity.Focus();
+        QuickQuantity.SelectAll();
     }
 
     private void OnResumeHeldClick(object sender, RoutedEventArgs e)

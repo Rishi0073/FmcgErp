@@ -521,7 +521,10 @@ public partial class BillingViewModel : ObservableObject
         }
 
         if (!decimal.TryParse(QuickSaleQuantity, out var quantity) || quantity <= 0m)
-            quantity = 1m;
+        {
+            _dialogs.Warn("Enter a quantity.", "Quick Sale");
+            return;
+        }
 
         ActiveTab.Add(new BillLineViewModel(QuickSaleName, price, quantity));
 

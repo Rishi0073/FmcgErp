@@ -387,6 +387,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="NAME (OPTIONAL)"
@@ -397,22 +398,47 @@
                                Style="{StaticResource Label}" Margin="0,0,0,4" />
 
                     <TextBox x:Name="QuickName" Grid.Row="1" Grid.Column="0"
+                             TabIndex="0"
                              Text="{Binding QuickSaleName, UpdateSourceTrigger=PropertyChanged}"
                              KeyDown="OnQuickSaleKeyDown" />
                     <TextBox x:Name="QuickPrice" Grid.Row="1" Grid.Column="2"
+                             TabIndex="1"
                              Style="{StaticResource MoneyBox}"
                              Text="{Binding QuickSalePrice, UpdateSourceTrigger=PropertyChanged}"
                              KeyDown="OnQuickSaleKeyDown" />
-                    <TextBox Grid.Row="1" Grid.Column="4"
+                    <TextBox x:Name="QuickQuantity" Grid.Row="1" Grid.Column="4"
+                             TabIndex="2"
                              Style="{StaticResource MoneyBox}"
                              Text="{Binding QuickSaleQuantity, UpdateSourceTrigger=PropertyChanged}"
                              KeyDown="OnQuickSaleKeyDown" />
 
                     <Button Grid.Row="1" Grid.Column="6" Content="Add" Width="86"
+                            TabIndex="3"
                             Margin="0,0,8,0" Style="{StaticResource PrimaryButton}"
                             Command="{Binding AddQuickSaleCommand}" />
                     <Button Grid.Row="1" Grid.Column="7" Content="✕" Width="40"
+                            TabIndex="4"
                             Command="{Binding CloseQuickSaleCommand}" />
+
+                    <!-- Optional shortcuts for the QTY field — typing a number and pressing
+                         Enter is always faster, these just save keystrokes for common amounts. -->
+                    <ItemsControl Grid.Row="2" Grid.Column="4" Grid.ColumnSpan="4"
+                                  Margin="0,6,0,0"
+                                  ItemsSource="{Binding QuickQuantities}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Label}" Tag="{Binding Amount}"
+                                        Click="OnQuickSaleQuantityShortcutClick"
+                                        MinWidth="38" Margin="0,0,4,4"
+                                        Padding="5,4" FontSize="12" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </Grid>
             </Border>
 
