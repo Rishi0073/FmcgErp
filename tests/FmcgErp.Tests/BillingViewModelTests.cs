@@ -78,6 +78,7 @@ public class BillingViewModelTests : IAsyncLifetime
             _dialogs,
             _session,
             _appSettings,
+            new HeldBillService(Factory),
             Factory);
     }
 
@@ -93,6 +94,7 @@ public class BillingViewModelTests : IAsyncLifetime
             _dialogs,
             _session,
             _appSettings,
+            new HeldBillService(Factory),
             Factory);
     }
 

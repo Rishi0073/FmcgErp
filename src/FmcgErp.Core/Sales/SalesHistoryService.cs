@@ -60,7 +60,39 @@ public interface ISalesHistoryService
 
     Task<DayClosing> GetDayClosingAsync(
         int companyId, DateOnly date, CancellationToken ct = default);
+
+    /// <summary>
+    /// What this customer has bought before, newest first. Includes Quick and Direct Sale lines,
+    /// which are as much a part of what they were charged as anything from the catalogue.
+    /// </summary>
+    Task<IReadOnlyList<PurchaseLine>> GetCustomerPurchasesAsync(
+        int companyId, int customerId, int take = 60, CancellationToken ct = default);
+
+    /// <summary>
+    /// Every price this product actually sold at, read from completed bills. Never derived from
+    /// the product's current prices — a bill records what was charged that day and stays that way.
+    /// </summary>
+    Task<IReadOnlyList<PriceHistoryEntry>> GetPriceHistoryAsync(
+        int companyId, int productId, int take = 60, CancellationToken ct = default);
 }
+
+/// <summary>One past purchase line, for the customer history panel.</summary>
+public sealed record PurchaseLine(
+    DateTime SoldAtUtc,
+    string ProductName,
+    decimal Quantity,
+    decimal UnitPrice,
+    decimal LineTotal,
+    string InvoiceNumber,
+    int? ProductId);
+
+/// <summary>One past sale of a product, for the price history popup.</summary>
+public sealed record PriceHistoryEntry(
+    DateTime SoldAtUtc,
+    string CustomerName,
+    decimal UnitPrice,
+    decimal Quantity,
+    string InvoiceNumber);
 
 public class SalesHistoryService : ISalesHistoryService
 {
@@ -87,6 +119,54 @@ public class SalesHistoryService : ISalesHistoryService
             .Select(l => new LastSoldPrice(
                 l.UnitPrice, l.Quantity, l.Invoice!.InvoiceDateUtc))
             .FirstOrDefaultAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<PurchaseLine>> GetCustomerPurchasesAsync(
+        int companyId, int customerId, int take = 60, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        return await db.SalesInvoiceLines
+            .AsNoTracking()
+            .Where(l => l.Invoice!.CompanyId == companyId
+                        && l.Invoice.CustomerId == customerId
+                        && l.Invoice.Status == InvoiceStatus.Completed)
+            .OrderByDescending(l => l.Invoice!.InvoiceDateUtc)
+            .ThenByDescending(l => l.Id)
+            .Take(take)
+            .Select(l => new PurchaseLine(
+                l.Invoice!.InvoiceDateUtc,
+                l.ProductName,
+                l.Quantity,
+                l.UnitPrice,
+                l.LineTotal,
+                l.Invoice.InvoiceNumber,
+                l.ProductId))
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<PriceHistoryEntry>> GetPriceHistoryAsync(
+        int companyId, int productId, int take = 60, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        // Read straight off the invoice lines: those hold the rate actually charged on the day,
+        // and stay that way however the product is repriced afterwards.
+        return await db.SalesInvoiceLines
+            .AsNoTracking()
+            .Where(l => l.ProductId == productId
+                        && l.Invoice!.CompanyId == companyId
+                        && l.Invoice.Status == InvoiceStatus.Completed)
+            .OrderByDescending(l => l.Invoice!.InvoiceDateUtc)
+            .ThenByDescending(l => l.Id)
+            .Take(take)
+            .Select(l => new PriceHistoryEntry(
+                l.Invoice!.InvoiceDateUtc,
+                l.Invoice.CustomerName ?? "Cash Customer",
+                l.UnitPrice,
+                l.Quantity,
+                l.Invoice.InvoiceNumber))
+            .ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<PastBill>> GetBillsAsync(

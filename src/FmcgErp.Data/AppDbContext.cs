@@ -17,6 +17,8 @@ public class AppDbContext : DbContext
     public DbSet<PartyPayment> PartyPayments => Set<PartyPayment>();
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
+    public DbSet<HeldBill> HeldBills => Set<HeldBill>();
+    public DbSet<HeldBillLine> HeldBillLines => Set<HeldBillLine>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
     public DbSet<Batch> Batches => Set<Batch>();
@@ -93,6 +95,24 @@ public class AppDbContext : DbContext
         b.Entity<PaymentAllocation>(e =>
         {
             e.HasIndex(x => x.SalesInvoiceId);
+        });
+
+        b.Entity<HeldBill>(e =>
+        {
+            e.Property(x => x.CustomerName).HasMaxLength(250);
+            e.HasIndex(x => new { x.CompanyId, x.HeldAtUtc });
+            e.HasIndex(x => x.SessionId).IsUnique();
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(x => x.Lines).WithOne(l => l.Bill)
+                .HasForeignKey(l => l.HeldBillId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<HeldBillLine>(e =>
+        {
+            e.Property(x => x.ProductName).HasMaxLength(250);
+            e.Property(x => x.UomCode).HasMaxLength(10);
+            e.Property(x => x.HsnCode).HasMaxLength(20);
         });
 
         b.Entity<Voucher>(e =>

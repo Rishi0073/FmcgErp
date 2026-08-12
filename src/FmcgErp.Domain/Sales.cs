@@ -76,6 +76,7 @@ public class SalesInvoiceLine
     /// <summary>How this line reached the bill. Internal only — never printed for the customer.</summary>
     public BillLineOrigin Origin { get; set; } = BillLineOrigin.Catalog;
 
+
     /// <summary>What to show on screen and on the receipt when the item was never named.</summary>
     public string DisplayName =>
         string.IsNullOrWhiteSpace(ProductName) ? "Item" : ProductName;
@@ -120,4 +121,57 @@ public class SalesPayment
     public DateTime PaidAtUtc { get; set; } = DateTime.UtcNow;
 
     public SalesInvoice? Invoice { get; set; }
+}
+
+/// <summary>
+/// A bill parked mid-sale so the counter can serve someone else.
+///
+/// Deliberately not a SalesInvoice: it has no invoice number, is not a completed sale, and must
+/// never appear in takings. It is written to the database rather than kept in memory so a power
+/// cut or a crash does not lose a half-rung order the customer is standing there waiting for.
+/// </summary>
+public class HeldBill
+{
+    public long Id { get; set; }
+    public int CompanyId { get; set; }
+
+    /// <summary>Stable id for this parked cart, so two held bills can never be confused.</summary>
+    public Guid SessionId { get; set; } = Guid.NewGuid();
+
+    public int? CustomerId { get; set; }
+    public string? CustomerName { get; set; }
+    public PriceTier PriceTier { get; set; } = PriceTier.Retail;
+
+    public DateTime HeldAtUtc { get; set; } = DateTime.UtcNow;
+    public int? UserId { get; set; }
+
+    public Party? Customer { get; set; }
+    public List<HeldBillLine> Lines { get; set; } = new();
+}
+
+public class HeldBillLine
+{
+    public long Id { get; set; }
+    public long HeldBillId { get; set; }
+
+    public int? ProductId { get; set; }
+    public bool IsQuickSale { get; set; }
+    public BillLineOrigin Origin { get; set; } = BillLineOrigin.Catalog;
+
+    public string ProductName { get; set; } = "";
+    public string UomCode { get; set; } = "PCS";
+    public string? HsnCode { get; set; }
+    public decimal GstRate { get; set; }
+    public decimal CessRate { get; set; }
+    public bool IsPriceInclusiveOfTax { get; set; } = true;
+    public decimal CostPrice { get; set; }
+    public decimal Mrp { get; set; }
+    public bool IsWeighed { get; set; }
+
+    public decimal Quantity { get; set; }
+
+    /// <summary>The rate as parked, including any the cashier had already negotiated down.</summary>
+    public decimal UnitPrice { get; set; }
+
+    public HeldBill? Bill { get; set; }
 }

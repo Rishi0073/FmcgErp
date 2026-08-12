@@ -251,7 +251,7 @@ public class ViewModelQueryTests : IAsyncLifetime
                 _services.GetRequiredService<IPricingService>(),
                 _services.GetRequiredService<IBillingService>(),
                 new FakePrintService(), new FakeDialogService(), _session,
-                new FakeAppSettings(), Factory),
+                new FakeAppSettings(), new HeldBillService(Factory), Factory),
             new ProductsViewModel(Factory, _session, new FakeAppSettings()),
             new DashboardViewModel(Factory, _session),
             new SettingsViewModel(
@@ -298,6 +298,7 @@ public class ViewModelQueryTests : IAsyncLifetime
             new FakeDialogService(),
             _session,
             new FakeAppSettings(),
+            new HeldBillService(Factory),
             Factory);
 
         await vm.LoadAsync();

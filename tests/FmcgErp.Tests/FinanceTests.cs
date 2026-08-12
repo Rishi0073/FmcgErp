@@ -83,6 +83,7 @@ public class FinanceTests : IAsyncLifetime
         new FakeDialogService(),
         _session,
         new FakeAppSettings(),
+        new HeldBillService(Factory),
         Factory);
 
     /// <summary>A ₹10,000 bill: 3,000 cash, 2,000 UPI, 5,000 left on the customer's account.</summary>

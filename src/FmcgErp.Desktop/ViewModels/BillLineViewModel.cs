@@ -31,6 +31,8 @@ public partial class BillLineViewModel : ObservableObject, IBillLineInput
         _name = product.Name;
         _quantity = quantity;
         _unitPrice = unitPrice;
+
+        SeedValidationBaseline();
     }
 
     /// <summary>
@@ -52,6 +54,35 @@ public partial class BillLineViewModel : ObservableObject, IBillLineInput
         _name = name?.Trim() ?? "";
         _unitPrice = unitPrice;
         _quantity = quantity;
+
+        SeedValidationBaseline();
+    }
+
+    /// <summary>
+    /// Rebuilds a line from a bill that was parked to the database, keeping the rate exactly as
+    /// the cashier left it rather than re-pricing it on the way back in.
+    /// </summary>
+    public static BillLineViewModel Restored(HeldBillLine line) => new(line);
+
+    private BillLineViewModel(HeldBillLine line)
+    {
+        Origin = line.Origin;
+        ProductId = line.ProductId;
+        IsQuickSale = line.IsQuickSale;
+        UomCode = line.UomCode;
+        IsWeighed = line.IsWeighed;
+        HsnCode = line.HsnCode;
+        GstRate = line.GstRate;
+        CessRate = line.CessRate;
+        IsPriceInclusiveOfTax = line.IsPriceInclusiveOfTax;
+        CostPrice = line.CostPrice;
+        Mrp = line.Mrp;
+
+        _name = line.ProductName;
+        _quantity = line.Quantity;
+        _unitPrice = line.UnitPrice;
+
+        SeedValidationBaseline();
     }
 
     public int? ProductId { get; }
@@ -79,8 +110,67 @@ public partial class BillLineViewModel : ObservableObject, IBillLineInput
 
     [ObservableProperty] private decimal _quantity;
 
+    /// <summary>
+    /// The last figures that were actually valid. A cell edit producing a negative or
+    /// unparseable value falls back to these rather than silently billing at zero.
+    ///
+    /// Recorded once the new value has been accepted, not before it: reading the outgoing value
+    /// on the way in leaves the tracker one edit behind, so a rejected entry reverts to the
+    /// figure before last instead of the one on screen.
+    /// </summary>
+    private decimal _lastValidPrice;
+    private decimal _lastValidQuantity = 1m;
+
+    /// <summary>
+    /// Called from every constructor. They assign the backing fields directly, which does not run
+    /// the change handlers — without this the tracker would still hold zero, and the first
+    /// rejected edit would revert to nothing instead of the figure the line was created with.
+    /// </summary>
+    private void SeedValidationBaseline()
+    {
+        if (_unitPrice >= 0m) _lastValidPrice = _unitPrice;
+        if (_quantity > 0m) _lastValidQuantity = _quantity;
+    }
+
+    partial void OnUnitPriceChanged(decimal value)
+    {
+        if (value >= 0m)
+        {
+            _lastValidPrice = value;
+            PriceError = null;
+            return;
+        }
+
+        // Reverting re-enters this method with a good value, which clears the message — so the
+        // message is set afterwards, or it would never survive to be shown.
+        UnitPrice = _lastValidPrice;
+        PriceError = "A price cannot be negative.";
+    }
+
+    partial void OnQuantityChanged(decimal value)
+    {
+        if (value > 0m)
+        {
+            _lastValidQuantity = value;
+            PriceError = null;
+            return;
+        }
+
+        Quantity = _lastValidQuantity > 0m ? _lastValidQuantity : 1m;
+        PriceError = "A quantity must be more than zero.";
+    }
+
+    /// <summary>Set when an edit was rejected, so the screen can say why.</summary>
+    [ObservableProperty] private string? _priceError;
+
     /// <summary>Set by the parent bill after every recalculation.</summary>
     [ObservableProperty] private decimal _lineTotal;
+
+    /// <summary>
+    /// Which of the product's three bands this line's rate came from, so the tier hotkey knows
+    /// where it is in the cycle. Internal only — never printed.
+    /// </summary>
+    public PriceTier PriceTier { get; set; } = PriceTier.Retail;
 
     // No discount at the line: the counter negotiates by editing the rate instead.
     public DiscountType DiscountType => DiscountType.None;

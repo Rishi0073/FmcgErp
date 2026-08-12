@@ -92,6 +92,7 @@ public partial class App : Application
         services.AddSingleton<IProductService, ProductService>();
         services.AddSingleton<IProductCsvService, ProductCsvService>();
         services.AddSingleton<IBillingService, BillingService>();
+        services.AddSingleton<IHeldBillService, HeldBillService>();
         services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
         services.AddSingleton<ISalesHistoryService, SalesHistoryService>();
         services.AddSingleton<IVoucherService, VoucherService>();

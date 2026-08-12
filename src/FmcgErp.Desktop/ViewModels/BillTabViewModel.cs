@@ -105,6 +105,12 @@ public partial class BillTabViewModel : ObservableObject
     public bool IsEmpty => Lines.Count == 0;
 
     public bool IsHeld => Status == BillStatus.Held;
+
+    /// <summary>
+    /// Identifies this cart's parked copy in the database. Kept across hold/resume cycles so
+    /// re-holding replaces the same row rather than leaving a second, diverging copy behind.
+    /// </summary>
+    public Guid? HeldSessionId { get; set; }
     public bool IsCompleted => Status == BillStatus.Completed;
 
     /// <summary>True when the selected customer is carrying dues worth warning about.</summary>

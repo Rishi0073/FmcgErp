@@ -27,6 +27,7 @@ public partial class BillingViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ISessionService _session;
     private readonly IAppSettings _settings;
+    private readonly IHeldBillService _heldBills;
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
 
     private CancellationTokenSource? _searchCts;
@@ -39,8 +40,10 @@ public partial class BillingViewModel : ObservableObject
         IDialogService dialogs,
         ISessionService session,
         IAppSettings settings,
+        IHeldBillService heldBills,
         IDbContextFactory<AppDbContext> dbFactory)
     {
+        _heldBills = heldBills;
         _lookup = lookup;
         _pricing = pricing;
         _billing = billing;
@@ -73,6 +76,9 @@ public partial class BillingViewModel : ObservableObject
     public bool IsGstEnabled => _session.IsGstEnabled;
     public bool CanCloseTab => Tabs.Count > 1;
 
+    public int CompanyId => _session.CompanyId;
+    public int WarehouseId => _session.WarehouseId;
+
     // ───────────────────────── held bills ─────────────────────────
 
     public IEnumerable<BillTabViewModel> HeldBills => Tabs.Where(t => t.IsHeld);
@@ -100,6 +106,24 @@ public partial class BillingViewModel : ObservableObject
         ActiveTab = tab;
         IsHeldPanelOpen = false;
         RefreshHeld();
+
+        // The parked copy has served its purpose; the live tab is the bill again. Its session id
+        // is kept so re-holding overwrites the same row instead of accumulating copies.
+        _ = ReleaseParkedCopyAsync(tab);
+    }
+
+    private async Task ReleaseParkedCopyAsync(BillTabViewModel tab)
+    {
+        if (tab.HeldSessionId is not Guid session) return;
+
+        try
+        {
+            await _heldBills.DeleteAsync(_session.CompanyId, session);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not clear the parked copy of a resumed bill");
+        }
     }
 
     private void RefreshHeld()
@@ -238,6 +262,23 @@ public partial class BillingViewModel : ObservableObject
     partial void OnLastSoldHintChanged(string? value) =>
         OnPropertyChanged(nameof(HasLastSoldHint));
 
+    /// <summary>The rate behind the hint, so the cashier can take it in one click if they want it.</summary>
+    [ObservableProperty] private decimal? _lastSoldPrice;
+
+    /// <summary>
+    /// Applies the price this customer last paid to the selected line. A deliberate act — the
+    /// hint alone never changes a rate, because last time is not automatically this time.
+    /// </summary>
+    [RelayCommand]
+    public void UseLastPrice()
+    {
+        if (ActiveTab?.SelectedLine is not { } line) return;
+        if (LastSoldPrice is not decimal price || price <= 0m) return;
+
+        line.UnitPrice = price;
+        ActiveTab.Recalculate();
+    }
+
     public async Task RefreshLastSoldPriceAsync(ISalesHistoryService history)
     {
         var tab = ActiveTab;
@@ -246,6 +287,7 @@ public partial class BillingViewModel : ObservableObject
         if (tab?.Customer is null || line?.ProductId is not int productId)
         {
             LastSoldHint = null;
+            LastSoldPrice = null;
             return;
         }
 
@@ -254,6 +296,9 @@ public partial class BillingViewModel : ObservableObject
             var last = await history.GetLastSoldPriceAsync(
                 _session.CompanyId, tab.Customer.Id, productId);
 
+            // Never bought before is a real answer, and a blank hint says it better than a
+            // misleading figure would.
+            LastSoldPrice = last?.UnitPrice;
             LastSoldHint = last is null
                 ? null
                 : $"Last sold to {tab.Customer.Name} at ₹{last.UnitPrice:N2} " +
@@ -263,6 +308,7 @@ public partial class BillingViewModel : ObservableObject
         {
             Log.Warning(ex, "Could not read the last sold price");
             LastSoldHint = null;
+            LastSoldPrice = null;
         }
     }
 
@@ -390,7 +436,58 @@ public partial class BillingViewModel : ObservableObject
 
         Customers.Clear();
         foreach (var party in parties) Customers.Add(party);
+
+        // Bills parked before the last shutdown come back as held tabs. Done once: the guard
+        // stops a second visit to the billing screen duplicating them.
+        if (!_restoredHeldBills)
+        {
+            _restoredHeldBills = true;
+            await RestoreHeldBillsAsync();
+        }
     }
+
+    private bool _restoredHeldBills;
+
+    // ───────────────────────── price tier ─────────────────────────
+
+    /// <summary>
+    /// Cycles the selected line between the product's three stored prices. Per line, not per
+    /// bill: a shop occasionally gets one item at a different band, and the rest of the bill
+    /// should not move with it. Nothing here touches the product's saved prices.
+    /// </summary>
+    [RelayCommand]
+    public async Task CycleLinePriceTierAsync()
+    {
+        var line = ActiveTab?.SelectedLine;
+        if (line?.ProductId is not int productId) return;
+
+        var product = await _lookup.GetByIdAsync(
+            _session.CompanyId, _session.WarehouseId, productId);
+        if (product is null) return;
+
+        // Wholesale → Retail → Feriwala → Wholesale, starting from whichever the current rate
+        // matches; an edited rate that matches none of them starts the cycle at Wholesale.
+        var next = line.PriceTier switch
+        {
+            PriceTier.Wholesale => PriceTier.Retail,
+            PriceTier.Retail => PriceTier.Feriwala,
+            _ => PriceTier.Wholesale,
+        };
+
+        line.UnitPrice = _pricing.GetUnitPrice(ToProduct(product), next);
+        line.PriceTier = next;
+        ActiveTab!.Recalculate();
+
+        LineTierHint = $"{next} rate applied to {line.DisplayName}";
+    }
+
+    /// <summary>Tells the cashier which band the selected line is now on. Never printed.</summary>
+    [ObservableProperty] private string? _lineTierHint;
+
+    public bool HasLineTierHint => !string.IsNullOrEmpty(LineTierHint);
+
+    partial void OnLineTierHintChanged(string? value) =>
+        OnPropertyChanged(nameof(HasLineTierHint));
 
     // ───────────────────────── tabs ─────────────────────────
 
@@ -449,13 +546,97 @@ public partial class BillingViewModel : ObservableObject
 
     /// <summary>Parks the current bill and opens a fresh one for the next customer.</summary>
     [RelayCommand]
-    private void HoldBill()
+    private async Task HoldBillAsync()
     {
         if (ActiveTab is null || ActiveTab.IsEmpty) return;
 
-        ActiveTab.Status = BillStatus.Held;
-        ActiveTab.HeldAtUtc = DateTime.UtcNow;
+        var tab = ActiveTab;
+        tab.Status = BillStatus.Held;
+        tab.HeldAtUtc = DateTime.UtcNow;
+
+        // Parked to the database as well as the tab strip, so the order survives the application
+        // being closed with a customer still waiting on it.
+        try
+        {
+            var draft = tab.ToDraft(_session.CompanyId, _session.WarehouseId, _session.User?.Id);
+            tab.HeldSessionId = await _heldBills.HoldAsync(
+                _session.CompanyId, draft, tab.HeldSessionId, _session.User?.Id);
+        }
+        catch (Exception ex)
+        {
+            // The tab is still held on screen; only the crash-proofing failed.
+            Log.Error(ex, "Could not persist the held bill");
+        }
+
         NewBill();
+        RefreshHeld();
+    }
+
+    /// <summary>
+    /// Brings back bills parked before the application was last closed. Called once at startup;
+    /// each becomes a held tab exactly as it was left.
+    /// </summary>
+    public async Task RestoreHeldBillsAsync()
+    {
+        if (_session.CompanyId == 0) return;
+
+        try
+        {
+            var parked = await _heldBills.GetHeldAsync(_session.CompanyId);
+
+            foreach (var summary in parked)
+            {
+                var stored = await _heldBills.GetAsync(_session.CompanyId, summary.SessionId);
+                if (stored is null) continue;
+
+                var tab = new BillTabViewModel(
+                    _session.IsGstEnabled,
+                    _session.Company?.StateCode ?? "",
+                    _settings.ScanIncrementsQuantity)
+                {
+                    Status = BillStatus.Held,
+                    HeldAtUtc = stored.HeldAtUtc,
+                    HeldSessionId = stored.SessionId,
+                    PriceTier = stored.PriceTier,
+                    Customer = Customers.FirstOrDefault(c => c.Id == stored.CustomerId),
+                };
+
+                foreach (var line in stored.Lines)
+                {
+                    tab.Add(line.ProductId is null
+                        ? new BillLineViewModel(line.ProductName, line.UnitPrice, line.Quantity)
+                        : BillLineViewModel.Restored(line));
+                }
+
+                Tabs.Add(tab);
+            }
+
+            RefreshHeld();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not restore held bills");
+        }
+    }
+
+    /// <summary>Discards a parked bill for good, on the cashier's explicit say-so.</summary>
+    public async Task DeleteHeldBillAsync(BillTabViewModel tab)
+    {
+        try
+        {
+            if (tab.HeldSessionId is Guid session)
+                await _heldBills.DeleteAsync(_session.CompanyId, session);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not delete the held bill");
+        }
+
+        Tabs.Remove(tab);
+        if (Tabs.Count == 0) NewBill();
+        else if (ReferenceEquals(ActiveTab, tab)) ActiveTab = Tabs[0];
+
+        IsHeldPanelOpen = false;
         RefreshHeld();
     }
 

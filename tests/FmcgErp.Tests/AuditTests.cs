@@ -82,6 +82,7 @@ public class AuditTests : IAsyncLifetime
         new FakeDialogService(),
         _session,
         settings ?? new FakeAppSettings(),
+        new HeldBillService(Factory),
         Factory);
 
     private async Task<ProductLookup> LaysAsync()

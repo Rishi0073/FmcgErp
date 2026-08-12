@@ -81,6 +81,71 @@ public partial class BillingView : UserControl
         FocusSearch();
     }
 
+    // ───────────────────────── history ─────────────────────────
+
+    private async void OnCustomerHistoryClick(object sender, RoutedEventArgs e) =>
+        await ShowCustomerHistoryAsync();
+
+    /// <summary>
+    /// What this customer has bought before. Opens over the bill and changes nothing on it —
+    /// the cashier decides for themselves whether an old rate is still the right one.
+    /// </summary>
+    private async Task ShowCustomerHistoryAsync()
+    {
+        if (Vm?.ActiveTab?.Customer is not { } customer) return;
+
+        var history = App.Services.GetRequiredService<ISalesHistoryService>();
+        var purchases = await history.GetCustomerPurchasesAsync(
+            Vm.CompanyId, customer.Id);
+
+        HistoryDialog.ForCustomer(customer.Name, purchases)
+            .ShowDialogOver(Window.GetWindow(this));
+
+        FocusSearch();
+    }
+
+    private async void OnPriceHistoryClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm?.ActiveTab?.SelectedLine?.ProductId is not int productId) return;
+
+        var history = App.Services.GetRequiredService<ISalesHistoryService>();
+        var lookup = App.Services.GetRequiredService<IProductLookupService>();
+
+        var product = await lookup.GetByIdAsync(Vm.CompanyId, Vm.WarehouseId, productId);
+        if (product is null) return;
+
+        var entries = await history.GetPriceHistoryAsync(Vm.CompanyId, productId);
+
+        HistoryDialog.ForProduct(product, entries)
+            .ShowDialogOver(Window.GetWindow(this));
+
+        FocusSearch();
+    }
+
+    // ───────────────────────── held bills ─────────────────────────
+
+    /// <summary>
+    /// Discards a parked bill. Always confirmed: the cashier is throwing away an order somebody
+    /// already spent time ringing up.
+    /// </summary>
+    private async void OnDeleteHeldClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null || sender is not Button { DataContext: BillTabViewModel tab }) return;
+
+        e.Handled = true;
+
+        var answer = MessageBox.Show(Window.GetWindow(this),
+            $"Delete the held bill for {tab.CustomerLabel}?\n\n" +
+            $"{tab.ItemCount} item(s), {tab.Total:N2}. This cannot be undone.",
+            "Delete held bill", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            MessageBoxResult.No);
+
+        if (answer != MessageBoxResult.Yes) return;
+
+        await Vm.DeleteHeldBillAsync(tab);
+        FocusSearch();
+    }
+
     // ───────────────────────── unknown barcode ─────────────────────────
 
     private async void OnUnknownAddProductClick(object sender, RoutedEventArgs e)
@@ -380,6 +445,23 @@ public partial class BillingView : UserControl
                     if (shift) Vm.PreviousBillCommand.Execute(null);
                     else Vm.NextBillCommand.Execute(null);
                     FocusSearch();
+                    return;
+
+                // Ctrl+S cycles the selected line through the product's three bands. Not a save
+                // shortcut here: this application saves a bill through payment, never Ctrl+S.
+                case Key.S:
+                    e.Handled = true;
+                    await Vm.CycleLinePriceTierCommand.ExecuteAsync(null);
+                    return;
+
+                case Key.Q:
+                    e.Handled = true;
+                    EditSelectedCell(2);          // straight into the quantity cell
+                    return;
+
+                case Key.H:
+                    e.Handled = true;
+                    await ShowCustomerHistoryAsync();
                     return;
             }
         }

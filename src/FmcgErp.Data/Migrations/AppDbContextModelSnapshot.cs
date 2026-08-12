@@ -234,6 +234,109 @@ namespace FmcgErp.Data.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("FmcgErp.Domain.HeldBill", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CustomerName")
+                        .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("HeldAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PriceTier")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("SessionId")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "HeldAtUtc");
+
+                    b.ToTable("HeldBills");
+                });
+
+            modelBuilder.Entity("FmcgErp.Domain.HeldBillLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("CessRate")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("CostPrice")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("GstRate")
+                        .HasColumnType("REAL");
+
+                    b.Property<long>("HeldBillId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("HsnCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsPriceInclusiveOfTax")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsQuickSale")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsWeighed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Mrp")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("Origin")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Quantity")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("UnitPrice")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("UomCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HeldBillId");
+
+                    b.ToTable("HeldBillLines");
+                });
+
             modelBuilder.Entity("FmcgErp.Domain.NumberSeries", b =>
                 {
                     b.Property<int>("Id")
@@ -1109,6 +1212,27 @@ namespace FmcgErp.Data.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("FmcgErp.Domain.HeldBill", b =>
+                {
+                    b.HasOne("FmcgErp.Domain.Party", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("FmcgErp.Domain.HeldBillLine", b =>
+                {
+                    b.HasOne("FmcgErp.Domain.HeldBill", "Bill")
+                        .WithMany("Lines")
+                        .HasForeignKey("HeldBillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bill");
+                });
+
             modelBuilder.Entity("FmcgErp.Domain.PartyPayment", b =>
                 {
                     b.HasOne("FmcgErp.Domain.Party", "Party")
@@ -1231,6 +1355,11 @@ namespace FmcgErp.Data.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("FmcgErp.Domain.HeldBill", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("FmcgErp.Domain.PartyPayment", b =>

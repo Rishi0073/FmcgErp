@@ -73,6 +73,7 @@ public class PricingAndCsvTests : IAsyncLifetime
         new FakeDialogService(),
         _session,
         new FakeAppSettings(),
+        new HeldBillService(Factory),
         Factory);
 
     /// <summary>Lays 50g priced 17 wholesale / 18 retail / 16 feriwala, as in the brief.</summary>

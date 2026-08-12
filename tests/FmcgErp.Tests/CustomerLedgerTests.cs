@@ -73,6 +73,7 @@ public class CustomerLedgerTests : IAsyncLifetime
         new FakeDialogService(),
         _session,
         new FakeAppSettings(),
+        new HeldBillService(Factory),
         Factory);
 
     /// <summary>Bills 10 units to the seeded wholesale shop, tendering nothing.</summary>
