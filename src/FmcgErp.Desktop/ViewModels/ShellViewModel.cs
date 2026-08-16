@@ -8,6 +8,7 @@ public enum ShellPage
 {
     Dashboard,
     Billing,
+    BillHistory,
     Customers,
     Finance,
     Feriwalas,
@@ -29,7 +30,8 @@ public partial class ShellViewModel : ObservableObject
         DashboardViewModel dashboard,
         SettingsViewModel settings,
         CustomersViewModel customers,
-        FinanceViewModel finance)
+        FinanceViewModel finance,
+        BillHistoryViewModel billHistory)
     {
         _theme = theme;
         _session = session;
@@ -40,6 +42,7 @@ public partial class ShellViewModel : ObservableObject
         Settings = settings;
         Customers = customers;
         Finance = finance;
+        BillHistory = billHistory;
     }
 
     public BillingViewModel Billing { get; }
@@ -48,6 +51,7 @@ public partial class ShellViewModel : ObservableObject
     public SettingsViewModel Settings { get; }
     public CustomersViewModel Customers { get; }
     public FinanceViewModel Finance { get; }
+    public BillHistoryViewModel BillHistory { get; }
 
     // Billing opens first: it is what the app is for.
     [ObservableProperty] private ShellPage _currentPage = ShellPage.Billing;
@@ -57,6 +61,12 @@ public partial class ShellViewModel : ObservableObject
     public string UserName => _session.User?.FullName ?? "";
     public string UserRole => _session.User?.Role.ToString() ?? "";
 
+    /// <summary>Only an Owner/Admin can hop between shops — a cashier has no reason to.</summary>
+    public bool CanSwitchShop => _session.Can(FmcgErp.Domain.UserRole.Admin);
+
+    /// <summary>True while any open bill has items on it, so switching shop can warn first.</summary>
+    public bool HasUnfinishedBill => Billing.Tabs.Any(t => !t.IsEmpty);
+
     public bool IsDashboard => CurrentPage == ShellPage.Dashboard;
     public bool IsBilling => CurrentPage == ShellPage.Billing;
     public bool IsProducts => CurrentPage == ShellPage.Products;
@@ -64,6 +74,7 @@ public partial class ShellViewModel : ObservableObject
     public bool IsCustomers => CurrentPage == ShellPage.Customers;
 
     public bool IsFinance => CurrentPage == ShellPage.Finance;
+    public bool IsBillHistory => CurrentPage == ShellPage.BillHistory;
 
     /// <summary>True for the sections that are still to be built, which show a placeholder.</summary>
     public bool IsPlaceholder =>
@@ -99,6 +110,7 @@ public partial class ShellViewModel : ObservableObject
         if (page == ShellPage.Products) await Products.LoadAsync();
         if (page == ShellPage.Customers) await Customers.LoadAsync();
         if (page == ShellPage.Finance) await Finance.LoadAsync();
+        if (page == ShellPage.BillHistory) await BillHistory.LoadAsync();
     }
 
     partial void OnCurrentPageChanged(ShellPage value)

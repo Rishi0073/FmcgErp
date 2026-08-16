@@ -9,6 +9,8 @@
     <conv:ZeroToVisibilityConverter x:Key="ZeroToVisibility" />
     <conv:BoolToBrushConverter x:Key="BoolToBrush" />
     <conv:EnumEqualsConverter x:Key="EnumEquals" />
+    <conv:UtcToLocalStringConverter x:Key="UtcToLocal" />
+    <conv:ProductTilePriceConverter x:Key="ProductTilePrice" />
 
     <!-- ══════════════ TYPE ══════════════
          Segoe UI Variable is the Windows 11 UI face and falls back cleanly on Windows 10.
@@ -41,6 +43,19 @@
 
     <!-- Kept under the old name so existing views keep rendering. -->
     <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource Label}" />
+
+    <!-- Uppercase card heading, e.g. "PRICING" or "BARCODES" — the accent-coloured sibling of
+         Label, used across the product, edit-bill and bill-detail forms. -->
+    <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource Label}">
+        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="Foreground" Value="{DynamicResource App.Accent}" />
+    </Style>
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+    </Style>
 
     <Style x:Key="Muted" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource App.Font}" />

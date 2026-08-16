@@ -3,10 +3,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using FmcgErp.Core.Catalog;
+using FmcgErp.Desktop.Services;
 using FmcgErp.Desktop.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using Serilog;
+using FmcgErp.Desktop.Localization;
 
 namespace FmcgErp.Desktop.Views;
 
@@ -60,21 +62,20 @@ public partial class ProductsView : UserControl
         if (Vm is null) return;
 
         var products = App.Services.GetRequiredService<IProductService>();
+        var companyId = App.Services.GetRequiredService<ISessionService>().CompanyId;
         var owner = Window.GetWindow(this);
 
         if (!await products.CanDeleteAsync(row.Id))
         {
             MessageBox.Show(owner,
-                $"'{row.Name}' appears on past bills, so deleting it would tear a hole in your " +
-                "records.\n\nOpen it and untick Active instead — it stops showing in search but " +
-                "stays on old bills and in reports.",
-                "Cannot delete", MessageBoxButton.OK, MessageBoxImage.Information);
+                Tr.Get("Product_DeleteBilledError").Replace("{Name}", row.Name),
+                Tr.Get("Product_CannotDelete"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (MessageBox.Show(owner,
-                $"Delete '{row.Name}' permanently?\n\nIt has never been billed, so nothing is lost.",
-                "Delete product", MessageBoxButton.YesNo, MessageBoxImage.Warning)
+                Tr.Get("Product_DeleteConfirm").Replace("{Name}", row.Name),
+                Tr.Get("Product_DeleteTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning)
             != MessageBoxResult.Yes)
         {
             return;
@@ -88,7 +89,7 @@ public partial class ProductsView : UserControl
         catch (Exception ex)
         {
             Log.Error(ex, "Could not delete product {Id}", row.Id);
-            MessageBox.Show(owner, ex.Message, "Cannot delete",
+            MessageBox.Show(owner, ex.Message, Tr.Get("Product_CannotDelete"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -105,7 +106,17 @@ public partial class ProductsView : UserControl
         if (dialog.Changed) await Vm.LoadAsync();
     }
 
-    // ───────────────────────── csv ─────────────────────────
+    // ───────────────────────── csv & tools ─────────────────────────
+
+    private async void OnTransliterateClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+        var dialog = new BulkTransliterateDialog { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true)
+        {
+            await Vm.LoadAsync();
+        }
+    }
 
     private async void OnImportClick(object sender, RoutedEventArgs e)
     {
@@ -113,7 +124,7 @@ public partial class ProductsView : UserControl
 
         var picker = new OpenFileDialog
         {
-            Title = "Import products",
+            Title = Tr.Get("Product_ImportCsvTitle"),
             Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
         };
 
@@ -136,17 +147,17 @@ public partial class ProductsView : UserControl
             foreach (var error in result.Errors) Log.Warning("CSV import: {Error}", error);
 
             MessageBox.Show(Window.GetWindow(this),
-                $"Added {result.Imported}, updated {result.Updated}." +
-                (result.Failed > 0 ? $"\n\n{result.Failed} row(s) were left out." : ""),
-                "Import finished", MessageBoxButton.OK,
+                Tr.Get("Product_ImportSuccessMsg").Replace("{Imported}", result.Imported.ToString()).Replace("{Updated}", result.Updated.ToString()) +
+                (result.Failed > 0 ? "\n\n" + Tr.Get("Product_ImportFailedCount").Replace("{Failed}", result.Failed.ToString()) : ""),
+                Tr.Get("Product_ImportSuccessTitle"), MessageBoxButton.OK,
                 result.Failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             Log.Error(ex, "CSV import failed");
             MessageBox.Show(Window.GetWindow(this),
-                $"The file could not be imported.\n\n{ex.Message}",
-                "Import failed", MessageBoxButton.OK, MessageBoxImage.Error);
+                Tr.Get("Product_ImportFailedMsg").Replace("{Error}", ex.Message),
+                Tr.Get("Product_ImportFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -156,7 +167,7 @@ public partial class ProductsView : UserControl
 
         var picker = new SaveFileDialog
         {
-            Title = "Export products",
+            Title = Tr.Get("Product_ExportCsvTitle"),
             Filter = "CSV files (*.csv)|*.csv",
             FileName = $"products-{DateTime.Now:yyyy-MM-dd}.csv",
         };
@@ -173,8 +184,8 @@ public partial class ProductsView : UserControl
         {
             Log.Error(ex, "CSV export failed");
             MessageBox.Show(Window.GetWindow(this),
-                $"The file could not be written.\n\n{ex.Message}",
-                "Export failed", MessageBoxButton.OK, MessageBoxImage.Error);
+                Tr.Get("Product_ExportFailedMsg").Replace("{Error}", ex.Message),
+                Tr.Get("Product_ExportFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -182,7 +193,7 @@ public partial class ProductsView : UserControl
     {
         var picker = new SaveFileDialog
         {
-            Title = "Save import template",
+            Title = Tr.Get("Product_SaveTemplateTitle"),
             Filter = "CSV files (*.csv)|*.csv",
             FileName = "product-import-template.csv",
         };

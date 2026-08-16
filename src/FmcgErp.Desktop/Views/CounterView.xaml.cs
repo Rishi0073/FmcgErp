@@ -9,6 +9,7 @@ using FmcgErp.Desktop.ViewModels;
 using FmcgErp.Domain;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
+using FmcgErp.Desktop.Localization;
 
 namespace FmcgErp.Desktop.Views;
 
@@ -116,9 +117,8 @@ public partial class CounterView : UserControl
         // Nothing matched. Say so without a modal that would swallow the next scan.
         var choice = MessageBox.Show(
             Window.GetWindow(this),
-            $"Barcode not found:\n\n{code}\n\nAdd it as a new product?\n\n" +
-            "Yes — open the product form.\nNo — search for it instead.",
-            "Barcode not found", MessageBoxButton.YesNoCancel, MessageBoxImage.Question,
+            string.Format(Tr.Get("Billing_BarcodeNotFoundMessage"), code),
+            Tr.Get("Billing_BarcodeNotFoundTitle"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question,
             MessageBoxResult.No);
 
         if (choice == MessageBoxResult.Yes)
@@ -215,6 +215,25 @@ public partial class CounterView : UserControl
         await Vm.RefreshLastSoldPriceAsync(App.Services.GetRequiredService<ISalesHistoryService>());
     }
 
+    /// <summary>Picking a customer adopts their type, which in turn re-prices the bill — the
+    /// type change below does the actual repricing; this only fetches their old dues.</summary>
+    private async void OnCustomerSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Vm is null || !IsLoaded) return;
+        await Vm.RefreshCustomerDuesAsync();
+    }
+
+    /// <summary>
+    /// Re-prices every catalogue line already on the bill onto the newly selected type —
+    /// whether the cashier changed it directly or it followed automatically from picking a
+    /// customer of a different type.
+    /// </summary>
+    private async void OnPriceTierSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Vm is null || !IsLoaded) return;
+        await Vm.RepriceActiveTabAsync();
+    }
+
     private void OnQuickQuantityClick(object sender, RoutedEventArgs e)
     {
         if (Vm is null || sender is not Button { Tag: decimal amount }) return;
@@ -238,8 +257,8 @@ public partial class CounterView : UserControl
         var held = Vm.HeldBills.ToList();
         if (held.Count == 0)
         {
-            MessageBox.Show(Window.GetWindow(this), "No bills are on hold.",
-                "Unhold", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Window.GetWindow(this), Tr.Get("Billing_NoBillsOnHold"),
+                Tr.Get("Billing_UnholdTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -273,7 +292,7 @@ public partial class CounterView : UserControl
         {
             Log.Error(ex, "Could not create category {Name}", dialog.CategoryName);
             MessageBox.Show(Window.GetWindow(this), ex.Message,
-                "New category", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Tr.Get("Category_NewTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -307,7 +326,7 @@ public partial class CounterView : UserControl
         {
             Log.Error(ex, "Could not update category {Id}", categoryId);
             MessageBox.Show(Window.GetWindow(this), ex.Message,
-                "Category", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Tr.Get("Category_Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -384,8 +403,8 @@ public partial class CounterView : UserControl
         if (Vm.ActiveTab.IsEmpty)
         {
             MessageBox.Show(Window.GetWindow(this),
-                "There is nothing on this bill yet.",
-                "Payment", MessageBoxButton.OK, MessageBoxImage.Information);
+                Tr.Get("Billing_CartEmpty"),
+                Tr.Get("Payment_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -491,10 +510,9 @@ public partial class CounterView : UserControl
                 await TakePaymentAsync();
                 break;
 
-            // Save and print is the same act as taking payment: the receipt comes off the
-            // completion screen, so there is one path to a finished bill rather than two.
             case "F9":
-                await TakePaymentAsync();
+                await App.Services.GetRequiredService<ShellViewModel>()
+                    .NavigateAsync(ShellPage.BillHistory);
                 break;
 
             case "F10":
@@ -526,5 +544,13 @@ public partial class CounterView : UserControl
             Vm.ActiveTab.SelectedLine, LinesGrid.Columns[columnIndex]);
         LinesGrid.Focus();
         LinesGrid.BeginEdit();
+    }
+
+    private async void OnPriceTierChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Vm != null && e.RemovedItems.Count > 0)
+        {
+            await Vm.RepriceActiveTabAsync();
+        }
     }
 }

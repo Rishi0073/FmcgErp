@@ -93,6 +93,8 @@ public class HeldBillService : IHeldBillService
                 IsQuickSale = line.IsQuickSale,
                 Origin = line.Origin,
                 ProductName = line.ProductName,
+                ProductNameHindi = line.ProductNameHindi,
+                ProductNameTamil = line.ProductNameTamil,
                 UomCode = line.UomCode,
                 HsnCode = line.HsnCode,
                 GstRate = line.GstRate,

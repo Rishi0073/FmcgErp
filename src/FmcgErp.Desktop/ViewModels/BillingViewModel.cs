@@ -5,6 +5,7 @@ using FmcgErp.Core.Billing;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Core.Sales;
 using FmcgErp.Data;
+using FmcgErp.Desktop.Localization;
 using FmcgErp.Desktop.Services;
 using FmcgErp.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -463,6 +464,20 @@ public partial class BillingViewModel : ObservableObject
 
     private bool _restoredHeldBills;
 
+    /// <summary>
+    /// Wipes every trace of whichever shop was open before so switching shops or signing out
+    /// cannot leave a previous session's bill on screen.
+    /// </summary>
+    public void ResetForNewSession()
+    {
+        Tabs.Clear();
+        Customers.Clear();
+        SearchResults.Clear();
+        StatusMessage = "";
+        _restoredHeldBills = false;
+        NewBill();
+    }
+
     // ───────────────────────── price tier ─────────────────────────
 
     /// <summary>
@@ -506,12 +521,25 @@ public partial class BillingViewModel : ObservableObject
 
     // ───────────────────────── tabs ─────────────────────────
 
+    /// <summary>
+    /// The languages a bill can be printed in, for the counter's per-bill picker. The shop's
+    /// Settings value only decides which one a new tab opens on — the cashier can change it for
+    /// this customer without changing anything for the next.
+    /// </summary>
+    public IReadOnlyList<BillLanguageOption> BillLanguages { get; } = new[]
+    {
+        new BillLanguageOption("en", "English"),
+        new BillLanguageOption("hi", "हिंदी"),
+        new BillLanguageOption("ta", "தமிழ்"),
+    };
+
     [RelayCommand]
     public void NewBill()
     {
         var tab = new BillTabViewModel(
             _session.IsGstEnabled, _session.Company?.StateCode ?? "",
-            _settings.ScanIncrementsQuantity);
+            _settings.ScanIncrementsQuantity,
+            Tr.ResolveCode(_settings.PrintLanguageCode));
 
         Tabs.Add(tab);
         ActiveTab = tab;
@@ -607,7 +635,8 @@ public partial class BillingViewModel : ObservableObject
                 var tab = new BillTabViewModel(
                     _session.IsGstEnabled,
                     _session.Company?.StateCode ?? "",
-                    _settings.ScanIncrementsQuantity)
+                    _settings.ScanIncrementsQuantity,
+                    Tr.ResolveCode(_settings.PrintLanguageCode))
                 {
                     Status = BillStatus.Held,
                     HeldAtUtc = stored.HeldAtUtc,
@@ -925,6 +954,37 @@ public partial class BillingViewModel : ObservableObject
         }
 
         ActiveTab.Reprice(id => rates.TryGetValue(id, out var rate) ? rate : null);
+    }
+
+    /// <summary>
+    /// Composes the active bill exactly as a save would, but writes nothing.
+    /// </summary>
+    public SalesInvoice? BuildDraftPreview(IReadOnlyList<BillDraftPayment> payments)
+    {
+        if (ActiveTab is null || ActiveTab.IsEmpty) return null;
+
+        var draft = ActiveTab.ToDraft(_session.CompanyId, _session.WarehouseId, _session.User?.Id);
+        draft.Payments = payments.ToList();
+
+        return _billing.BuildPreview(draft);
+    }
+
+    /// <summary>Prints a not-yet-saved draft bill.</summary>
+    public async Task<bool> PrintDraftAsync(SalesInvoice draftInvoice, bool? printUpiQr = null)
+    {
+        if (_session.Company is null) return false;
+
+        try
+        {
+            return await _print.PrintAsync(
+                _session.Company, draftInvoice, "PREVIEW — NOT A BILL", default, printUpiQr);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Printing the draft bill failed");
+            _dialogs.Warn($"The draft could not be printed.\n\n{ex.Message}", "Printing failed");
+            return false;
+        }
     }
 
     // ───────────────────────── checkout ─────────────────────────

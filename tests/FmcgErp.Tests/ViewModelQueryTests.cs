@@ -43,6 +43,7 @@ public class ViewModelQueryTests : IAsyncLifetime
         services.AddSingleton<IPricingService, PricingService>();
         services.AddSingleton<IProductLookupService, ProductLookupService>();
         services.AddSingleton<IBillingService, BillingService>();
+        services.AddSingleton<IBillHistoryService, BillHistoryService>();
         services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
         services.AddSingleton<IVoucherService, VoucherService>();
         services.AddSingleton<IFinancialSummaryService, FinancialSummaryService>();
@@ -242,6 +243,7 @@ public class ViewModelQueryTests : IAsyncLifetime
     [InlineData(ShellPage.Finance)]
     [InlineData(ShellPage.Feriwalas)]
     [InlineData(ShellPage.Reports)]
+    [InlineData(ShellPage.BillHistory)]
     public void EverySidebarEntryShowsSomething(ShellPage page)
     {
         var raised = new List<string?>();
@@ -266,7 +268,9 @@ public class ViewModelQueryTests : IAsyncLifetime
                 _services.GetRequiredService<IVoucherService>(),
                 _services.GetRequiredService<IFinancialSummaryService>(),
                 _services.GetRequiredService<ISalesReturnService>(),
-                _session, new FakeDialogService()));
+                _session, new FakeDialogService()),
+            new BillHistoryViewModel(
+                _services.GetRequiredService<IBillHistoryService>(), _session));
 
         // Park somewhere else first: assigning a property its existing value raises nothing,
         // and Billing is where the shell already starts.

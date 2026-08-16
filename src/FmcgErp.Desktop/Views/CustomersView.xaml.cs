@@ -1,4 +1,5 @@
 using System.Windows;
+using FmcgErp.Desktop.Localization;
 using System.Windows.Controls;
 using FmcgErp.Core.Ledger;
 using FmcgErp.Core.Sales;
@@ -68,8 +69,8 @@ public partial class CustomersView : UserControl
         {
             Log.Error(ex, "Could not repeat invoice {Id}", invoiceId);
             MessageBox.Show(Window.GetWindow(this),
-                $"That bill could not be repeated.\n\n{ex.Message}",
-                "Repeat bill", MessageBoxButton.OK, MessageBoxImage.Warning);
+                $"{Tr.Get("Customers_RepeatErrorText")}\n\n{ex.Message}",
+                Tr.Get("Customers_RepeatErrorTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

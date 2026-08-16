@@ -7,6 +7,7 @@ using FmcgErp.Core.Catalog;
 using FmcgErp.Desktop.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
+using FmcgErp.Desktop.Localization;
 
 namespace FmcgErp.Desktop.Views;
 
@@ -45,7 +46,7 @@ public partial class BarcodeDialog : Window
     {
         public int Id { get; init; }
         public string Barcode { get; set; } = "";
-        public string Status { get; init; } = "Active";
+        public string Status { get; init; } = Tr.Get("Barcode_Active") ?? "Active";
 
         public event PropertyChangedEventHandler? PropertyChanged;
     }
@@ -58,7 +59,7 @@ public partial class BarcodeDialog : Window
 
             _rows.Clear();
             foreach (var b in barcodes)
-                _rows.Add(new Row { Id = b.Id, Barcode = b.Barcode, Status = "Active" });
+                _rows.Add(new Row { Id = b.Id, Barcode = b.Barcode, Status = Tr.Get("Barcode_Active") ?? "Active" });
 
             UpdateEmptyState();
         }
@@ -140,8 +141,8 @@ public partial class BarcodeDialog : Window
         if (sender is not Button { DataContext: Row row }) return;
 
         if (MessageBox.Show(this,
-                $"Remove barcode {row.Barcode}?\n\nIt will no longer scan to this product.",
-                "Remove barcode", MessageBoxButton.YesNo, MessageBoxImage.Question)
+                Tr.Get("Barcode_RemoveConfirm").Replace("{Barcode}", row.Barcode),
+                Tr.Get("Barcode_RemoveTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question)
             != MessageBoxResult.Yes)
         {
             return;

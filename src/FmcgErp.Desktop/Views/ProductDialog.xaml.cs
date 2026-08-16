@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using Serilog;
+using FmcgErp.Desktop.Localization;
 
 namespace FmcgErp.Desktop.Views;
 
@@ -77,7 +78,7 @@ public partial class ProductDialog : Window
         // The live tile preview mirrors exactly what Visual Quick Billing will show, so the
         // name band updates as the counter types rather than only after Save.
         NameBox.TextChanged += (_, _) =>
-            PhotoPreviewName.Text = string.IsNullOrWhiteSpace(NameBox.Text) ? "Product name" : NameBox.Text;
+            PhotoPreviewName.Text = string.IsNullOrWhiteSpace(NameBox.Text) ? Tr.Get("Product_ProductName") : NameBox.Text;
 
         Loaded += async (_, _) =>
         {
@@ -117,8 +118,8 @@ public partial class ProductDialog : Window
 
     private void PrepareForNew()
     {
-        TitleText.Text = "Add product";
-        Title = "Add product";
+        TitleText.Text = Tr.Get("Product_AddTitle");
+        Title = Tr.Get("Product_AddTitle");
         EditButtons.Visibility = Visibility.Collapsed;
         AddButtons.Visibility = Visibility.Visible;
         LoadPhotoPreview();
@@ -140,14 +141,14 @@ public partial class ProductDialog : Window
 
         InternalBox.IsEnabled = !hasBarcode;
         InternalHint.Text = hasBarcode
-            ? "This product is found by its barcode(s), so it needs no Internal Search Number."
-            : "Only needed if this product has no barcode. Leave it blank and the lowest free number (1, 2, 3…) is used automatically.";
+            ? Tr.Get("Product_InternalHintWithBarcode")
+            : Tr.Get("Product_InternalHint");
     }
 
     private async Task LoadProductAsync(int id)
     {
-        TitleText.Text = "Edit product";
-        Title = "Edit product";
+        TitleText.Text = Tr.Get("Product_EditTitle");
+        Title = Tr.Get("Product_EditTitle");
         EditButtons.Visibility = Visibility.Visible;
         AddButtons.Visibility = Visibility.Collapsed;
 
@@ -155,6 +156,8 @@ public partial class ProductDialog : Window
         if (product is null) return;
 
         NameBox.Text = product.Name;
+        NameTamilBox.Text = product.NameTamil ?? "";
+        NameHindiBox.Text = product.NameHindi ?? "";
         WholesaleBox.Text = Format(product.WholesalePrice);
         RetailBox.Text = Format(product.RetailPrice);
         FeriwalaBox.Text = Format(product.FeriwalaPrice);
@@ -204,7 +207,7 @@ public partial class ProductDialog : Window
     {
         var picker = new OpenFileDialog
         {
-            Title = "Choose a product photo",
+            Title = Tr.Get("Product_ChoosePhoto"),
             Filter = "Images (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp",
         };
 
@@ -224,8 +227,8 @@ public partial class ProductDialog : Window
         catch (Exception ex)
         {
             Log.Warning(ex, "Could not copy product photo from {Path}", picker.FileName);
-            MessageBox.Show(this, $"That photo could not be used.\n\n{ex.Message}",
-                "Photo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, $"{Tr.Get("Product_PhotoError")}\n\n{ex.Message}",
+                Tr.Get("Product_Photo"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -289,7 +292,7 @@ public partial class ProductDialog : Window
 
         if (_barcodeRows.Any(r => r.Barcode.Trim().Equals(text, StringComparison.OrdinalIgnoreCase)))
         {
-            ShowBarcodeError("That barcode is already in this product's list.");
+            ShowBarcodeError(Tr.Get("Product_BarcodeAlreadyInList"));
             return;
         }
 
@@ -346,7 +349,7 @@ public partial class ProductDialog : Window
 
         if (_barcodeRows.Any(r => r != row && r.Barcode.Trim().Equals(text, StringComparison.OrdinalIgnoreCase)))
         {
-            ShowBarcodeError("That barcode is already in this product's list.");
+            ShowBarcodeError(Tr.Get("Product_BarcodeAlreadyInList"));
             row.Barcode = row.SavedBarcode;
             return;
         }
@@ -360,7 +363,7 @@ public partial class ProductDialog : Window
             }
             catch (BarcodeInUseException ex)
             {
-                ShowBarcodeError($"'{text}' is already assigned to {ex.ProductName}.");
+                ShowBarcodeError(Tr.Get("Product_BarcodeAssignedTo").Replace("{Barcode}", text).Replace("{Product}", ex.ProductName));
                 row.Barcode = row.SavedBarcode;
             }
             catch (Exception ex)
@@ -374,7 +377,7 @@ public partial class ProductDialog : Window
             var owner = await _products.FindBarcodeOwnerAsync(_session.CompanyId, text);
             if (owner is { } clash)
             {
-                ShowBarcodeError($"'{text}' is already assigned to {clash.ProductName}.");
+                ShowBarcodeError(Tr.Get("Product_BarcodeAssignedTo").Replace("{Barcode}", text).Replace("{Product}", clash.ProductName));
                 row.Barcode = row.SavedBarcode;
                 return;
             }
@@ -407,9 +410,8 @@ public partial class ProductDialog : Window
     private void OfferOpenExisting(string barcode, string productName, int productId)
     {
         var open = MessageBox.Show(this,
-            $"⚠ Barcode already used\n\n" +
-            $"This barcode is already assigned to:\n{productName}\n\nBarcode: {barcode}",
-            "Barcode already used", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            Tr.Get("Product_BarcodeAlreadyUsedMsg").Replace("{Product}", productName).Replace("{Barcode}", barcode),
+            Tr.Get("Product_BarcodeAlreadyUsedTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning,
             MessageBoxResult.No) == MessageBoxResult.Yes;
 
         if (open)
@@ -419,7 +421,7 @@ public partial class ProductDialog : Window
         }
         else
         {
-            ShowBarcodeError($"'{barcode}' is already assigned to {productName}.");
+            ShowBarcodeError(Tr.Get("Product_BarcodeAssignedTo").Replace("{Barcode}", barcode).Replace("{Product}", productName));
         }
     }
 
@@ -444,7 +446,7 @@ public partial class ProductDialog : Window
         var name = NameBox.Text.Trim();
         if (name.Length == 0)
         {
-            ShowError("Give the product a name.");
+            ShowError(Tr.Get("Product_ErrorNoName"));
             NameBox.Focus();
             return;
         }
@@ -455,7 +457,7 @@ public partial class ProductDialog : Window
 
         if (retail <= 0m && wholesale <= 0m && feriwala <= 0m)
         {
-            ShowError("Enter at least one price.");
+            ShowError(Tr.Get("Product_ErrorNoPrice"));
             RetailBox.Focus();
             return;
         }
@@ -485,6 +487,8 @@ public partial class ProductDialog : Window
         var input = new NewProduct
         {
             Name = name,
+            NameTamil = NameTamilBox.Text.Trim(),
+            NameHindi = NameHindiBox.Text.Trim(),
             RetailPrice = retail,
             WholesalePrice = wholesale,
             FeriwalaPrice = feriwala,
@@ -530,10 +534,8 @@ public partial class ProductDialog : Window
                 if (failed.Count > 0)
                 {
                     MessageBox.Show(this,
-                        $"'{name}' was saved, but these barcodes could not be attached because " +
-                        $"they were taken in the meantime:\n\n{string.Join("\n", failed)}\n\n" +
-                        "Add them from the product list once the conflict is sorted out.",
-                        "Some barcodes were not added", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        Tr.Get("Product_BarcodeConflictMsg").Replace("{Name}", name).Replace("{Failed}", string.Join("\n", failed)),
+                        Tr.Get("Product_BarcodeConflictTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
 
@@ -557,10 +559,8 @@ public partial class ProductDialog : Window
         catch (InternalNumberInUseException ex)
         {
             MessageBox.Show(this,
-                $"⚠ Internal Search Number already used\n\n" +
-                $"Number {ex.Number} is already assigned to:\n{ex.ProductName}\n\n" +
-                "Choose a different number, or leave it blank for the next free one.",
-                "Number already used", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Tr.Get("Product_InternalNumberAlreadyUsedMsg").Replace("{Number}", ex.Number.ToString()).Replace("{Product}", ex.ProductName),
+                Tr.Get("Product_InternalNumberAlreadyUsedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
 
             InternalBox.Focus();
             InternalBox.SelectAll();
@@ -590,6 +590,8 @@ public partial class ProductDialog : Window
     private void ResetForNextProduct()
     {
         NameBox.Clear();
+        NameTamilBox.Clear();
+        NameHindiBox.Clear();
         InternalBox.Clear();
         WholesaleBox.Clear();
         RetailBox.Clear();
@@ -630,11 +632,8 @@ public partial class ProductDialog : Window
 
         var answer = MessageBox.Show(
             this,
-            $"⚠ Product already exists\n\nA similar product already exists:\n\n{names}\n\n" +
-            "Open the existing product instead?\n\n" +
-            "Yes — open it.\n" +
-            "No — carry on and create this as a new product.",
-            "Similar product found",
+            Tr.Get("Product_SimilarExistsMsg").Replace("{Names}", names),
+            Tr.Get("Product_SimilarExistsTitle"),
             MessageBoxButton.YesNoCancel,
             MessageBoxImage.Question);
 
@@ -663,4 +662,22 @@ public partial class ProductDialog : Window
         int.TryParse(text?.Trim(), out var value) && value > 0 ? value : null;
 
     private void OnCancelClick(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    private void OnAITransliterateClick(object sender, RoutedEventArgs e)
+    {
+        var englishName = NameBox.Text.Trim();
+        if (string.IsNullOrEmpty(englishName))
+        {
+            ShowError(Tr.Get("Product_ErrorNoName"));
+            NameBox.Focus();
+            return;
+        }
+
+        var dialog = new TransliterateReviewDialog(englishName) { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            NameTamilBox.Text = dialog.TamilText;
+            NameHindiBox.Text = dialog.HindiText;
+        }
+    }
 }

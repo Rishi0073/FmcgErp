@@ -47,6 +47,15 @@ public sealed class FakePrintService : IPrintService
         return Task.FromResult(true);
     }
 
+    public List<decimal> UpiSlips { get; } = new();
+
+    public Task<bool> PrintUpiSlipAsync(Company company, UpiQrDetails qr,
+        CancellationToken ct = default)
+    {
+        UpiSlips.Add(qr.Amount);
+        return Task.FromResult(true);
+    }
+
     public Task TestPrintAsync(Company company, CancellationToken ct = default) =>
         Task.CompletedTask;
 
@@ -83,6 +92,7 @@ public sealed class FakeAppSettings : IAppSettings
     public bool OpenCashDrawer { get; set; }
     public bool ScanIncrementsQuantity { get; set; } = true;
     public InitialCursor InitialCursor { get; set; } = InitialCursor.Barcode;
+    public string PrintLanguageCode { get; set; } = "pos";
     public string? UpiId { get; set; }
     public string? UpiBusinessName { get; set; }
     public bool PrintUpiQrByDefault { get; set; }

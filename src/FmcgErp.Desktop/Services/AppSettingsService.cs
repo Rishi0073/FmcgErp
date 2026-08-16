@@ -31,6 +31,8 @@ public static class SettingKeys
 
     /// <summary>Comma-separated product ids starred for the Visual Quick Billing grid.</summary>
     public const string FavoriteProducts = "billing.visual.favorites";
+    public const string DisplayLanguage = "ui.display.language";
+    public const string PrintLanguage = "print.language";  // pos | en | ta | hi
 }
 
 /// <summary>Where the cursor starts on a new bill.</summary>
@@ -87,6 +89,9 @@ public interface IAppSettings
     string? UpiBusinessName { get; }
 
     bool PrintUpiQrByDefault { get; }
+
+    /// <summary>Language for printed receipts and invoices. "pos" means follow the UI language.</summary>
+    string PrintLanguageCode { get; }
 
     IReadOnlySet<int> FavoriteProductIds { get; }
     Task ToggleFavoriteProductAsync(int productId, CancellationToken ct = default);
@@ -174,6 +179,8 @@ public class AppSettingsService : IAppSettings
 
     // Off unless asked for: a shop with no UPI ID set up must not start printing empty QR blocks.
     public bool PrintUpiQrByDefault => GetBool(SettingKeys.PrintUpiQrByDefault);
+
+    public string PrintLanguageCode => Get(SettingKeys.PrintLanguage) ?? "pos";
 
     public IReadOnlySet<int> FavoriteProductIds => (Get(SettingKeys.FavoriteProducts) ?? "")
         .Split(',', StringSplitOptions.RemoveEmptyEntries)

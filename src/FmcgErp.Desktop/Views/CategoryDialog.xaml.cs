@@ -1,4 +1,5 @@
 using System.Windows;
+using FmcgErp.Desktop.Localization;
 
 namespace FmcgErp.Desktop.Views;
 
@@ -17,11 +18,11 @@ public partial class CategoryDialog : Window
 
         _isEdit = existingName is not null;
 
-        TitleText.Text = _isEdit ? "Edit category" : "New category";
+        TitleText.Text = _isEdit ? Tr.Get("Category_EditTitle") : Tr.Get("Category_NewTitle");
         Title = TitleText.Text;
         SubtitleText.Text = _isEdit
-            ? "Rename it, move it along the strip, or hide it from the counter."
-            : "It appears on the counter's category strip straight away.";
+            ? Tr.Get("Category_EditSubtitle")
+            : Tr.Get("Category_NewSubtitle");
 
         NameBox.Text = existingName ?? "";
         EditActions.Visibility = _isEdit ? Visibility.Visible : Visibility.Collapsed;
@@ -45,7 +46,7 @@ public partial class CategoryDialog : Window
         var name = NameBox.Text.Trim();
         if (name.Length == 0)
         {
-            ErrorText.Text = "Give the category a name.";
+            ErrorText.Text = Tr.Get("Category_NameError");
             ErrorText.Visibility = Visibility.Visible;
             NameBox.Focus();
             return;
@@ -69,9 +70,8 @@ public partial class CategoryDialog : Window
     private void OnHideClick(object sender, RoutedEventArgs e)
     {
         var confirm = MessageBox.Show(this,
-            "Hide this category from the counter?\n\n" +
-            "Every product in it stays exactly as it is — only the button disappears.",
-            "Hide category", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Tr.Get("Category_HideConfirm"),
+            Tr.Get("Category_HideTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (confirm != MessageBoxResult.Yes) return;
 

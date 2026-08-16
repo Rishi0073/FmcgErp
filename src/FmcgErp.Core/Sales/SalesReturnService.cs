@@ -262,6 +262,8 @@ public class SalesReturnService : ISalesReturnService
                 SalesInvoiceLineId = line.Id,
                 ProductId = line.ProductId,
                 ProductName = line.DisplayName,
+                ProductNameHindi = line.ProductNameHindi,
+                ProductNameTamil = line.ProductNameTamil,
                 UomCode = line.UomCode,
                 Quantity = item.Quantity,
                 UnitPrice = line.UnitPrice,
@@ -276,7 +278,8 @@ public class SalesReturnService : ISalesReturnService
         if (salesReturn.Settlement == ReturnSettlement.AgainstOutstanding
             && invoice.CustomerId is int customerId)
         {
-            var customer = await db.Parties.FirstOrDefaultAsync(p => p.Id == customerId, ct);
+            var customer = await db.Parties
+                .FirstOrDefaultAsync(p => p.Id == customerId && p.CompanyId == companyId, ct);
             if (customer is not null)
             {
                 var reduction = Math.Min(salesReturn.ReturnAmount, customer.OutstandingBalance);
@@ -322,8 +325,8 @@ public class SalesReturnService : ISalesReturnService
                 r.Id, r.ReturnNumber, r.InvoiceNumber, r.CustomerName, r.ReturnAmount,
                 r.Settlement, r.Reason, r.ReturnedAtUtc,
                 ItemCount = r.Lines.Count,
-                UserName = db.Users.Where(u => u.Id == r.UserId).Select(u => u.FullName)
-                    .FirstOrDefault(),
+                UserName = db.Users.Where(u => u.Id == r.UserId && u.CompanyId == companyId)
+                    .Select(u => u.FullName).FirstOrDefault(),
             })
             .ToListAsync(ct);
 

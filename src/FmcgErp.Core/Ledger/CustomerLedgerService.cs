@@ -607,8 +607,8 @@ public class CustomerLedgerService : ICustomerLedgerService
                 p.ReferenceNumber,
                 p.IsReversed,
                 p.ReversalReason,
-                UserName = db.Users.Where(u => u.Id == p.UserId).Select(u => u.FullName)
-                    .FirstOrDefault(),
+                UserName = db.Users.Where(u => u.Id == p.UserId && u.CompanyId == companyId)
+                    .Select(u => u.FullName).FirstOrDefault(),
             })
             .ToListAsync(ct);
 
@@ -636,7 +636,8 @@ public class CustomerLedgerService : ICustomerLedgerService
         if (payment.IsReversed)
             throw new InvalidOperationException("That receipt has already been reversed.");
 
-        var party = await db.Parties.FirstOrDefaultAsync(p => p.Id == payment.PartyId, ct)
+        var party = await db.Parties
+                .FirstOrDefaultAsync(p => p.Id == payment.PartyId && p.CompanyId == companyId, ct)
             ?? throw new InvalidOperationException("That customer no longer exists.");
 
         // The money goes back onto what they owe. The receipt itself stays exactly as it was.

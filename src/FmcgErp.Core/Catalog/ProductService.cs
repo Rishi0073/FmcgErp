@@ -8,6 +8,8 @@ namespace FmcgErp.Core.Catalog;
 public sealed class NewProduct
 {
     public string Name { get; set; } = "";
+    public string? NameTamil { get; set; }
+    public string? NameHindi { get; set; }
     public decimal RetailPrice { get; set; }
 
     // Left at zero these fall back to the retail price when billed, so a hurried entry is still
@@ -166,6 +168,8 @@ public class ProductService : IProductService
                 db, companyId, hasBarcode ? barcode! : $"ITEM-{internalNumber}", ct),
             InternalNumber = internalNumber,
             Name = input.Name.Trim(),
+            NameTamil = string.IsNullOrWhiteSpace(input.NameTamil) ? null : input.NameTamil.Trim(),
+            NameHindi = string.IsNullOrWhiteSpace(input.NameHindi) ? null : input.NameHindi.Trim(),
             SearchKey = SearchKeys.Normalize(input.Name),
             BrandId = input.BrandId,
             CategoryId = input.CategoryId,
@@ -231,6 +235,8 @@ public class ProductService : IProductService
                       ?? throw new InvalidOperationException("That product no longer exists.");
 
         product.Name = input.Name.Trim();
+        product.NameTamil = string.IsNullOrWhiteSpace(input.NameTamil) ? null : input.NameTamil.Trim();
+        product.NameHindi = string.IsNullOrWhiteSpace(input.NameHindi) ? null : input.NameHindi.Trim();
         product.SearchKey = SearchKeys.Normalize(input.Name);
         product.CategoryId = input.CategoryId;
         product.BrandId = input.BrandId;

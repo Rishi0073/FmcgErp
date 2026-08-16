@@ -1,4 +1,5 @@
 using System.Windows;
+using FmcgErp.Desktop.Localization;
 using System.Windows.Input;
 
 namespace FmcgErp.Desktop.Views;
@@ -40,7 +41,7 @@ public partial class QuickSaleDialog : Window
 
         if (!decimal.TryParse(PriceBox.Text, out var price) || price <= 0m)
         {
-            ShowError("Enter a price greater than zero.");
+            ShowError(Tr.Get("QuickSale_ErrorPrice"));
             PriceBox.Focus();
             PriceBox.SelectAll();
             return;
@@ -48,7 +49,7 @@ public partial class QuickSaleDialog : Window
 
         if (!decimal.TryParse(QuantityBox.Text, out var quantity) || quantity <= 0m)
         {
-            ShowError("Enter a quantity greater than zero.");
+            ShowError(Tr.Get("QuickSale_ErrorQuantity"));
             QuantityBox.Focus();
             QuantityBox.SelectAll();
             return;

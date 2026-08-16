@@ -4,6 +4,7 @@ using System.Windows.Media;
 using FmcgErp.Core.Billing;
 using FmcgErp.Desktop.ViewModels;
 using FmcgErp.Domain;
+using FmcgErp.Desktop.Localization;
 
 namespace FmcgErp.Desktop.Views;
 
@@ -45,7 +46,7 @@ public partial class PaymentDialog : Window
         Loaded += (_, _) => ApplyPreset(preset);
 
         TotalText.Text = _total.ToString("₹#,##0.00");
-        SummaryText.Text = $"{tab.ItemCount} item(s) · {tab.CustomerLabel}";
+        SummaryText.Text = $"{tab.ItemCount} {Tr.Get("Payment_Items")} · {tab.CustomerLabel}";
 
         if (tab.HasCustomerDues)
         {
@@ -57,13 +58,14 @@ public partial class PaymentDialog : Window
         var hasCustomer = tab.Customer is not null;
         CreditBox.IsEnabled = hasCustomer;
         CreditNote.Text = hasCustomer
-            ? $"Anything left unpaid is added to {tab.Customer!.Name}'s outstanding."
-            : "Select a customer on the bill to leave any amount on credit.";
+            ? string.Format(Tr.Get("Payment_CreditNoteCustomer"), tab.Customer!.Name)
+            : Tr.Get("Payment_CreditNoteAnonymous");
 
         Loaded += (_, _) =>
         {
             CashBox.Focus();
             UpdateTotals();
+            RefreshDraftPreview();
         };
     }
 
@@ -91,8 +93,8 @@ public partial class PaymentDialog : Window
                 if (_tab.Customer is null)
                 {
                     MessageBox.Show(this,
-                        "Please select a customer before adding credit.",
-                        "No customer selected", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        Tr.Get("Payment_ErrorNoCustomerCredit"),
+                        Tr.Get("Payment_NoCustomerSelected"), MessageBoxButton.OK, MessageBoxImage.Warning);
                     CashBox.Focus();
                     return;
                 }
@@ -116,6 +118,7 @@ public partial class PaymentDialog : Window
         }
 
         UpdateTotals();
+        RefreshDraftPreview();
     }
 
     private void OnShowUpiQrClick(object sender, RoutedEventArgs e)
@@ -125,8 +128,8 @@ public partial class PaymentDialog : Window
         var amount = Online > 0m ? Online : Math.Max(0m, _total - Cash - Credit);
         if (amount <= 0m)
         {
-            MessageBox.Show(this, "Enter an amount for Online / UPI first.",
-                "UPI Payment", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Tr.Get("Payment_EnterOnlineAmountFirst"),
+                Tr.Get("Payment_UpiPaymentTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -141,11 +144,12 @@ public partial class PaymentDialog : Window
         _upiConfirmedAmount = amount;
 
         UpiConfirmedText.Text = _upiReference is null
-            ? $"✓ UPI payment of ₹{amount:N2} confirmed"
-            : $"✓ UPI payment of ₹{amount:N2} confirmed — ref {_upiReference}";
+            ? $"✓ {Tr.Get("Payment_UpiConfirmed")} ₹{amount:N2}"
+            : $"✓ {Tr.Get("Payment_UpiConfirmed")} ₹{amount:N2} — {Tr.Get("Payment_UpiRef")} {_upiReference}";
         UpiConfirmedText.Visibility = Visibility.Visible;
 
         UpdateTotals();
+        RefreshDraftPreview();
     }
 
     private void UpdateTotals()
@@ -159,7 +163,7 @@ public partial class PaymentDialog : Window
 
         if (remaining > 0m)
         {
-            RemainingLabel.Text = "Remaining";
+            RemainingLabel.Text = Tr.Get("Payment_Remaining");
             RemainingText.Text = remaining.ToString("N2");
             RemainingText.Foreground = Brush("App.Warning");
         }
@@ -170,32 +174,109 @@ public partial class PaymentDialog : Window
             // and over-crediting would invent money the customer never owed.
             if (Online <= 0m && Credit <= 0m)
             {
-                RemainingLabel.Text = "Change to return";
+                RemainingLabel.Text = Tr.Get("Payment_ChangeToReturn");
                 RemainingText.Text = Math.Abs(remaining).ToString("N2");
                 RemainingText.Foreground = Brush("App.Success");
             }
             else
             {
-                RemainingLabel.Text = "Over by";
+                RemainingLabel.Text = Tr.Get("Payment_OverBy");
                 RemainingText.Text = Math.Abs(remaining).ToString("N2");
                 RemainingText.Foreground = Brush("App.Danger");
             }
         }
         else
         {
-            RemainingLabel.Text = "Remaining";
+            RemainingLabel.Text = Tr.Get("Payment_Remaining");
             RemainingText.Text = "0.00";
             RemainingText.Foreground = Brush("App.TextMuted");
         }
 
         ConfirmButton.Content = remaining > 0m && _tab.Customer is not null
-            ? "SAVE — REST ON CREDIT"
-            : "SAVE BILL";
+            ? Tr.Get("Payment_SaveRestOnCredit")
+            : Tr.Get("Payment_SaveBill");
     }
 
     private decimal Cash => Parse(CashBox);
     private decimal Online => Parse(OnlineBox);
     private decimal Credit => Parse(CreditBox);
+
+    /// <summary>
+    /// The tenders as entered so far, in the same shape <see cref="OnConfirmClick"/> would save —
+    /// minus its validation, since a draft is allowed to be incomplete or over/under while the
+    /// cashier is still typing. Credit is deliberately left out, exactly as at save time: leaving
+    /// it out is what shows the shortfall as still outstanding on the preview.
+    /// </summary>
+    private List<BillDraftPayment> BuildDraftPayments()
+    {
+        var payments = new List<BillDraftPayment>();
+
+        if (Cash > 0m) payments.Add(new BillDraftPayment { Mode = PaymentMode.Cash, Amount = Cash });
+        if (Online > 0m)
+        {
+            var reference = _upiConfirmedAmount == Online ? _upiReference : null;
+            payments.Add(new BillDraftPayment
+            {
+                Mode = PaymentMode.Upi, Amount = Online, ReferenceNumber = reference,
+            });
+        }
+
+        return payments;
+    }
+
+    /// <summary>
+    /// Redraws the right-hand preview from whatever is on the bill and typed into the boxes right
+    /// now. Nothing here saves or reserves anything — the same draft can be rebuilt every
+    /// keystroke.
+    /// </summary>
+    private void RefreshDraftPreview()
+    {
+        if (DraftPreviewText is null) return;
+
+        var invoice = _vm.BuildDraftPreview(BuildDraftPayments());
+        if (invoice is null)
+        {
+            DraftPreviewPaper.Visibility = Visibility.Collapsed;
+            DraftA4NoticeText.Visibility = Visibility.Collapsed;
+            DraftEmptyText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        DraftEmptyText.Visibility = Visibility.Collapsed;
+
+        var text = _vm.BuildReceiptPreview(invoice, Tr.Get("Payment_PreviewNotBill"));
+        if (text is null)
+        {
+            DraftPreviewPaper.Visibility = Visibility.Collapsed;
+            DraftA4NoticeText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            DraftPreviewText.Text = text;
+            DraftPreviewPaper.Visibility = Visibility.Visible;
+            DraftA4NoticeText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    /// <summary>Prints the same not-yet-saved receipt shown in the preview.</summary>
+    private async void OnPrintPreviewClick(object sender, RoutedEventArgs e)
+    {
+        var invoice = _vm.BuildDraftPreview(BuildDraftPayments());
+        if (invoice is null) return;
+
+        PrintPreviewButton.IsEnabled = false;
+        try
+        {
+            var ok = await _vm.PrintDraftAsync(invoice);
+            DraftPrintStatusText.Text = ok ? Tr.Get("Payment_Printed") : Tr.Get("Payment_NoThermalPrinter");
+            DraftPrintStatusText.Foreground = Brush(ok ? "App.Success" : "App.Warning");
+            DraftPrintStatusText.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            PrintPreviewButton.IsEnabled = true;
+        }
+    }
 
     /// <summary>
     /// Puts the whole bill on the customer's account: nothing received now, the full amount owed.
@@ -205,9 +286,8 @@ public partial class PaymentDialog : Window
         if (_tab.Customer is null)
         {
             MessageBox.Show(this,
-                "Please select a customer before adding credit.\n\n" +
-                "Credit has to be owed by somebody — there is no anonymous udhaar.",
-                "No customer selected", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Tr.Get("Payment_ErrorNoCustomerCreditDesc"),
+                Tr.Get("Payment_NoCustomerSelected"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -228,9 +308,8 @@ public partial class PaymentDialog : Window
         if (accounted > _total && (Online > 0m || Credit > 0m))
         {
             MessageBox.Show(this,
-                $"Payment amount exceeds bill total.\n\n" +
-                $"Bill is ₹{_total:N2} but ₹{accounted:N2} has been entered.",
-                "Too much entered", MessageBoxButton.OK, MessageBoxImage.Warning);
+                string.Format(Tr.Get("Payment_AmountExceedsTotal"), _total, accounted),
+                Tr.Get("Payment_TooMuchEntered"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -238,8 +317,8 @@ public partial class PaymentDialog : Window
         if (Credit > 0m && _tab.Customer is null)
         {
             MessageBox.Show(this,
-                "Please select a customer before adding credit.",
-                "No customer selected", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Tr.Get("Payment_ErrorNoCustomerCredit"),
+                Tr.Get("Payment_NoCustomerSelected"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         var remaining = _total - accounted;
@@ -251,16 +330,14 @@ public partial class PaymentDialog : Window
             if (_tab.Customer is null)
             {
                 MessageBox.Show(this,
-                    $"₹{remaining:N2} is still unaccounted for.\n\n" +
-                    "Select a customer on the bill to leave it as outstanding, " +
-                    "or enter the full amount received.",
-                    "Amount short", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    string.Format(Tr.Get("Payment_UnaccountedDesc"), remaining),
+                    Tr.Get("Payment_AmountShort"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (MessageBox.Show(this,
-                    $"₹{remaining:N2} will be added to {_tab.Customer.Name}'s outstanding.\n\nContinue?",
-                    "Leave on credit", MessageBoxButton.YesNo, MessageBoxImage.Question)
+                    string.Format(Tr.Get("Payment_ConfirmCreditDesc"), remaining, _tab.Customer.Name),
+                    Tr.Get("Payment_LeaveOnCredit"), MessageBoxButton.YesNo, MessageBoxImage.Question)
                 != MessageBoxResult.Yes)
             {
                 return;
@@ -300,10 +377,10 @@ public partial class PaymentDialog : Window
         _invoiceId = invoice.Id;
         _invoice = invoice;
 
-        DoneNumberText.Text = $"Bill No: {invoice.InvoiceNumber}";
+        DoneNumberText.Text = $"{Tr.Get("Payment_BillNo")}: {invoice.InvoiceNumber}";
         DoneAmountText.Text = invoice.GrandTotal.ToString("₹#,##0.00");
         DoneBalanceText.Text = invoice.BalanceAmount > 0m
-            ? $"₹{invoice.BalanceAmount:N2} outstanding"
+            ? $"₹{invoice.BalanceAmount:N2} {Tr.Get("Payment_Outstanding")}"
             : "";
 
         // Offered whenever there is a UPI figure to ask for — either money still outstanding, or
@@ -313,9 +390,7 @@ public partial class PaymentDialog : Window
         {
             PrintQrCheck.IsChecked = _vm.PrintUpiQrByDefault;
             PrintQrCheck.Visibility = Visibility.Visible;
-            PrintQrHint.Text =
-                $"Prints a scan-to-pay code for ₹{qrAmount:N2} — not the full bill. " +
-                "Untick it if that money is already in. Printing a code never marks a bill as paid.";
+            PrintQrHint.Text = string.Format(Tr.Get("Payment_QrHint"), qrAmount);
             PrintQrHint.Visibility = Visibility.Visible;
         }
 
@@ -329,7 +404,7 @@ public partial class PaymentDialog : Window
             // The owner asked for silent printing — the cashier should not have to press
             // anything before the receipt is already coming out of the printer.
             var printed = await _vm.AutoPrintIfEnabledAsync(invoice.Id);
-            DoneHeadingText.Text = "BILL PRINTED";
+            DoneHeadingText.Text = Tr.Get("Payment_BillPrinted");
             ShowPrintedStatus(printed);
         }
         else
@@ -368,7 +443,7 @@ public partial class PaymentDialog : Window
 
     private void ShowPrintedStatus(bool printed)
     {
-        PrintStatusText.Text = printed ? "✓ Printed successfully" : "";
+        PrintStatusText.Text = printed ? $"✓ {Tr.Get("Payment_PrintedSuccessfully")}" : "";
         PrintStatusText.Visibility = printed ? Visibility.Visible : Visibility.Collapsed;
     }
 

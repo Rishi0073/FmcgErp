@@ -1,7 +1,8 @@
 <Window x:Class="FmcgErp.Desktop.Views.CategoryDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Category"
+        xmlns:l10n="clr-namespace:FmcgErp.Desktop.Localization"
+        Title="{Binding [Category_Title], Source={x:Static l10n:Tr.Instance}}"
         Height="330" Width="400"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize" ShowInTaskbar="False"
@@ -13,7 +14,7 @@
             <TextBlock x:Name="SubtitleText" Style="{StaticResource Muted}"
                        TextWrapping="Wrap" Margin="0,4,0,16" />
 
-            <TextBlock Text="CATEGORY NAME" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <TextBlock Text="{Binding [Category_NameLabel], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" Margin="0,0,0,5" />
             <TextBox x:Name="NameBox" FontSize="15" Padding="10,8" />
 
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource App.Danger}"
@@ -24,12 +25,12 @@
             <StackPanel x:Name="EditActions" Margin="0,16,0,0" Visibility="Collapsed">
                 <Border Style="{StaticResource Divider}" Margin="0,0,0,12" />
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="▲ Move up" Margin="0,0,8,0" Click="OnMoveUpClick" />
-                    <Button Content="▼ Move down" Margin="0,0,8,0" Click="OnMoveDownClick" />
-                    <Button Content="Hide" Foreground="{DynamicResource App.Danger}"
+                    <Button Content="{Binding [Category_MoveUp], Source={x:Static l10n:Tr.Instance}}" Margin="0,0,8,0" Click="OnMoveUpClick" />
+                    <Button Content="{Binding [Category_MoveDown], Source={x:Static l10n:Tr.Instance}}" Margin="0,0,8,0" Click="OnMoveDownClick" />
+                    <Button Content="{Binding [Common_Hide], Source={x:Static l10n:Tr.Instance}}" Foreground="{DynamicResource App.Danger}"
                             Style="{StaticResource GhostButton}" Click="OnHideClick" />
                 </StackPanel>
-                <TextBlock Text="Hiding keeps every product in it — nothing is deleted."
+                <TextBlock Text="{Binding [Category_HideHint], Source={x:Static l10n:Tr.Instance}}"
                            Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
                            Foreground="{DynamicResource App.TextFaint}" />
             </StackPanel>
@@ -40,9 +41,9 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="1.4*" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Content="Cancel" Height="44"
+                <Button Grid.Column="0" Content="{Binding [Common_Cancel], Source={x:Static l10n:Tr.Instance}}" Height="44"
                         IsCancel="True" Click="OnCancelClick" />
-                <Button Grid.Column="2" Content="SAVE" Height="44"
+                <Button Grid.Column="2" Content="{Binding [Common_Save], Source={x:Static l10n:Tr.Instance}}" Height="44"
                         Style="{StaticResource SuccessButton}" MinHeight="44"
                         IsDefault="True" Click="OnSaveClick" />
             </Grid>

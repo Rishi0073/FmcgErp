@@ -1,0 +1,1443 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root xmlns:ns1="urn:schemas-microsoft-com:xml-msdata" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:schema id="root">
+    <xs:element name="root" ns1:IsDataSet="true">
+      <xs:complexType>
+        <xs:choice maxOccurs="unbounded">
+          <xs:element name="data">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="value" type="xsd:string" minOccurs="0" ns1:Ordinal="1" />
+                <xs:element name="comment" type="xsd:string" minOccurs="0" ns1:Ordinal="2" />
+              </xs:sequence>
+              <xs:attribute name="name" type="xsd:string" ns1:Ordinal="0" />
+              <xs:attribute name="type" type="xsd:string" />
+              <xs:attribute name="mimetype" type="xsd:string" />
+              <xs:attribute name="xml:space" use="optional" default="preserve" />
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="resheader">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="value" type="xsd:string" minOccurs="0" ns1:Ordinal="1" />
+              </xs:sequence>
+              <xs:attribute name="name" type="xsd:string" use="required" />
+            </xs:complexType>
+          </xs:element>
+        </xs:choice>
+      </xs:complexType>
+    </xs:element>
+  </xs:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>1.3</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sidebar_Dashboard" xml:space="preserve">
+    <value>🏠   डैशबोर्ड</value>
+  </data>
+  <data name="Sidebar_Billing" xml:space="preserve">
+    <value>🧾   बिलिंग</value>
+  </data>
+  <data name="Sidebar_BillHistory" xml:space="preserve">
+    <value>🧾   बिल इतिहास</value>
+  </data>
+  <data name="Sidebar_Customers" xml:space="preserve">
+    <value>👥   ग्राहक</value>
+  </data>
+  <data name="Sidebar_Feriwalas" xml:space="preserve">
+    <value>🚚   फेरीवाले</value>
+  </data>
+  <data name="Sidebar_Products" xml:space="preserve">
+    <value>📦   उत्पाद</value>
+  </data>
+  <data name="Sidebar_Finance" xml:space="preserve">
+    <value>💰   वित्त</value>
+  </data>
+  <data name="Sidebar_Reports" xml:space="preserve">
+    <value>📊   रिपोर्ट</value>
+  </data>
+  <data name="Sidebar_Settings" xml:space="preserve">
+    <value>⚙   सेटिंग्स</value>
+  </data>
+  <data name="Shell_SwitchShop" xml:space="preserve">
+    <value>दुकान बदलें</value>
+  </data>
+  <data name="Shell_SignOut" xml:space="preserve">
+    <value>साइन आउट</value>
+  </data>
+  <data name="Shell_SwitchTheme" xml:space="preserve">
+    <value>थीम बदलें</value>
+  </data>
+  <data name="Shell_NotBuiltYet" xml:space="preserve">
+    <value>अभी तैयार नहीं</value>
+  </data>
+  <data name="Shell_FeriwalaTitle" xml:space="preserve">
+    <value>फेरीवाले</value>
+  </data>
+  <data name="Shell_FeriwalaDetail" xml:space="preserve">
+    <value>स्टॉक जारी और वापसी, दैनिक निपटान, विक्रेता खाता और रूट प्रबंधन।</value>
+  </data>
+  <data name="Shell_ReportsTitle" xml:space="preserve">
+    <value>रिपोर्ट</value>
+  </data>
+  <data name="Shell_ReportsDetail" xml:space="preserve">
+    <value>बिक्री, लाभ, स्टॉक और GST रिपोर्ट — Excel और PDF निर्यात।</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>साइन इन — FMCG ERP</value>
+  </data>
+  <data name="Login_Subtitle" xml:space="preserve">
+    <value>थोक बिलिंग, स्टॉक और GST</value>
+  </data>
+  <data name="Login_Tagline" xml:space="preserve">
+    <value>काउंटर के लिए बनाया गया</value>
+  </data>
+  <data name="Login_Heading" xml:space="preserve">
+    <value>साइन इन</value>
+  </data>
+  <data name="Login_Instruction" xml:space="preserve">
+    <value>टिल खोलने के लिए अपनी लॉगिन जानकारी दर्ज करें</value>
+  </data>
+  <data name="Login_Company" xml:space="preserve">
+    <value>कंपनी</value>
+  </data>
+  <data name="Login_Username" xml:space="preserve">
+    <value>यूजर नाम</value>
+  </data>
+  <data name="Login_Password" xml:space="preserve">
+    <value>पासवर्ड</value>
+  </data>
+  <data name="Login_Pin" xml:space="preserve">
+    <value>पिन</value>
+  </data>
+  <data name="Login_UsePinInstead" xml:space="preserve">
+    <value>पिन का उपयोग करें</value>
+  </data>
+  <data name="Login_SetupNewShop" xml:space="preserve">
+    <value>＋ नई दुकान बनाएँ</value>
+  </data>
+  <data name="Login_SignInButton" xml:space="preserve">
+    <value>साइन इन</value>
+  </data>
+  <data name="Login_NoCompanyError" xml:space="preserve">
+    <value>कोई कंपनी नहीं मिली। फिर से इंस्टॉल करें या बैकअप से रीस्टोर करें।</value>
+  </data>
+  <data name="Login_NoWarehouseError" xml:space="preserve">
+    <value>इस कंपनी में कोई सक्रिय गोदाम नहीं है।</value>
+  </data>
+  <data name="Dashboard_Title" xml:space="preserve">
+    <value>डैशबोर्ड</value>
+  </data>
+  <data name="Dashboard_DayClosing" xml:space="preserve">
+    <value>दिन का हिसाब</value>
+  </data>
+  <data name="Dashboard_TodaysBills" xml:space="preserve">
+    <value>आज के बिल</value>
+  </data>
+  <data name="Dashboard_PendingPayments" xml:space="preserve">
+    <value>बकाया भुगतान</value>
+  </data>
+  <data name="Dashboard_FeriwalaOutstanding" xml:space="preserve">
+    <value>फेरीवाला बकाया</value>
+  </data>
+  <data name="Dashboard_LowStock" xml:space="preserve">
+    <value>कम स्टॉक</value>
+  </data>
+  <data name="Dashboard_LowStockDesc" xml:space="preserve">
+    <value>रीऑर्डर स्तर पर या उससे नीचे की वस्तुएँ</value>
+  </data>
+  <data name="Dashboard_TopSelling" xml:space="preserve">
+    <value>इस महीने सबसे ज़्यादा बिक्री</value>
+  </data>
+  <data name="Dashboard_NoSales" xml:space="preserve">
+    <value>इस महीने अभी तक कोई बिक्री नहीं</value>
+  </data>
+  <data name="Dashboard_RunningLow" xml:space="preserve">
+    <value>कम हो रहा है</value>
+  </data>
+  <data name="Billing_SearchProduct" xml:space="preserve">
+    <value>उत्पाद खोजें</value>
+  </data>
+  <data name="Billing_ScanBarcode" xml:space="preserve">
+    <value>बारकोड स्कैन</value>
+  </data>
+  <data name="Billing_Qty" xml:space="preserve">
+    <value>मात्रा</value>
+  </data>
+  <data name="Billing_Customer" xml:space="preserve">
+    <value>ग्राहक</value>
+  </data>
+  <data name="Billing_Mobile" xml:space="preserve">
+    <value>मोबाइल</value>
+  </data>
+  <data name="Billing_SearchPlaceholder" xml:space="preserve">
+    <value>नाम, ब्रांड, उपनाम या नंबर…</value>
+  </data>
+  <data name="Billing_EmptyBill" xml:space="preserve">
+    <value>बिल शुरू करने के लिए स्कैन या खोजें</value>
+  </data>
+  <data name="Billing_Item" xml:space="preserve">
+    <value>सामान</value>
+  </data>
+  <data name="Billing_Price" xml:space="preserve">
+    <value>मूल्य</value>
+  </data>
+  <data name="Billing_Total" xml:space="preserve">
+    <value>कुल</value>
+  </data>
+  <data name="Billing_TypeInternal" xml:space="preserve">
+    <value>प्रकार · आंतरिक</value>
+  </data>
+  <data name="Billing_NewBill" xml:space="preserve">
+    <value>नया बिल</value>
+  </data>
+  <data name="Billing_Hold" xml:space="preserve">
+    <value>होल्ड</value>
+  </data>
+  <data name="Billing_AddQty" xml:space="preserve">
+    <value>मात्रा जोड़ें</value>
+  </data>
+  <data name="Billing_Cash" xml:space="preserve">
+    <value>नकद</value>
+  </data>
+  <data name="Billing_Upi" xml:space="preserve">
+    <value>यूपीआई</value>
+  </data>
+  <data name="Billing_Credit" xml:space="preserve">
+    <value>उधार</value>
+  </data>
+  <data name="Billing_Split" xml:space="preserve">
+    <value>विभाजित</value>
+  </data>
+  <data name="Billing_NewCategory" xml:space="preserve">
+    <value>＋ नई श्रेणी</value>
+  </data>
+  <data name="Billing_NewProduct" xml:space="preserve">
+    <value>＋ नया उत्पाद</value>
+  </data>
+  <data name="Billing_QuickSale" xml:space="preserve">
+    <value>त्वरित बिक्री</value>
+  </data>
+  <data name="Billing_Help" xml:space="preserve">
+    <value>मदद</value>
+  </data>
+  <data name="Billing_QuickSaleTooltip" xml:space="preserve">
+    <value>F4 बिना बारकोड का सामान जोड़ता है</value>
+  </data>
+  <data name="Billing_CategoryHint" xml:space="preserve">
+    <value>श्रेणी पर राइट-क्लिक करें — नाम बदलें, क्रम बदलें या छुपाएँ।</value>
+  </data>
+  <data name="Billing_NoBarcode" xml:space="preserve">
+    <value>बिना निर्माता बारकोड वाले सामान के लिए</value>
+  </data>
+  <data name="Billing_AddCustomerHint" xml:space="preserve">
+    <value>इस बिल से बाहर गए बिना ग्राहक जोड़ें</value>
+  </data>
+  <data name="Billing_NoBillsOnHold" xml:space="preserve">
+    <value>कोई बिल होल्ड पर नहीं है।</value>
+  </data>
+  <data name="Payment_Cash" xml:space="preserve">
+    <value>नकद</value>
+  </data>
+  <data name="Payment_OnlineUpi" xml:space="preserve">
+    <value>ऑनलाइन / यूपीआई</value>
+  </data>
+  <data name="Payment_Credit" xml:space="preserve">
+    <value>उधार</value>
+  </data>
+  <data name="Payment_Outstanding" xml:space="preserve">
+    <value>बकाया</value>
+  </data>
+  <data name="Payment_Total" xml:space="preserve">
+    <value>कुल</value>
+  </data>
+  <data name="Payment_PendingBefore" xml:space="preserve">
+    <value>पहले से बकाया</value>
+  </data>
+  <data name="Payment_TotalAccounted" xml:space="preserve">
+    <value>कुल हिसाब</value>
+  </data>
+  <data name="Payment_Remaining" xml:space="preserve">
+    <value>शेष</value>
+  </data>
+  <data name="Payment_ChangeToReturn" xml:space="preserve">
+    <value>वापसी रकम</value>
+  </data>
+  <data name="Payment_OverBy" xml:space="preserve">
+    <value>अधिक</value>
+  </data>
+  <data name="Payment_AmountReceived" xml:space="preserve">
+    <value>प्राप्त राशि</value>
+  </data>
+  <data name="Payment_Method" xml:space="preserve">
+    <value>विधि</value>
+  </data>
+  <data name="Payment_Reference" xml:space="preserve">
+    <value>संदर्भ</value>
+  </data>
+  <data name="Payment_CreditWholeBill" xml:space="preserve">
+    <value>उधार — पूरा बिल</value>
+  </data>
+  <data name="Payment_PrintPreview" xml:space="preserve">
+    <value>🖶 प्रिंट पूर्वावलोकन (सेव नहीं)</value>
+  </data>
+  <data name="Payment_SaveBill" xml:space="preserve">
+    <value>बिल सेव करें</value>
+  </data>
+  <data name="Payment_RecordPayment" xml:space="preserve">
+    <value>भुगतान दर्ज करें</value>
+  </data>
+  <data name="Payment_PayFull" xml:space="preserve">
+    <value>पूरा बकाया चुकाएँ</value>
+  </data>
+  <data name="Payment_BillGenerated" xml:space="preserve">
+    <value>बिल बनाया गया</value>
+  </data>
+  <data name="Payment_NotSaved" xml:space="preserve">
+    <value>अभी सेव नहीं हुआ — टाइप करते ही अपडेट होगा</value>
+  </data>
+  <data name="Payment_A4Note" xml:space="preserve">
+    <value>यह बिल A4 PDF के रूप में प्रिंट होगा, इसलिए लाइन-बाय-लाइन पूर्वावलोकन नहीं दिखाया गया।</value>
+  </data>
+  <data name="Payment_EnterOnlineFirst" xml:space="preserve">
+    <value>पहले ऑनलाइन / यूपीआई की राशि दर्ज करें।</value>
+  </data>
+  <data name="Payment_EnterAmount" xml:space="preserve">
+    <value>प्राप्त राशि दर्ज करें।</value>
+  </data>
+  <data name="Payment_Cheque" xml:space="preserve">
+    <value>चेक</value>
+  </data>
+  <data name="Payment_BankTransfer" xml:space="preserve">
+    <value>बैंक ट्रांसफर</value>
+  </data>
+  <data name="BillHistory_Title" xml:space="preserve">
+    <value>बिल इतिहास</value>
+  </data>
+  <data name="BillHistory_DeletedAudit" xml:space="preserve">
+    <value>हटाए गए बिल ऑडिट</value>
+  </data>
+  <data name="BillHistory_All" xml:space="preserve">
+    <value>सभी</value>
+  </data>
+  <data name="BillHistory_Today" xml:space="preserve">
+    <value>आज</value>
+  </data>
+  <data name="BillHistory_Yesterday" xml:space="preserve">
+    <value>कल</value>
+  </data>
+  <data name="BillHistory_ThisWeek" xml:space="preserve">
+    <value>इस सप्ताह</value>
+  </data>
+  <data name="BillHistory_ThisMonth" xml:space="preserve">
+    <value>इस महीने</value>
+  </data>
+  <data name="BillHistory_Search" xml:space="preserve">
+    <value>बिल नं., ग्राहक, मोबाइल या उत्पाद खोजें…</value>
+  </data>
+  <data name="BillHistory_Edit" xml:space="preserve">
+    <value>संपादित करें</value>
+  </data>
+  <data name="BillHistory_Delete" xml:space="preserve">
+    <value>हटाएँ</value>
+  </data>
+  <data name="BillHistory_Reprint" xml:space="preserve">
+    <value>दोबारा प्रिंट</value>
+  </data>
+  <data name="BillDetail_Title" xml:space="preserve">
+    <value>बिल विवरण</value>
+  </data>
+  <data name="BillDetail_DeletedAudit" xml:space="preserve">
+    <value>हटाया गया — ऑडिट कॉपी</value>
+  </data>
+  <data name="BillDetail_NoPayment" xml:space="preserve">
+    <value>कुछ भी प्राप्त दर्ज नहीं — पूरी तरह उधार।</value>
+  </data>
+  <data name="EditBill_Title" xml:space="preserve">
+    <value>बिल संपादित करें</value>
+  </data>
+  <data name="EditBill_Restricted" xml:space="preserve">
+    <value>केवल मालिक/एडमिन। हर बदलाव ऑडिट ट्रेल में लिखा जाता है।</value>
+  </data>
+  <data name="EditBill_Items" xml:space="preserve">
+    <value>सामान</value>
+  </data>
+  <data name="EditBill_AddItem" xml:space="preserve">
+    <value>＋ सामान जोड़ें</value>
+  </data>
+  <data name="EditBill_AddItemHint" xml:space="preserve">
+    <value>उत्पाद का नाम टाइप करें या बारकोड स्कैन/टाइप करें, फिर Enter दबाएँ।</value>
+  </data>
+  <data name="EditBill_Payment" xml:space="preserve">
+    <value>भुगतान</value>
+  </data>
+  <data name="EditBill_NewTotal" xml:space="preserve">
+    <value>नया कुल</value>
+  </data>
+  <data name="EditBill_ReasonLabel" xml:space="preserve">
+    <value>संपादन का कारण (आवश्यक)</value>
+  </data>
+  <data name="EditBill_SaveChanges" xml:space="preserve">
+    <value>बदलाव सेव करें</value>
+  </data>
+  <data name="EditBill_NotFound" xml:space="preserve">
+    <value>वह बिल नहीं मिला।</value>
+  </data>
+  <data name="EditBill_OnlyCompleted" xml:space="preserve">
+    <value>केवल पूर्ण बिल ही संपादित किया जा सकता है।</value>
+  </data>
+  <data name="EditBill_ReasonRequired" xml:space="preserve">
+    <value>बिल संपादित करने से पहले कारण आवश्यक है।</value>
+  </data>
+  <data name="EditBill_AmountExceeded" xml:space="preserve">
+    <value>दर्ज की गई राशियाँ नए कुल से अधिक हैं।</value>
+  </data>
+  <data name="DeleteBill_Title" xml:space="preserve">
+    <value>बिल हटाएँ</value>
+  </data>
+  <data name="DeleteBill_ReasonLabel" xml:space="preserve">
+    <value>हटाने का कारण (आवश्यक)</value>
+  </data>
+  <data name="DeleteBill_ConfirmBill" xml:space="preserve">
+    <value>पुष्टि करें कि यह सही बिल है।</value>
+  </data>
+  <data name="DeleteBill_FinalConfirm" xml:space="preserve">
+    <value>अंतिम पुष्टि — इसे इस स्क्रीन से वापस नहीं किया जा सकता।</value>
+  </data>
+  <data name="DeleteBill_Explanation" xml:space="preserve">
+    <value>यह क्रिया बिल को सामान्य बिल इतिहास से हटाएगी और संबंधित रिकॉर्ड प्रभावित होंगे: स्टॉक स्तर इस बिक्री से पहले जैसे हो जाएँगे, और ग्राहक खाते की राशि वापस की जाएगी। बिल वास्तव में मिटाया नहीं जाता — यह हटाए गए बिल ऑडिट में केवल मालिक/एडमिन को दिखाई देता है।</value>
+  </data>
+  <data name="DeleteBill_ReenterPassword" xml:space="preserve">
+    <value>पूर्ण बिल हटाने के लिए अधिकृत हैं यह पुष्टि करने के लिए अपना पासवर्ड फिर से दर्ज करें।</value>
+  </data>
+  <data name="DeleteBill_TypeDelete" xml:space="preserve">
+    <value>DELETE</value>
+  </data>
+  <data name="DeleteBill_TypeDeleteInstruction" xml:space="preserve">
+    <value>इस बिल को स्थायी रूप से हटाने के लिए नीचे टाइप करें।</value>
+  </data>
+  <data name="DeleteBill_OwnerAdminOnly" xml:space="preserve">
+    <value>केवल मालिक या एडमिन खाता ही पूर्ण बिल हटा सकता है।</value>
+  </data>
+  <data name="DeleteBill_IncorrectPassword" xml:space="preserve">
+    <value>गलत पासवर्ड।</value>
+  </data>
+  <data name="DeleteBill_ReasonRequired" xml:space="preserve">
+    <value>बिल हटाने से पहले कारण आवश्यक है।</value>
+  </data>
+  <data name="DeleteBill_PrintError" xml:space="preserve">
+    <value>कुछ भी प्रिंट नहीं हो सका — सेटिंग्स में प्रिंटर जाँचें।</value>
+  </data>
+  <data name="Products_Title" xml:space="preserve">
+    <value>उत्पाद</value>
+  </data>
+  <data name="Products_AddProduct" xml:space="preserve">
+    <value>उत्पाद जोड़ें</value>
+  </data>
+  <data name="Products_Search" xml:space="preserve">
+    <value>उत्पाद खोजें…</value>
+  </data>
+  <data name="Products_Import" xml:space="preserve">
+    <value>उत्पाद आयात करें</value>
+  </data>
+  <data name="Products_Export" xml:space="preserve">
+    <value>उत्पाद निर्यात करें</value>
+  </data>
+  <data name="Products_SaveTemplate" xml:space="preserve">
+    <value>आयात टेम्प्लेट सेव करें</value>
+  </data>
+  <data name="Product_Title" xml:space="preserve">
+    <value>उत्पाद</value>
+  </data>
+  <data name="Product_AddTitle" xml:space="preserve">
+    <value>उत्पाद जोड़ें</value>
+  </data>
+  <data name="Product_EditTitle" xml:space="preserve">
+    <value>उत्पाद संपादित करें</value>
+  </data>
+  <data name="Product_RequiredNote" xml:space="preserve">
+    <value>नाम और कम से कम एक मूल्य आवश्यक है।</value>
+  </data>
+  <data name="Product_BasicInfo" xml:space="preserve">
+    <value>बुनियादी जानकारी</value>
+  </data>
+  <data name="Product_Name" xml:space="preserve">
+    <value>उत्पाद का नाम</value>
+  </data>
+  <data name="Product_NameTamil" xml:space="preserve">
+    <value>उत्पाद का नाम (तमिल)</value>
+  </data>
+  <data name="Product_NameHindi" xml:space="preserve">
+    <value>उत्पाद का नाम (हिन्दी)</value>
+  </data>
+  <data name="Product_AITransliterate" xml:space="preserve">
+    <value>AI लिप्यंतरण</value>
+  </data>
+  <data name="Product_InternalNumber" xml:space="preserve">
+    <value>आंतरिक खोज संख्या</value>
+  </data>
+  <data name="Product_InternalHint" xml:space="preserve">
+    <value>केवल तभी ज़रूरी जब इस उत्पाद में बारकोड न हो। खाली छोड़ें तो सबसे छोटा उपलब्ध नंबर (1, 2, 3…) स्वचालित रूप से उपयोग होगा।</value>
+  </data>
+  <data name="Product_Category" xml:space="preserve">
+    <value>श्रेणी</value>
+  </data>
+  <data name="Product_Photo" xml:space="preserve">
+    <value>फ़ोटो</value>
+  </data>
+  <data name="Product_PhotoHint" xml:space="preserve">
+    <value>वैकल्पिक — विज़ुअल क्विक बिलिंग टाइल के लिए, बिना बारकोड वाले सामान के लिए सबसे उपयोगी। बिना फ़ोटो के भी बिलिंग ठीक काम करती है।</value>
+  </data>
+  <data name="Product_ChangePhoto" xml:space="preserve">
+    <value>फ़ोटो बदलें</value>
+  </data>
+  <data name="Product_RemovePhoto" xml:space="preserve">
+    <value>फ़ोटो हटाएँ</value>
+  </data>
+  <data name="Product_NoPhoto" xml:space="preserve">
+    <value>कोई फ़ोटो नहीं</value>
+  </data>
+  <data name="Product_Pricing" xml:space="preserve">
+    <value>मूल्य निर्धारण</value>
+  </data>
+  <data name="Product_PricingHint" xml:space="preserve">
+    <value>तीन अलग-अलग मूल्य। ग्राहक के प्रकार से सही मूल्य स्वचालित रूप से लोड होता है, और कैशियर किसी भी बिल में बदल सकता है।</value>
+  </data>
+  <data name="Product_WholesalePrice" xml:space="preserve">
+    <value>थोक मूल्य</value>
+  </data>
+  <data name="Product_RetailPrice" xml:space="preserve">
+    <value>खुदरा मूल्य</value>
+  </data>
+  <data name="Product_FeriwalaPrice" xml:space="preserve">
+    <value>फेरीवाला मूल्य</value>
+  </data>
+  <data name="Product_Barcodes" xml:space="preserve">
+    <value>बारकोड</value>
+  </data>
+  <data name="Product_BarcodeHint" xml:space="preserve">
+    <value>वैकल्पिक, और एक उत्पाद में एक से अधिक हो सकते हैं — हर एक यही उत्पाद खोजता है। स्कैन या टाइप करें, फिर Enter दबाएँ।</value>
+  </data>
+  <data name="Product_AddBarcode" xml:space="preserve">
+    <value>＋ बारकोड जोड़ें</value>
+  </data>
+  <data name="Product_Status" xml:space="preserve">
+    <value>स्थिति</value>
+  </data>
+  <data name="Product_ActiveForBilling" xml:space="preserve">
+    <value>सक्रिय — बिलिंग के लिए उपलब्ध</value>
+  </data>
+  <data name="Product_DisabledHint" xml:space="preserve">
+    <value>निष्क्रिय उत्पाद रिकॉर्ड और पुराने बिलों में रहता है, लेकिन खोज में दिखना बंद हो जाता है।</value>
+  </data>
+  <data name="Product_SaveNew" xml:space="preserve">
+    <value>सेव &amp; नया</value>
+  </data>
+  <data name="Product_SaveClose" xml:space="preserve">
+    <value>सेव &amp; बंद करें</value>
+  </data>
+  <data name="Product_ChoosePhoto" xml:space="preserve">
+    <value>उत्पाद की फ़ोटो चुनें</value>
+  </data>
+  <data name="Product_PhotoError" xml:space="preserve">
+    <value>वह फ़ोटो उपयोग नहीं हो सकी।</value>
+  </data>
+  <data name="Product_CannotDelete" xml:space="preserve">
+    <value>हटाया नहीं जा सकता</value>
+  </data>
+  <data name="Product_NameError" xml:space="preserve">
+    <value>उत्पाद को एक नाम दें।</value>
+  </data>
+  <data name="Category_Title" xml:space="preserve">
+    <value>श्रेणी</value>
+  </data>
+  <data name="Category_Name" xml:space="preserve">
+    <value>श्रेणी का नाम</value>
+  </data>
+  <data name="Category_MoveUp" xml:space="preserve">
+    <value>▲ ऊपर ले जाएँ</value>
+  </data>
+  <data name="Category_MoveDown" xml:space="preserve">
+    <value>▼ नीचे ले जाएँ</value>
+  </data>
+  <data name="Category_Hide" xml:space="preserve">
+    <value>छुपाएँ</value>
+  </data>
+  <data name="Category_HideHint" xml:space="preserve">
+    <value>छुपाने से उसमें हर उत्पाद बना रहता है — कुछ भी हटाया नहीं जाता।</value>
+  </data>
+  <data name="Category_NameError" xml:space="preserve">
+    <value>श्रेणी को एक नाम दें।</value>
+  </data>
+  <data name="Barcode_Title" xml:space="preserve">
+    <value>बारकोड</value>
+  </data>
+  <data name="Barcode_Hint" xml:space="preserve">
+    <value>जितने चाहें उतने जोड़ें — पाउच, बॉक्स और केस कोड सभी यही उत्पाद खोजेंगे।</value>
+  </data>
+  <data name="Barcode_ColumnBarcode" xml:space="preserve">
+    <value>बारकोड</value>
+  </data>
+  <data name="Barcode_ColumnStatus" xml:space="preserve">
+    <value>स्थिति</value>
+  </data>
+  <data name="Barcode_NoBarcodes" xml:space="preserve">
+    <value>अभी तक कोई बारकोड नहीं</value>
+  </data>
+  <data name="Customers_Title" xml:space="preserve">
+    <value>ग्राहक</value>
+  </data>
+  <data name="Customers_AddCustomer" xml:space="preserve">
+    <value>ग्राहक जोड़ें</value>
+  </data>
+  <data name="Customer_Title" xml:space="preserve">
+    <value>ग्राहक</value>
+  </data>
+  <data name="Customer_AddTitle" xml:space="preserve">
+    <value>ग्राहक जोड़ें</value>
+  </data>
+  <data name="Customer_EditTitle" xml:space="preserve">
+    <value>ग्राहक संपादित करें</value>
+  </data>
+  <data name="Customer_OnlyNameRequired" xml:space="preserve">
+    <value>केवल नाम आवश्यक है।</value>
+  </data>
+  <data name="Customer_Details" xml:space="preserve">
+    <value>विवरण</value>
+  </data>
+  <data name="Customer_ShopName" xml:space="preserve">
+    <value>दुकान / ग्राहक का नाम</value>
+  </data>
+  <data name="Customer_Name" xml:space="preserve">
+    <value>नाम</value>
+  </data>
+  <data name="Customer_Mobile" xml:space="preserve">
+    <value>मोबाइल</value>
+  </data>
+  <data name="Customer_MobileOptional" xml:space="preserve">
+    <value>मोबाइल (वैकल्पिक)</value>
+  </data>
+  <data name="Customer_City" xml:space="preserve">
+    <value>शहर</value>
+  </data>
+  <data name="Customer_Address" xml:space="preserve">
+    <value>पता</value>
+  </data>
+  <data name="Customer_PricingSection" xml:space="preserve">
+    <value>मूल्य निर्धारण</value>
+  </data>
+  <data name="Customer_PricingHint" xml:space="preserve">
+    <value>तय करता है कि तीन उत्पाद मूल्यों में से कौन सा उनके बिलों पर लोड होगा। केवल आंतरिक — यह रसीद पर कभी नहीं दिखता।</value>
+  </data>
+  <data name="Customer_Type" xml:space="preserve">
+    <value>प्रकार</value>
+  </data>
+  <data name="Customer_Retail" xml:space="preserve">
+    <value>खुदरा</value>
+  </data>
+  <data name="Customer_Wholesale" xml:space="preserve">
+    <value>थोक</value>
+  </data>
+  <data name="Customer_Feriwala" xml:space="preserve">
+    <value>फेरीवाला</value>
+  </data>
+  <data name="Customer_CreditLimit" xml:space="preserve">
+    <value>उधार सीमा (0 = कोई सीमा नहीं)</value>
+  </data>
+  <data name="Customer_OpeningBalance" xml:space="preserve">
+    <value>प्रारंभिक शेष</value>
+  </data>
+  <data name="Customer_OpeningBalanceHint" xml:space="preserve">
+    <value>इस सॉफ्टवेयर का उपयोग शुरू करने से पहले इस दुकान पर जो बकाया था। एक बार दर्ज करें और यह उनके बैलेंस में जुड़ जाएगा।</value>
+  </data>
+  <data name="Customer_PendingBefore" xml:space="preserve">
+    <value>पहले से बकाया</value>
+  </data>
+  <data name="Customer_QuickHint" xml:space="preserve">
+    <value>केवल नाम ज़रूरी है। बाकी सब बाद में ग्राहक पेज से भरा जा सकता है।</value>
+  </data>
+  <data name="Customer_NameError" xml:space="preserve">
+    <value>ग्राहक को एक नाम दें।</value>
+  </data>
+  <data name="Customer_SaveChanges" xml:space="preserve">
+    <value>बदलाव सेव करें</value>
+  </data>
+  <data name="QuickSale_Title" xml:space="preserve">
+    <value>त्वरित बिक्री</value>
+  </data>
+  <data name="QuickSale_Hint" xml:space="preserve">
+    <value>केवल मूल्य और मात्रा ज़रूरी है। कैटलॉग में कुछ भी जोड़ा नहीं जाता।</value>
+  </data>
+  <data name="QuickSale_NameOptional" xml:space="preserve">
+    <value>नाम (वैकल्पिक)</value>
+  </data>
+  <data name="QuickSale_Price" xml:space="preserve">
+    <value>मूल्य</value>
+  </data>
+  <data name="QuickSale_Quantity" xml:space="preserve">
+    <value>मात्रा</value>
+  </data>
+  <data name="QuickSale_EnterHint" xml:space="preserve">
+    <value>Enter जोड़ता है। Esc रद्द करता है।</value>
+  </data>
+  <data name="QuickSale_Add" xml:space="preserve">
+    <value>जोड़ें</value>
+  </data>
+  <data name="HeldBills_Title" xml:space="preserve">
+    <value>होल्ड पर बिल</value>
+  </data>
+  <data name="HeldBills_Hint" xml:space="preserve">
+    <value>काउंटर पर वापस लाने के लिए एक चुनें। बिल यहाँ रहते हुए कुछ भी नहीं खोता — ऐप बंद करने पर भी सुरक्षित रहते हैं।</value>
+  </data>
+  <data name="HeldBills_ItemsHeld" xml:space="preserve">
+    <value>सामान · होल्ड</value>
+  </data>
+  <data name="HeldBills_Delete" xml:space="preserve">
+    <value>होल्ड बिल हटाएँ</value>
+  </data>
+  <data name="HeldBills_Resume" xml:space="preserve">
+    <value>जारी रखें</value>
+  </data>
+  <data name="DayClosing_Title" xml:space="preserve">
+    <value>दिन का हिसाब</value>
+  </data>
+  <data name="DayClosing_TodaysSales" xml:space="preserve">
+    <value>आज की बिक्री</value>
+  </data>
+  <data name="DayClosing_Bills" xml:space="preserve">
+    <value>बिल</value>
+  </data>
+  <data name="DayClosing_TotalSales" xml:space="preserve">
+    <value>कुल बिक्री</value>
+  </data>
+  <data name="DayClosing_CancelledBills" xml:space="preserve">
+    <value>रद्द बिल</value>
+  </data>
+  <data name="DayClosing_HowPaid" xml:space="preserve">
+    <value>कैसे भुगतान किया गया</value>
+  </data>
+  <data name="DayClosing_CreditOutstanding" xml:space="preserve">
+    <value>उधार / बकाया</value>
+  </data>
+  <data name="DayClosing_CollectedOld" xml:space="preserve">
+    <value>पुराने बकाए के बदले वसूली</value>
+  </data>
+  <data name="DayClosing_OldDuesHint" xml:space="preserve">
+    <value>पहले के बिलों के बदले आज ली गई रकम। दराज़ में असली नकद, लेकिन आज की बिक्री नहीं — इसलिए अलग से गिना जाता है।</value>
+  </data>
+  <data name="DayClosing_InDrawer" xml:space="preserve">
+    <value>दराज़ में</value>
+  </data>
+  <data name="DayClosing_CashToCount" xml:space="preserve">
+    <value>गिनने के लिए नकद</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>सेटिंग्स</value>
+  </data>
+  <data name="Settings_Subtitle" xml:space="preserve">
+    <value>बदलाव तुरंत सेव होते हैं।</value>
+  </data>
+  <data name="Settings_Printer" xml:space="preserve">
+    <value>प्रिंटर</value>
+  </data>
+  <data name="Settings_PaperFormat" xml:space="preserve">
+    <value>कागज़ का आकार</value>
+  </data>
+  <data name="Settings_ThermalPrinter" xml:space="preserve">
+    <value>थर्मल प्रिंटर</value>
+  </data>
+  <data name="Settings_PrinterHint" xml:space="preserve">
+    <value>अपने रसीद प्रिंटर के लिए विंडोज़ कतार चुनें।</value>
+  </data>
+  <data name="Settings_CopiesPerBill" xml:space="preserve">
+    <value>प्रति बिल कॉपियाँ</value>
+  </data>
+  <data name="Settings_CopiesHint" xml:space="preserve">
+    <value>1 = केवल ग्राहक, 2 = ग्राहक + ऑफ़िस</value>
+  </data>
+  <data name="Settings_OfficeCopy" xml:space="preserve">
+    <value>दूसरी कॉपी पर ऑफ़िस कॉपी अंकित करें</value>
+  </data>
+  <data name="Settings_AutoPrint" xml:space="preserve">
+    <value>भुगतान के बाद स्वचालित प्रिंट</value>
+  </data>
+  <data name="Settings_CashDrawer" xml:space="preserve">
+    <value>प्रिंट करते समय कैश ड्रॉअर खोलें</value>
+  </data>
+  <data name="Settings_TestPrint" xml:space="preserve">
+    <value>टेस्ट प्रिंट</value>
+  </data>
+  <data name="Settings_RefreshPreview" xml:space="preserve">
+    <value>पूर्वावलोकन ताज़ा करें</value>
+  </data>
+  <data name="Settings_Billing" xml:space="preserve">
+    <value>बिलिंग</value>
+  </data>
+  <data name="Settings_DisplayLanguage" xml:space="preserve">
+    <value>प्रदर्शन भाषा</value>
+  </data>
+  <data name="Settings_LanguageHint" xml:space="preserve">
+    <value>हिन्दी और तमिल केवल दिखाई देने वाले टेक्स्ट को बदलते हैं। डेटाबेस में सेव उत्पाद और बिल नाम अंग्रेज़ी में ही रहते हैं।</value>
+  </data>
+  <data name="Settings_InitialCursor" xml:space="preserve">
+    <value>प्रारंभिक कर्सर</value>
+  </data>
+  <data name="Settings_CursorHint" xml:space="preserve">
+    <value>नया बिल खुलने पर कर्सर कहाँ होगा; पहले स्कैन या कीस्ट्रोक के लिए माउस क्लिक की ज़रूरत नहीं।</value>
+  </data>
+  <data name="Settings_Scanning" xml:space="preserve">
+    <value>स्कैनिंग</value>
+  </data>
+  <data name="Settings_ScanIncrement" xml:space="preserve">
+    <value>बार-बार बारकोड स्कैन करने से मात्रा बढ़ती है</value>
+  </data>
+  <data name="Settings_ScanHint" xml:space="preserve">
+    <value>ऑन: एक ही सामान तीन बार स्कैन करने पर मात्रा 3 के साथ एक पंक्ति। ऑफ: तीन अलग पंक्तियाँ।</value>
+  </data>
+  <data name="Settings_PaymentsUpi" xml:space="preserve">
+    <value>भुगतान — यूपीआई</value>
+  </data>
+  <data name="Settings_UpiHint" xml:space="preserve">
+    <value>अपना यूपीआई आईडी यहाँ एक बार सेट करें और टिल सही बिल राशि के लिए स्कैन-टू-पे QR दिखा सकता है, ग्राहक को राशि टाइप नहीं करनी पड़ती।</value>
+  </data>
+  <data name="Settings_UpiId" xml:space="preserve">
+    <value>यूपीआई आईडी</value>
+  </data>
+  <data name="Settings_BusinessName" xml:space="preserve">
+    <value>व्यापार का नाम</value>
+  </data>
+  <data name="Settings_BusinessNameHint" xml:space="preserve">
+    <value>ग्राहक के यूपीआई ऐप में दिखाता है कि वे किसे भुगतान कर रहे हैं। दुकान का नाम उपयोग करने के लिए खाली छोड़ें।</value>
+  </data>
+  <data name="Settings_PrintUpiQr" xml:space="preserve">
+    <value>बिलों पर डिफ़ॉल्ट रूप से यूपीआई QR प्रिंट करें</value>
+  </data>
+  <data name="Settings_PrintUpiQrHint" xml:space="preserve">
+    <value>जो भी बकाया है उसके लिए बिल पर स्कैन-टू-पे कोड लगाता है। कैशियर किसी भी बिल के लिए इसे टिक कर सकता है। प्रिंटेड QR कभी भी बिल को भुगतान किया हुआ नहीं दर्शाता।</value>
+  </data>
+  <data name="Settings_UpiWarning" xml:space="preserve">
+    <value>⚠ ऊपर यूपीआई आईडी दर्ज करें, अन्यथा कोई QR प्रिंट नहीं होगा।</value>
+  </data>
+  <data name="Settings_Pricing" xml:space="preserve">
+    <value>मूल्य निर्धारण</value>
+  </data>
+  <data name="Settings_PricingInfo" xml:space="preserve">
+    <value>हर उत्पाद थोक, खुदरा और फेरीवाला मूल्य संग्रहित करता है। ग्राहक चुनने पर उनके प्रकार का मूल्य स्वचालित रूप से लोड होता है, कैशियर किसी भी बिल में बदल सकता है।</value>
+  </data>
+  <data name="Settings_PricingNote" xml:space="preserve">
+    <value>ग्राहक प्रकार आंतरिक है। यह कभी भी रसीद, PDF या किसी अन्य ग्राहक-दस्तावेज़ पर प्रिंट नहीं होता।</value>
+  </data>
+  <data name="Settings_Shops" xml:space="preserve">
+    <value>दुकानें</value>
+  </data>
+  <data name="Settings_ShopsInfo" xml:space="preserve">
+    <value>अतिरिक्त दुकानें बनाएँ, प्रत्येक के अपने उत्पाद, ग्राहक, बिल, उधार, प्रिंटर और यूपीआई सेटिंग्स। केवल मालिक के लिए।</value>
+  </data>
+  <data name="Settings_ManageShops" xml:space="preserve">
+    <value>दुकानें प्रबंधित करें</value>
+  </data>
+  <data name="Settings_Backup" xml:space="preserve">
+    <value>बैकअप और रीस्टोर</value>
+  </data>
+  <data name="Settings_BackupInfo" xml:space="preserve">
+    <value>एक बैकअप फ़ाइल हर दुकान का पूरा डेटा कवर करती है। दिन में एक बार स्वचालित कॉपी ली जाती है; कुछ जोखिम भरा करने से पहले बैकअप लें, और रीस्टोर सभी दुकानों को एक साथ पहले जैसा कर देता है।</value>
+  </data>
+  <data name="Settings_ReceiptPreview" xml:space="preserve">
+    <value>रसीद पूर्वावलोकन</value>
+  </data>
+  <data name="Settings_A4Note" xml:space="preserve">
+    <value>A4 इनवॉइस PDF के रूप में बनाए जाते हैं और आपके PDF व्यूअर में खोले जाते हैं, जहाँ आप किसी भी A4 प्रिंटर पर प्रिंट कर सकते हैं।
+
+थर्मल रसीद पूर्वावलोकन के लिए 58 mm या 80 mm पर स्विच करें।</value>
+  </data>
+  <data name="Settings_PrintLanguage" xml:space="preserve">
+    <value>प्रिंट भाषा</value>
+  </data>
+  <data name="Settings_PrintLanguageHint" xml:space="preserve">
+    <value>प्रिंटेड रसीदों और इनवॉइस पर उपयोग की जाने वाली भाषा। उत्पाद नाम सेव किए गए अनुवाद उपयोग करते हैं।</value>
+  </data>
+  <data name="Settings_PrintLangPos" xml:space="preserve">
+    <value>POS भाषा उपयोग करें</value>
+  </data>
+  <data name="Settings_Saved" xml:space="preserve">
+    <value>सेव किया</value>
+  </data>
+  <data name="Settings_CouldNotSave" xml:space="preserve">
+    <value>सेव नहीं हो सका</value>
+  </data>
+  <data name="Settings_TestPrintSent" xml:space="preserve">
+    <value>टेस्ट प्रिंट भेजा गया</value>
+  </data>
+  <data name="Settings_TestPrintFailed" xml:space="preserve">
+    <value>टेस्ट प्रिंट विफल</value>
+  </data>
+  <data name="Backup_Title" xml:space="preserve">
+    <value>बैकअप और रीस्टोर</value>
+  </data>
+  <data name="Backup_Info" xml:space="preserve">
+    <value>एक फ़ाइल हर दुकान का पूरा डेटा कवर करती है। कुछ जोखिम भरा करने से पहले बैकअप लें, रीस्टोर सभी दुकानों को पहले जैसा कर देता है।</value>
+  </data>
+  <data name="Backup_Now" xml:space="preserve">
+    <value>अभी बैकअप</value>
+  </data>
+  <data name="Backup_Restore" xml:space="preserve">
+    <value>रीस्टोर</value>
+  </data>
+  <data name="Backup_Date" xml:space="preserve">
+    <value>तिथि</value>
+  </data>
+  <data name="Backup_Time" xml:space="preserve">
+    <value>समय</value>
+  </data>
+  <data name="Backup_File" xml:space="preserve">
+    <value>फ़ाइल</value>
+  </data>
+  <data name="Backup_Size" xml:space="preserve">
+    <value>आकार</value>
+  </data>
+  <data name="Backup_NoBackups" xml:space="preserve">
+    <value>अभी तक कोई बैकअप नहीं — पहला लेने के लिए 'अभी बैकअप' पर क्लिक करें।</value>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>बैकअप विफल</value>
+  </data>
+  <data name="Backup_RestoreFailed" xml:space="preserve">
+    <value>रीस्टोर विफल</value>
+  </data>
+  <data name="Backup_Complete" xml:space="preserve">
+    <value>बैकअप पूरा हुआ।</value>
+  </data>
+  <data name="Shops_Title" xml:space="preserve">
+    <value>दुकानें प्रबंधित करें</value>
+  </data>
+  <data name="Shops_Info" xml:space="preserve">
+    <value>हर दुकान पूरी तरह अलग उत्पाद, ग्राहक, बिल और सेटिंग्स रखती है।</value>
+  </data>
+  <data name="Shops_NewShop" xml:space="preserve">
+    <value>＋ नई दुकान</value>
+  </data>
+  <data name="Shops_ColumnShop" xml:space="preserve">
+    <value>दुकान</value>
+  </data>
+  <data name="Shops_ColumnCity" xml:space="preserve">
+    <value>शहर</value>
+  </data>
+  <data name="Shops_ColumnUsers" xml:space="preserve">
+    <value>उपयोगकर्ता</value>
+  </data>
+  <data name="Shops_ColumnStatus" xml:space="preserve">
+    <value>स्थिति</value>
+  </data>
+  <data name="Shops_Active" xml:space="preserve">
+    <value>सक्रिय</value>
+  </data>
+  <data name="Shops_Deactivated" xml:space="preserve">
+    <value>निष्क्रिय</value>
+  </data>
+  <data name="Shops_Deactivate" xml:space="preserve">
+    <value>निष्क्रिय करें</value>
+  </data>
+  <data name="Shops_Reactivate" xml:space="preserve">
+    <value>पुनः सक्रिय करें</value>
+  </data>
+  <data name="Shops_CannotDelete" xml:space="preserve">
+    <value>हटाया नहीं जा सकता</value>
+  </data>
+  <data name="Shops_NameMismatch" xml:space="preserve">
+    <value>वह दुकान के नाम से मेल नहीं खाया, इसलिए कुछ भी हटाया नहीं गया।</value>
+  </data>
+  <data name="CreateShop_Title" xml:space="preserve">
+    <value>नई दुकान</value>
+  </data>
+  <data name="CreateShop_Hint" xml:space="preserve">
+    <value>अपने डिफ़ॉल्ट गोदाम और स्टार्टर श्रेणियों के साथ खाली शुरू होती है, तुरंत बिल बनाने के लिए तैयार।</value>
+  </data>
+  <data name="CreateShop_Shop" xml:space="preserve">
+    <value>दुकान</value>
+  </data>
+  <data name="CreateShop_ShopName" xml:space="preserve">
+    <value>दुकान का नाम</value>
+  </data>
+  <data name="CreateShop_City" xml:space="preserve">
+    <value>शहर</value>
+  </data>
+  <data name="CreateShop_StateCode" xml:space="preserve">
+    <value>राज्य कोड</value>
+  </data>
+  <data name="CreateShop_StateName" xml:space="preserve">
+    <value>राज्य का नाम</value>
+  </data>
+  <data name="CreateShop_Phone" xml:space="preserve">
+    <value>फ़ोन (वैकल्पिक)</value>
+  </data>
+  <data name="CreateShop_OwnerLogin" xml:space="preserve">
+    <value>मालिक लॉगिन</value>
+  </data>
+  <data name="CreateShop_OwnerHint" xml:space="preserve">
+    <value>इस दुकान का पहला खाता — साइन इन करने और बाकी सब सेट करने के लिए।</value>
+  </data>
+  <data name="CreateShop_OwnerName" xml:space="preserve">
+    <value>मालिक का नाम</value>
+  </data>
+  <data name="CreateShop_Username" xml:space="preserve">
+    <value>यूजर नाम</value>
+  </data>
+  <data name="CreateShop_Password" xml:space="preserve">
+    <value>पासवर्ड</value>
+  </data>
+  <data name="CreateShop_CreateButton" xml:space="preserve">
+    <value>दुकान बनाएँ</value>
+  </data>
+  <data name="UpiQr_Title" xml:space="preserve">
+    <value>यूपीआई भुगतान</value>
+  </data>
+  <data name="UpiQr_Heading" xml:space="preserve">
+    <value>यूपीआई भुगतान</value>
+  </data>
+  <data name="UpiQr_ScanToPay" xml:space="preserve">
+    <value>पेमेंट के लिए स्कैन करें</value>
+  </data>
+  <data name="UpiQr_Amount" xml:space="preserve">
+    <value>राशि</value>
+  </data>
+  <data name="UpiQr_UpiId" xml:space="preserve">
+    <value>यूपीआई आईडी</value>
+  </data>
+  <data name="UpiQr_Waiting" xml:space="preserve">
+    <value>भुगतान की प्रतीक्षा</value>
+  </data>
+  <data name="UpiQr_PrintQr" xml:space="preserve">
+    <value>🖶  यह QR प्रिंट करें</value>
+  </data>
+  <data name="UpiQr_TransactionRef" xml:space="preserve">
+    <value>यूपीआई लेन-देन / UTR नंबर (वैकल्पिक)</value>
+  </data>
+  <data name="UpiQr_PaymentReceived" xml:space="preserve">
+    <value>भुगतान प्राप्त</value>
+  </data>
+  <data name="Voucher_Title" xml:space="preserve">
+    <value>वाउचर</value>
+  </data>
+  <data name="Voucher_Date" xml:space="preserve">
+    <value>तिथि</value>
+  </data>
+  <data name="Voucher_Category" xml:space="preserve">
+    <value>श्रेणी</value>
+  </data>
+  <data name="Voucher_CategoryHint" xml:space="preserve">
+    <value>एक चुनें, या अपना खुद का टाइप करें।</value>
+  </data>
+  <data name="Voucher_Description" xml:space="preserve">
+    <value>विवरण (वैकल्पिक)</value>
+  </data>
+  <data name="Voucher_Amount" xml:space="preserve">
+    <value>राशि</value>
+  </data>
+  <data name="Voucher_PaidBy" xml:space="preserve">
+    <value>भुगतान का तरीका</value>
+  </data>
+  <data name="Voucher_BankUpi" xml:space="preserve">
+    <value>बैंक / यूपीआई</value>
+  </data>
+  <data name="Voucher_CashBankNote" xml:space="preserve">
+    <value>नकद और बैंक रकम हमेशा अलग-अलग रिपोर्ट की जाती है।</value>
+  </data>
+  <data name="Voucher_SaveVoucher" xml:space="preserve">
+    <value>वाउचर सेव करें</value>
+  </data>
+  <data name="RecordPayment_Title" xml:space="preserve">
+    <value>भुगतान दर्ज करें</value>
+  </data>
+  <data name="RecordPayment_Outstanding" xml:space="preserve">
+    <value>बकाया</value>
+  </data>
+  <data name="RecordPayment_AmountReceived" xml:space="preserve">
+    <value>प्राप्त राशि</value>
+  </data>
+  <data name="RecordPayment_ReferenceOptional" xml:space="preserve">
+    <value>संदर्भ (वैकल्पिक)</value>
+  </data>
+  <data name="Reason_Title" xml:space="preserve">
+    <value>वापस करें</value>
+  </data>
+  <data name="Reason_Label" xml:space="preserve">
+    <value>कारण</value>
+  </data>
+  <data name="Reason_Reverse" xml:space="preserve">
+    <value>वापस करें</value>
+  </data>
+  <data name="Shortcuts_Title" xml:space="preserve">
+    <value>कीबोर्ड शॉर्टकट</value>
+  </data>
+  <data name="Shortcuts_Hint" xml:space="preserve">
+    <value>पूरा टिल माउस के बिना चलता है।</value>
+  </data>
+  <data name="CsvPreview_Title" xml:space="preserve">
+    <value>आयात पूर्वावलोकन</value>
+  </data>
+  <data name="CsvPreview_Hint" xml:space="preserve">
+    <value>अभी तक कुछ भी नहीं बदला है। इस फ़ाइल का प्रभाव जाँचें, फिर आयात करें।</value>
+  </data>
+  <data name="CsvPreview_New" xml:space="preserve">
+    <value>नया</value>
+  </data>
+  <data name="CsvPreview_Updated" xml:space="preserve">
+    <value>अपडेट किया गया</value>
+  </data>
+  <data name="CsvPreview_Skipped" xml:space="preserve">
+    <value>छोड़ा गया</value>
+  </data>
+  <data name="CsvPreview_Errors" xml:space="preserve">
+    <value>त्रुटियाँ</value>
+  </data>
+  <data name="CsvPreview_Row" xml:space="preserve">
+    <value>पंक्ति</value>
+  </data>
+  <data name="CsvPreview_Action" xml:space="preserve">
+    <value>कार्रवाई</value>
+  </data>
+  <data name="CsvPreview_Product" xml:space="preserve">
+    <value>उत्पाद</value>
+  </data>
+  <data name="CsvPreview_No" xml:space="preserve">
+    <value>क्र.</value>
+  </data>
+  <data name="CsvPreview_Note" xml:space="preserve">
+    <value>नोट</value>
+  </data>
+  <data name="CsvPreview_Import" xml:space="preserve">
+    <value>आयात करें</value>
+  </data>
+  <data name="History_Title" xml:space="preserve">
+    <value>इतिहास</value>
+  </data>
+  <data name="History_CurrentPrices" xml:space="preserve">
+    <value>वर्तमान मूल्य</value>
+  </data>
+  <data name="History_Wholesale" xml:space="preserve">
+    <value>थोक</value>
+  </data>
+  <data name="History_Retail" xml:space="preserve">
+    <value>खुदरा</value>
+  </data>
+  <data name="History_Feriwala" xml:space="preserve">
+    <value>फेरीवाला</value>
+  </data>
+  <data name="History_PriceChangeHint" xml:space="preserve">
+    <value>उत्पाद प्रबंधन से बदलें। मूल्य बदलने से पहले से पूर्ण बिल कभी नहीं बदलता।</value>
+  </data>
+  <data name="History_NoSales" xml:space="preserve">
+    <value>कोई पिछली बिक्री रिकॉर्ड में नहीं।</value>
+  </data>
+  <data name="Common_Confirm" xml:space="preserve">
+    <value>पुष्टि करें</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>रद्द करें</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>सेव</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>हटाएँ</value>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>हाँ</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>नहीं</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>बंद करें</value>
+  </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>त्रुटि</value>
+  </data>
+  <data name="Common_Warning" xml:space="preserve">
+    <value>चेतावनी</value>
+  </data>
+  <data name="Common_Success" xml:space="preserve">
+    <value>सफल</value>
+  </data>
+  <data name="Common_Loading" xml:space="preserve">
+    <value>लोड हो रहा है…</value>
+  </data>
+  <data name="Common_Retry" xml:space="preserve">
+    <value>पुनः प्रयास</value>
+  </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>ठीक है</value>
+  </data>
+  <data name="Common_Continue" xml:space="preserve">
+    <value>जारी रखें</value>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>खोजें</value>
+  </data>
+  <data name="Print_Item" xml:space="preserve">
+    <value>सामान</value>
+  </data>
+  <data name="Print_Qty" xml:space="preserve">
+    <value>मात्रा</value>
+  </data>
+  <data name="Print_Rate" xml:space="preserve">
+    <value>दर</value>
+  </data>
+  <data name="Print_Amt" xml:space="preserve">
+    <value>राशि</value>
+  </data>
+  <data name="Print_Total" xml:space="preserve">
+    <value>कुल</value>
+  </data>
+  <data name="Print_BalanceDue" xml:space="preserve">
+    <value>शेष बकाया</value>
+  </data>
+  <data name="Print_ScanToPay" xml:space="preserve">
+    <value>यूपीआई से भुगतान के लिए स्कैन करें</value>
+  </data>
+  <data name="Print_ThankYou" xml:space="preserve">
+    <value>धन्यवाद</value>
+  </data>
+  <data name="Print_CreditNote" xml:space="preserve">
+    <value>क्रेडिट नोट</value>
+  </data>
+  <data name="Print_OfficeCopy" xml:space="preserve">
+    <value>ऑफ़िस कॉपी</value>
+  </data>
+  <data name="Print_Items" xml:space="preserve">
+    <value>सामान</value>
+  </data>
+  <data name="Print_BillNo" xml:space="preserve">
+    <value>बिल नं</value>
+  </data>
+  <data name="Print_Date" xml:space="preserve">
+    <value>तिथि</value>
+  </data>
+  <data name="Print_Time" xml:space="preserve">
+    <value>समय</value>
+  </data>
+  <data name="Print_Customer" xml:space="preserve">
+    <value>ग्राहक</value>
+  </data>
+  <data name="Print_OnlineUpi" xml:space="preserve">
+    <value>ऑनलाइन/यूपीआई</value>
+  </data>
+  <data name="Print_Credit" xml:space="preserve">
+    <value>उधार</value>
+  </data>
+  <data name="Print_Cash" xml:space="preserve">
+    <value>नकद</value>
+  </data>
+  <data name="Print_Bank" xml:space="preserve">
+    <value>बैंक</value>
+  </data>
+  <data name="Print_ReturnNo" xml:space="preserve">
+    <value>वापसी नं</value>
+  </data>
+  <data name="Print_AgainstBill" xml:space="preserve">
+    <value>बिल के बदले</value>
+  </data>
+  <data name="Print_RefundedCash" xml:space="preserve">
+    <value>नकद में वापस किया गया</value>
+  </data>
+  <data name="Print_RefundedOnline" xml:space="preserve">
+    <value>यूपीआई / बैंक द्वारा वापस किया गया</value>
+  </data>
+  <data name="Print_TakenOffOutstanding" xml:space="preserve">
+    <value>बकाये से घटाया गया</value>
+  </data>
+  <data name="Print_Reason" xml:space="preserve">
+    <value>कारण</value>
+  </data>
+  <data name="Print_NotABill" xml:space="preserve">
+    <value>यह बिल नहीं है। स्कैन करने से भुगतान की पुष्टि नहीं होती।</value>
+  </data>
+  <data name="Print_Pay" xml:space="preserve">
+    <value>भुगतान करें</value>
+  </data>
+  <data name="App_AlreadyRunning" xml:space="preserve">
+    <value>FMCG ERP पहले से खुला है।
+
+एक समय में केवल एक कॉपी चल सकती है — एक ही दुकान डेटा पर दो चलाने से समस्या होती है। दूसरा खोलने के बजाय पहले से खुली विंडो पर जाएँ।</value>
+  </data>
+  <data name="App_AlreadyRunningTitle" xml:space="preserve">
+    <value>पहले से चल रहा है</value>
+  </data>
+  <data name="App_DatabaseError" xml:space="preserve">
+    <value>डेटाबेस खोला नहीं जा सका।</value>
+  </data>
+  <data name="App_UnhandledError" xml:space="preserve">
+    <value>कुछ गड़बड़ हो गई।</value>
+  </data>
+  <data name="App_ErrorLogNote" xml:space="preserve">
+    <value>विवरण लॉग में लिखे गए हैं, कुछ भी खोया नहीं है।</value>
+  </data>
+  <data name="Finance_Title" xml:space="preserve">
+    <value>वित्त</value>
+  </data>
+  <data name="Finance_Income" xml:space="preserve">
+    <value>आय</value>
+  </data>
+  <data name="Finance_Expense" xml:space="preserve">
+    <value>व्यय</value>
+  </data>
+  <data name="Finance_AddIncome" xml:space="preserve">
+    <value>＋ आय</value>
+  </data>
+  <data name="Finance_AddExpense" xml:space="preserve">
+    <value>＋ व्यय</value>
+  </data>
+  <data name="Finance_Ledger" xml:space="preserve">
+    <value>खाता</value>
+  </data>
+  <data name="Finance_Balance" xml:space="preserve">
+    <value>शेष</value>
+  </data>
+  <data name="Finance_Receipts" xml:space="preserve">
+    <value>रसीदें</value>
+  </data>
+  <data name="Finance_Amount" xml:space="preserve">
+    <value>राशि</value>
+  </data>
+  <data name="Finance_BillAmount" xml:space="preserve">
+    <value>बिल राशि</value>
+  </data>
+  <data name="Finance_Paid" xml:space="preserve">
+    <value>भुगतान किया</value>
+  </data>
+  <data name="Finance_Due" xml:space="preserve">
+    <value>बकाया</value>
+  </data>
+  <data name="Finance_RecordPayment" xml:space="preserve">
+    <value>भुगतान दर्ज करें</value>
+  </data>
+  <data name="Finance_ViewLedger" xml:space="preserve">
+    <value>खाता देखें</value>
+  </data>
+  <data name="Finance_Summary" xml:space="preserve">
+    <value>सारांश</value>
+  </data>
+  <data name="Finance_CashSales" xml:space="preserve">
+    <value>नकद बिक्री</value>
+  </data>
+  <data name="Finance_OnlineSales" xml:space="preserve">
+    <value>ऑनलाइन बिक्री</value>
+  </data>
+  <data name="Finance_CreditSales" xml:space="preserve">
+    <value>उधार बिक्री</value>
+  </data>
+  <data name="Finance_TotalSales" xml:space="preserve">
+    <value>कुल बिक्री</value>
+  </data>
+  <data name="Finance_Collections" xml:space="preserve">
+    <value>वसूली</value>
+  </data>
+  <data name="Finance_TotalIncome" xml:space="preserve">
+    <value>कुल आय</value>
+  </data>
+  <data name="Finance_TotalExpenses" xml:space="preserve">
+    <value>कुल व्यय</value>
+  </data>
+  <data name="Finance_NetCash" xml:space="preserve">
+    <value>शुद्ध नकद</value>
+  </data>
+  <data name="Lang_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Lang_Tamil" xml:space="preserve">
+    <value>तमिल</value>
+  </data>
+  <data name="Lang_Hindi" xml:space="preserve">
+    <value>हिन्दी</value>
+  </data>
+  <data name="Print_TaxInvoice" xml:space="preserve">
+    <value>कर बीजक</value>
+  </data>
+  <data name="Print_Invoice" xml:space="preserve">
+    <value>बीजक</value>
+  </data>
+  <data name="Print_Phone" xml:space="preserve">
+    <value>फ़ोन</value>
+  </data>
+  <data name="Print_Gstin" xml:space="preserve">
+    <value>GSTIN</value>
+  </data>
+  <data name="Print_State" xml:space="preserve">
+    <value>राज्य</value>
+  </data>
+  <data name="Print_Mobile" xml:space="preserve">
+    <value>मोबाइल</value>
+  </data>
+  <data name="Print_Supply" xml:space="preserve">
+    <value>आपूर्ति</value>
+  </data>
+  <data name="Print_SupplyIntraState" xml:space="preserve">
+    <value>राज्य के भीतर (CGST + SGST)</value>
+  </data>
+  <data name="Print_SupplyInterState" xml:space="preserve">
+    <value>अंतर-राज्यीय (IGST)</value>
+  </data>
+  <data name="Print_Hsn" xml:space="preserve">
+    <value>HSN</value>
+  </data>
+  <data name="Print_Taxable" xml:space="preserve">
+    <value>कर योग्य</value>
+  </data>
+  <data name="Print_GstRate" xml:space="preserve">
+    <value>GST%</value>
+  </data>
+  <data name="Print_Tax" xml:space="preserve">
+    <value>कर</value>
+  </data>
+  <data name="Print_AmountInWords" xml:space="preserve">
+    <value>राशि शब्दों में</value>
+  </data>
+  <data name="Print_Payments" xml:space="preserve">
+    <value>भुगतान</value>
+  </data>
+  <data name="Print_TaxableValue" xml:space="preserve">
+    <value>कर योग्य मूल्य</value>
+  </data>
+  <data name="Print_SubTotal" xml:space="preserve">
+    <value>उप-योग</value>
+  </data>
+  <data name="Print_Discount" xml:space="preserve">
+    <value>छूट</value>
+  </data>
+  <data name="Print_Cgst" xml:space="preserve">
+    <value>CGST</value>
+  </data>
+  <data name="Print_Sgst" xml:space="preserve">
+    <value>SGST</value>
+  </data>
+  <data name="Print_Igst" xml:space="preserve">
+    <value>IGST</value>
+  </data>
+  <data name="Print_Cess" xml:space="preserve">
+    <value>उपकर</value>
+  </data>
+  <data name="Print_RoundOff" xml:space="preserve">
+    <value>पूर्णांकन</value>
+  </data>
+  <data name="Print_Paid" xml:space="preserve">
+    <value>भुगतान किया</value>
+  </data>
+  <data name="Print_ForCompany" xml:space="preserve">
+    <value>कृते {0}</value>
+  </data>
+  <data name="Print_AuthorisedSignatory" xml:space="preserve">
+    <value>अधिकृत हस्ताक्षरकर्ता</value>
+  </data>
+  <data name="Print_Fssai" xml:space="preserve">
+    <value>FSSAI</value>
+  </data>
+  <data name="Print_UpiId" xml:space="preserve">
+    <value>UPI ID</value>
+  </data>
+  <data name="Billing_BillLanguage" xml:space="preserve">
+    <value>बिल की भाषा</value>
+  </data>
+  <data name="Billing_BillLanguageTooltip" xml:space="preserve">
+    <value>यह बिल किस भाषा में छपेगा</value>
+  </data>
+<data name="Barcode_ColBarcode" xml:space="preserve"><value>BARCODE</value></data><data name="Barcode_NoBarcodesYet" xml:space="preserve"><value>No barcodes yet</value></data><data name="Barcode_ScanHint" xml:space="preserve"><value>Scan one into the box above</value></data><data name="BillDetail_BillDetail" xml:space="preserve"><value>Bill Detail</value></data><data name="BillDetail_Close" xml:space="preserve"><value>Close</value></data><data name="BillDetail_Customer" xml:space="preserve"><value>Customer</value></data><data name="BillDetail_Delete" xml:space="preserve"><value>Delete</value></data><data name="BillDetail_DeletedAuditCopy" xml:space="preserve"><value>Deleted Audit Copy</value></data><data name="BillDetail_Edit" xml:space="preserve"><value>Edit</value></data><data name="BillDetail_Item" xml:space="preserve"><value>Item</value></data><data name="BillDetail_NothingRecordedAsReceivedFullyOnCredit" xml:space="preserve"><value>Nothing Recorded As Received Fully On Credit</value></data><data name="BillDetail_Payment" xml:space="preserve"><value>Payment</value></data><data name="BillDetail_Price" xml:space="preserve"><value>Price</value></data><data name="BillDetail_Qty" xml:space="preserve"><value>Qty</value></data><data name="BillDetail_Reprint" xml:space="preserve"><value>Reprint</value></data><data name="BillDetail_Total" xml:space="preserve"><value>Total</value></data><data name="BillHistory_BillHistory" xml:space="preserve"><value>Bill History</value></data><data name="BillHistory_BillNo" xml:space="preserve"><value>Bill No</value></data><data name="BillHistory_BillS" xml:space="preserve"><value>Bill S</value></data><data name="BillHistory_Custom" xml:space="preserve"><value>Custom</value></data><data name="BillHistory_Customer" xml:space="preserve"><value>Customer</value></data><data name="BillHistory_Date" xml:space="preserve"><value>Date</value></data><data name="BillHistory_DeletedBillAudit" xml:space="preserve"><value>Deleted Bill Audit</value></data><data name="BillHistory_F9OpensThisScreenFromTheTill" xml:space="preserve"><value>F9Opens This Screen From The Till</value></data><data name="BillHistory_Items" xml:space="preserve"><value>Items</value></data><data name="BillHistory_NoBillsFound" xml:space="preserve"><value>No Bills Found</value></data><data name="BillHistory_Payment" xml:space="preserve"><value>Payment</value></data><data name="BillHistory_RestrictedToOwnerAdminBillsThatWereDeletedKeptForAudit" xml:space="preserve"><value>Restricted To Owner Admin Bills That Were Deleted Kept For Audit</value></data><data name="BillHistory_SearchBillNoCustomerMobileOrProduct" xml:space="preserve"><value>Search Bill No Customer Mobile Or Product</value></data><data name="BillHistory_Status" xml:space="preserve"><value>Status</value></data><data name="BillHistory_Time" xml:space="preserve"><value>Time</value></data><data name="BillHistory_To" xml:space="preserve"><value>To</value></data><data name="BillHistory_Total" xml:space="preserve"><value>Total</value></data><data name="BillHistory_TryADifferentSearchOrDateRange" xml:space="preserve"><value>Try ADifferent Search Or Date Range</value></data><data name="BillHistory_View" xml:space="preserve"><value>View</value></data><data name="Billing_AddCustomerTooltip" xml:space="preserve"><value>Add a customer without leaving this bill</value></data><data name="Billing_Items" xml:space="preserve"><value>items ·</value></data><data name="Billing_NewBillTooltip" xml:space="preserve"><value>New bill · Ctrl+N</value></data><data name="Billing_QtyColumn" xml:space="preserve"><value>QTY</value></data><data name="Billing_QuickSaleHint" xml:space="preserve"><value>F4 rings an item with no barcode</value></data><data name="Billing_SearchHint" xml:space="preserve"><value>Name, brand, alias or number…</value></data><data name="Billing_StartBillHint" xml:space="preserve"><value>Scan or search to start the bill</value></data><data name="Billing_TotalAmount" xml:space="preserve"><value>TOTAL</value></data><data name="Category_NameLabel" xml:space="preserve"><value>CATEGORY NAME</value></data><data name="Category_New" xml:space="preserve"><value>＋  New Category</value></data><data name="Category_RightClickHint" xml:space="preserve"><value>Right-click a category to rename, reorder or hide it.</value></data><data name="Common_AddUpper" xml:space="preserve"><value>ADD</value></data><data name="Common_CancelUpper" xml:space="preserve"><value>CANCEL</value></data><data name="Common_Done" xml:space="preserve"><value>Done</value></data><data name="Common_Edit" xml:space="preserve"><value>Edit</value></data><data name="Common_Hide" xml:space="preserve"><value>▲ Move up</value></data><data name="Common_Reprint" xml:space="preserve"><value>Copy these items onto a new bill at today's prices</value></data><data name="Common_SaveUpper" xml:space="preserve"><value>SAVE</value></data><data name="CreateShop_CreateBtn" xml:space="preserve"><value>Create Btn</value></data><data name="CreateShop_OwnerLoginHint" xml:space="preserve"><value>Owner Login Hint</value></data><data name="CreateShop_Subtitle" xml:space="preserve"><value>Subtitle</value></data><data name="Customer_NameRequiredSubtitle" xml:space="preserve"><value>Only the name is required.</value></data><data name="Customer_OpeningBalanceDesc" xml:space="preserve"><value>Money this shop already owed you before you started using this software. Enter it once and it carries into their balance.</value></data><data name="Customer_Pricing" xml:space="preserve"><value>PRICING</value></data><data name="Customer_PricingDesc" xml:space="preserve"><value>Decides which of the three product prices loads on their bills. Internal only — it never appears on a receipt.</value></data><data name="Customers_Billed" xml:space="preserve"><value>Billed</value></data><data name="Customers_GridBalance" xml:space="preserve"><value>BALANCE</value></data><data name="Customers_GridCharged" xml:space="preserve"><value>CHARGED</value></data><data name="Customers_GridDate" xml:space="preserve"><value>DATE</value></data><data name="Customers_GridEntry" xml:space="preserve"><value>ENTRY</value></data><data name="Customers_GridReceived" xml:space="preserve"><value>RECEIVED</value></data><data name="Customers_GridRef" xml:space="preserve"><value>REFERENCE</value></data><data name="Customers_NoSelectionSubtitle" xml:space="preserve"><value>Pick someone on the left to see their bills and balance</value></data><data name="Customers_NoSelectionTitle" xml:space="preserve"><value>No customer selected</value></data><data name="Customers_OnlyOwe" xml:space="preserve"><value>Only those who owe</value></data><data name="Customers_Outstanding" xml:space="preserve"><value>outstanding</value></data><data name="Customers_OutstandingLabel" xml:space="preserve"><value>OUTSTANDING</value></data><data name="Customers_OverLimit" xml:space="preserve"><value>over limit</value></data><data name="Customers_Received" xml:space="preserve"><value>   ·   Received</value></data><data name="Customers_RecordPayment" xml:space="preserve"><value>Record payment</value></data><data name="Customers_Repeat" xml:space="preserve"><value>Repeat</value></data><data name="Customers_RepeatTooltip" xml:space="preserve"><value>Copy these items onto a new bill at today's prices</value></data><data name="Customers_SearchHint" xml:space="preserve"><value>Search name or mobile…</value></data><data name="Customers_WithDues" xml:space="preserve"><value>with dues ·</value></data><data name="Dashboard_NothingLow" xml:space="preserve"><value>Nothing is running low</value></data><data name="Dashboard_ThisMonth" xml:space="preserve"><value>THIS MONTH</value></data><data name="Dashboard_TodayBills" xml:space="preserve"><value>TODAY'S BILLS</value></data><data name="Dashboard_TodaySales" xml:space="preserve"><value>TODAY'S SALES</value></data><data name="DayClosing_CollectedAgainstOldDues" xml:space="preserve"><value>COLLECTED AGAINST OLD DUES</value></data><data name="DayClosing_CollectedHint" xml:space="preserve"><value>Money taken today against earlier bills. Real cash in the drawer, but not today's sales — so it is counted separately.</value></data><data name="DayClosing_Credit" xml:space="preserve"><value>Credit / outstanding</value></data><data name="DayClosing_HowItWasPaid" xml:space="preserve"><value>HOW IT WAS PAID</value></data><data name="DayClosing_InTheDrawer" xml:space="preserve"><value>IN THE DRAWER</value></data><data name="DeleteBill_BelowToPermanentlyDeleteThisBill" xml:space="preserve"><value>Below To Permanently Delete This Bill</value></data><data name="DeleteBill_Cancel" xml:space="preserve"><value>Cancel</value></data><data name="DeleteBill_ConfirmThisIsTheCorrectBill" xml:space="preserve"><value>Confirm This Is The Correct Bill</value></data><data name="DeleteBill_Continue" xml:space="preserve"><value>Continue</value></data><data name="DeleteBill_Delete" xml:space="preserve"><value>Delete</value></data><data name="DeleteBill_DeleteBill" xml:space="preserve"><value>Delete Bill</value></data><data name="DeleteBill_FinalConfirmationThisCannotBeUndoneFromThisScreen" xml:space="preserve"><value>Final Confirmation This Cannot Be Undone From This Screen</value></data><data name="DeleteBill_Password" xml:space="preserve"><value>Password</value></data><data name="DeleteBill_ReEnterYourPasswordToConfirmYouAreAuthorizedToDeleteCompletedBills" xml:space="preserve"><value>Re Enter Your Password To Confirm You Are Authorized To Delete Completed Bills</value></data><data name="DeleteBill_ReasonForDeletingRequired" xml:space="preserve"><value>Reason For Deleting Required</value></data><data name="DeleteBill_ThisActionWillRemoveTheBillFromNormalBillHistoryAndAffectRelatedRecordsStockLevelsReturnToWhatTheyWereBeforeThisSaleAndAnyAmountItLeftOnTheCustomerSAccountIsReversedTheBillItselfIsNeverActuallyErasedItStaysAvailableAfterwardsInTheRestrictedDeletedBillAuditVisibleOnlyToOwnerAdmin" xml:space="preserve"><value>This Action Will Remove The Bill From Normal Bill History And Affect Related Records Stock Levels Return To What They Were Before This Sale And Any Amount It Left On The Customer SAccount Is Reversed The Bill Itself Is Never Actually Erased It Stays Available Afterwards In The Restricted Deleted Bill Audit Visible Only To Owner Admin</value></data><data name="DeleteBill_Total" xml:space="preserve"><value>Total</value></data><data name="DeleteBill_Type" xml:space="preserve"><value>Type</value></data><data name="EditBill_Cancel" xml:space="preserve"><value>Cancel</value></data><data name="EditBill_Cash" xml:space="preserve"><value>Cash</value></data><data name="EditBill_Customer" xml:space="preserve"><value>Customer</value></data><data name="EditBill_EditBill" xml:space="preserve"><value>Edit Bill</value></data><data name="EditBill_Item" xml:space="preserve"><value>Item</value></data><data name="EditBill_OnlineUpi" xml:space="preserve"><value>Online Upi</value></data><data name="EditBill_Price" xml:space="preserve"><value>Price</value></data><data name="EditBill_Qty" xml:space="preserve"><value>Qty</value></data><data name="EditBill_ReasonForEditRequired" xml:space="preserve"><value>Reason For Edit Required</value></data><data name="EditBill_RestrictedToOwnerAdminEveryChangeIsWrittenToTheAuditTrail" xml:space="preserve"><value>Restricted To Owner Admin Every Change Is Written To The Audit Trail</value></data><data name="EditBill_Total" xml:space="preserve"><value>Total</value></data><data name="EditBill_TypeAProductNameOrScanTypeABarcodeThenEnter" xml:space="preserve"><value>Type AProduct Name Or Scan Type ABarcode Then Enter</value></data><data name="Finance_Action" xml:space="preserve"><value>ACTION</value></data><data name="Finance_AgainstBill" xml:space="preserve"><value>AGAINST BILL</value></data><data name="Finance_All" xml:space="preserve"><value>All</value></data><data name="Finance_AuditHistory" xml:space="preserve"><value>Audit History</value></data><data name="Finance_BankUpi" xml:space="preserve"><value>BANK / UPI</value></data><data name="Finance_BankUpiMovement" xml:space="preserve"><value>Bank / UPI movement</value></data><data name="Finance_Bill" xml:space="preserve"><value>BILL</value></data><data name="Finance_BillNoCustomerOrProduct" xml:space="preserve"><value>Bill no, customer or product…</value></data><data name="Finance_Bills" xml:space="preserve"><value>bills ·</value></data><data name="Finance_BuiltOnlyFromRecordedTransactionsThisIsAFinancialSummaryNotAStatutoryBalanceSheetAPosDoesNotCollectEverythingOneNeeds" xml:space="preserve"><value>Built only from recorded transactions. This is a financial summary, not a statutory balance sheet — a POS does not collect everything one needs.</value></data><data name="Finance_By" xml:space="preserve"><value>REF</value></data><data name="Finance_CanReturn" xml:space="preserve"><value>CAN RETURN</value></data><data name="Finance_Cancelled" xml:space="preserve"><value>cancelled</value></data><data name="Finance_Cash" xml:space="preserve"><value>CASH</value></data><data name="Finance_CashMovement" xml:space="preserve"><value>Cash movement</value></data><data name="Finance_Category" xml:space="preserve"><value>TYPE</value></data><data name="Finance_CollectedBankUpi" xml:space="preserve"><value>COLLECTED — BANK / UPI</value></data><data name="Finance_CollectedCash" xml:space="preserve"><value>COLLECTED — CASH</value></data><data name="Finance_CreditNote" xml:space="preserve"><value>Credit note</value></data><data name="Finance_Customer" xml:space="preserve"><value>CUSTOMER</value></data><data name="Finance_CustomerCreditReceiptsAndTheShopSOwnIncomeAndExpenses" xml:space="preserve"><value>Finance</value></data><data name="Finance_Customers" xml:space="preserve"><value>CUSTOMERS</value></data><data name="Finance_Date" xml:space="preserve"><value>DATE</value></data><data name="Finance_Description" xml:space="preserve"><value>DESCRIPTION</value></data><data name="Finance_Details" xml:space="preserve"><value>ACTION</value></data><data name="Finance_EnterHowManyOfEachItemAreComingBackItemsAlreadyReturnedAreNotOfferedAgainAndTheOriginalBillIsNeverChanged" xml:space="preserve"><value>Enter how many of each item are coming back. Items already returned are not offered again, and the original bill is never changed.</value></data><data name="Finance_ExpenseVoucher" xml:space="preserve"><value>＋ Expense Voucher</value></data><data name="Finance_Expenses" xml:space="preserve"><value>EXPENSES</value></data><data name="Finance_Finance" xml:space="preserve"><value>Finance</value></data><data name="Finance_FindTheOriginalBill" xml:space="preserve"><value>FIND THE ORIGINAL BILL</value></data><data name="Finance_From" xml:space="preserve"><value>FROM</value></data><data name="Finance_HowTheMoneyGoesBack" xml:space="preserve"><value>HOW THE MONEY GOES BACK</value></data><data name="Finance_In" xml:space="preserve"><value>In</value></data><data name="Finance_IncomeAmpExpense" xml:space="preserve"><value>Income &amp;amp; Expense</value></data><data name="Finance_IncomeVoucher" xml:space="preserve"><value>＋ Income Voucher</value></data><data name="Finance_Item" xml:space="preserve"><value>ITEM</value></data><data name="Finance_LeftOnCredit" xml:space="preserve"><value>LEFT ON CREDIT</value></data><data name="Finance_NotMoneyReceived" xml:space="preserve"><value>not money received</value></data><data name="Finance_Note" xml:space="preserve"><value>Note</value></data><data name="Finance_NoteOptional" xml:space="preserve"><value>NOTE (OPTIONAL)</value></data><data name="Finance_OnlineUpi" xml:space="preserve"><value>ONLINE / UPI</value></data><data name="Finance_OtherIncome" xml:space="preserve"><value>OTHER INCOME</value></data><data name="Finance_Out" xml:space="preserve"><value>Out</value></data><data name="Finance_Outstanding" xml:space="preserve"><value>OUTSTANDING</value></data><data name="Finance_PaidBy" xml:space="preserve"><value>PAID BY</value></data><data name="Finance_PayFullOutstanding" xml:space="preserve"><value>Pay full outstanding</value></data><data name="Finance_Rate" xml:space="preserve"><value>RATE</value></data><data name="Finance_ReasonOptional" xml:space="preserve"><value>REASON (OPTIONAL)</value></data><data name="Finance_Receipt" xml:space="preserve"><value>RECEIPT</value></data><data name="Finance_ReceivePayment" xml:space="preserve"><value>Receive Payment</value></data><data name="Finance_ReceivingNow" xml:space="preserve"><value>Receiving now</value></data><data name="Finance_Ref" xml:space="preserve"><value>REF</value></data><data name="Finance_Return" xml:space="preserve"><value>RETURN</value></data><data name="Finance_ReturnHistory" xml:space="preserve"><value>RETURN HISTORY</value></data><data name="Finance_ReturnTotal" xml:space="preserve"><value>RETURN TOTAL</value></data><data name="Finance_Returned" xml:space="preserve"><value>RETURNED</value></data><data name="Finance_Returning" xml:space="preserve"><value>RETURNING</value></data><data name="Finance_Returns" xml:space="preserve"><value>Returns</value></data><data name="Finance_Reverse" xml:space="preserve"><value>Reverse</value></data><data name="Finance_Reversed" xml:space="preserve"><value>Reversed</value></data><data name="Finance_Sales" xml:space="preserve"><value>SALES</value></data><data name="Finance_SalesReturn" xml:space="preserve"><value>Sales Return</value></data><data name="Finance_SaveReceipt" xml:space="preserve"><value>SAVE RECEIPT</value></data><data name="Finance_SaveReturn" xml:space="preserve"><value>SAVE RETURN</value></data><data name="Finance_SearchCustomer" xml:space="preserve"><value>Search customer…</value></data><data name="Finance_Settled" xml:space="preserve"><value>SETTLED</value></data><data name="Finance_ShopIncomeAmpExpenses" xml:space="preserve"><value>SHOP INCOME &amp;amp; EXPENSES</value></data><data name="Finance_Sold" xml:space="preserve"><value>SOLD</value></data><data name="Finance_TakenAsBankUpi" xml:space="preserve"><value>TAKEN AS BANK / UPI</value></data><data name="Finance_TakenAsCash" xml:space="preserve"><value>TAKEN AS CASH</value></data><data name="Finance_Tenders" xml:space="preserve"><value>TENDERS</value></data><data name="Finance_ThisMonth" xml:space="preserve"><value>This month</value></data><data name="Finance_ThisWeek" xml:space="preserve"><value>This week</value></data><data name="Finance_To" xml:space="preserve"><value>TO</value></data><data name="Finance_Today" xml:space="preserve"><value>Today</value></data><data name="Finance_Total" xml:space="preserve"><value>TOTAL</value></data><data name="Finance_TotalOutstanding" xml:space="preserve"><value>TOTAL OUTSTANDING</value></data><data name="Finance_Type" xml:space="preserve"><value>TYPE</value></data><data name="Finance_UnpaidBillsOldestFirstAReceiptReducesTheBalanceWhetherOrNotItIsPutAgainstAParticularBill" xml:space="preserve"><value>Unpaid bills, oldest first. A receipt reduces the balance whether or not it is put against a particular bill.</value></data><data name="Finance_UtrReferenceOptional" xml:space="preserve"><value>UTR / REFERENCE (OPTIONAL)</value></data><data name="Finance_Value" xml:space="preserve"><value>VALUE</value></data><data name="Finance_Voucher" xml:space="preserve"><value>VOUCHER</value></data><data name="Finance_WhatCustomersOweRightNow" xml:space="preserve"><value>what customers owe right now</value></data><data name="Finance_When" xml:space="preserve"><value>WHEN</value></data><data name="Finance_WillStillOwe" xml:space="preserve"><value>Will still owe</value></data><data name="Finance_Yesterday" xml:space="preserve"><value>Yesterday</value></data><data name="Login_BrandSubtitle" xml:space="preserve"><value>Wholesale billing, stock and GST</value></data><data name="Login_Feature1" xml:space="preserve"><value>• Barcode scanning with instant search</value></data><data name="Login_Feature2" xml:space="preserve"><value>• Retail, wholesale and feriwala pricing</value></data><data name="Login_Feature3" xml:space="preserve"><value>• GST invoices, 58mm / 80mm thermal printing</value></data><data name="Login_Feature4" xml:space="preserve"><value>• Works fully offline</value></data><data name="Login_FeaturesTitle" xml:space="preserve"><value>Built for the counter</value></data><data name="Login_FirstRunNotice" xml:space="preserve"><value>First run — sign in as admin / admin (PIN 1234), then change the password immediately.</value></data><data name="Login_SignIn" xml:space="preserve"><value>Sign in</value></data><data name="Login_SignInBtn" xml:space="preserve"><value>Sign in</value></data><data name="ManageShops_Active" xml:space="preserve"><value>Active</value></data><data name="ManageShops_City" xml:space="preserve"><value>City</value></data><data name="ManageShops_Deactivate" xml:space="preserve"><value>Deactivate</value></data><data name="ManageShops_Deactivated" xml:space="preserve"><value>Deactivated</value></data><data name="ManageShops_Delete" xml:space="preserve"><value>Delete</value></data><data name="ManageShops_NewShop" xml:space="preserve"><value>New Shop</value></data><data name="ManageShops_Reactivate" xml:space="preserve"><value>Reactivate</value></data><data name="ManageShops_Shop" xml:space="preserve"><value>Shop</value></data><data name="ManageShops_Status" xml:space="preserve"><value>Status</value></data><data name="ManageShops_Subtitle" xml:space="preserve"><value>Subtitle</value></data><data name="ManageShops_Title" xml:space="preserve"><value>Title</value></data><data name="ManageShops_Users" xml:space="preserve"><value>Users</value></data><data name="Payment_A4DoneNotice" xml:space="preserve"><value>This bill prints as an A4 PDF, so no line-by-line preview is shown here. Use Print Customer Copy to open it.</value></data><data name="Payment_A4Notice" xml:space="preserve"><value>A4Notice</value></data><data name="Payment_DraftPreviewHint" xml:space="preserve"><value>Draft Preview Hint</value></data><data name="Payment_EmptyCartNotice" xml:space="preserve"><value>Empty Cart Notice</value></data><data name="Payment_NewBill" xml:space="preserve"><value>NEW BILL</value></data><data name="Payment_PendingFromBefore" xml:space="preserve"><value>Pending from before</value></data><data name="Payment_PrintCustomerCopy" xml:space="preserve"><value>PRINT CUSTOMER COPY</value></data><data name="Payment_PrintOfficeCopy" xml:space="preserve"><value>PRINT OFFICE COPY</value></data><data name="Payment_PrintPreviewDraft" xml:space="preserve"><value>Print Preview Draft</value></data><data name="Payment_PrintTwoCopies" xml:space="preserve"><value>PRINT 2 COPIES</value></data><data name="Payment_PrintUpiQr" xml:space="preserve"><value>Print UPI QR on bill</value></data><data name="Payment_Qr" xml:space="preserve"><value>QR</value></data><data name="Payment_QrTooltip" xml:space="preserve"><value>QR</value></data><data name="Payment_ReceiptPreview" xml:space="preserve"><value>Receipt Preview</value></data><data name="Payment_Reprint" xml:space="preserve"><value>REPRINT</value></data><data name="Payment_Split" xml:space="preserve"><value>SPLIT</value></data><data name="Payment_Title" xml:space="preserve"><value>Payment</value></data><data name="Payment_UPI" xml:space="preserve"><value>UPI</value></data><data name="Payment_WholeBillCredit" xml:space="preserve"><value>CREDIT / UDHAAR — WHOLE BILL</value></data><data name="Product_ActiveHint" xml:space="preserve"><value>A disabled product stays in the records and on old bills, but stops appearing in search.</value></data><data name="Product_ActiveLabel" xml:space="preserve"><value>Active — available for billing</value></data><data name="Product_AddProductBtn" xml:space="preserve"><value>＋ Add Product</value></data><data name="Product_BarcodesHint" xml:space="preserve"><value>Optional, and a product can have more than one — every one of them finds this same product. Scan or type, then Enter.</value></data><data name="Product_ColBarcodes" xml:space="preserve"><value>BARCODES</value></data><data name="Product_ColBrand" xml:space="preserve"><value>PRODUCT</value></data><data name="Product_ColCategory" xml:space="preserve"><value>PRODUCT</value></data><data name="Product_ColFeriwala" xml:space="preserve"><value>FERIWALA</value></data><data name="Product_ColNo" xml:space="preserve"><value>NO.</value></data><data name="Product_ColProduct" xml:space="preserve"><value>PRODUCT</value></data><data name="Product_ColRetail" xml:space="preserve"><value>RETAIL</value></data><data name="Product_ColStatus" xml:space="preserve"><value>STATUS</value></data><data name="Product_ColWholesale" xml:space="preserve"><value>WHOLESALE</value></data><data name="Product_ExportCsv" xml:space="preserve"><value>Import CSV</value></data><data name="Product_ImportCsv" xml:space="preserve"><value>Import CSV</value></data><data name="Product_InternalSearchNumber" xml:space="preserve"><value>Internal Search Number</value></data><data name="Product_New" xml:space="preserve"><value>＋  New Product</value></data><data name="Product_NewTooltip" xml:space="preserve"><value>For goods with no manufacturer barcode</value></data><data name="Product_NoTilesHint" xml:space="preserve"><value>Nothing to show for this filter. Tiles are for goods with no manufacturer barcode — barcoded stock is scanned or searched.</value></data><data name="Product_ProductName" xml:space="preserve"><value>Product name</value></data><data name="Product_RequiredInfo" xml:space="preserve"><value>Add product</value></data><data name="Product_SaveAndClose" xml:space="preserve"><value>Save &amp;amp; Close</value></data><data name="Product_SaveAndNew" xml:space="preserve"><value>Save &amp;amp; New</value></data><data name="Product_SearchHint" xml:space="preserve"><value>Search by name, SKU or barcode…</value></data><data name="Product_Template" xml:space="preserve"><value>Import CSV</value></data><data name="QuickCustomer_AddTitle" xml:space="preserve"><value>ADD CUSTOMER</value></data><data name="QuickCustomer_Desc" xml:space="preserve"><value>Only the name is needed. Everything else can be filled in later from Customers.</value></data><data name="QuickCustomer_Mobile" xml:space="preserve"><value>MOBILE (OPTIONAL)</value></data><data name="QuickCustomer_Name" xml:space="preserve"><value>NAME</value></data><data name="QuickCustomer_Title" xml:space="preserve"><value>Add customer</value></data><data name="QuickSale_Desc" xml:space="preserve"><value>Quick Sale</value></data><data name="QuickSale_HelpText" xml:space="preserve"><value>Enter adds it. Esc cancels.</value></data><data name="QuickSale_Name" xml:space="preserve"><value>NAME (OPTIONAL)</value></data><data name="Settings_BackupButton" xml:space="preserve"><value>Customer type is internal. It is never printed on a receipt, a PDF or any other customer-facing document.</value></data><data name="Settings_BackupDesc" xml:space="preserve"><value>Customer type is internal. It is never printed on a receipt, a PDF or any other customer-facing document.</value></data><data name="Settings_BackupSection" xml:space="preserve"><value>Customer type is internal. It is never printed on a receipt, a PDF or any other customer-facing document.</value></data><data name="Settings_BillingSection" xml:space="preserve"><value>Billing</value></data><data name="Settings_BusinessNameDesc" xml:space="preserve"><value>Shown in the customer's UPI app as who they're paying. Leave blank to use the shop name.</value></data><data name="Settings_ChangesSaveSubtitle" xml:space="preserve"><value>Settings</value></data><data name="Settings_Copies" xml:space="preserve"><value>Copies per bill</value></data><data name="Settings_CopiesDesc" xml:space="preserve"><value>Copies per bill</value></data><data name="Settings_DisplayLanguageDesc" xml:space="preserve"><value>Billing</value></data><data name="Settings_InitialCursorDesc" xml:space="preserve"><value>Where the cursor lands when a new bill opens, so the first scan or keystroke needs no mouse click.</value></data><data name="Settings_LabelOfficeCopy" xml:space="preserve"><value>Mark the second copy OFFICE COPY</value></data><data name="Settings_OpenCashDrawer" xml:space="preserve"><value>Open the cash drawer when printing</value></data><data name="Settings_PaymentsUpiDesc" xml:space="preserve"><value>Set your UPI ID once here and the till can show a scan-to-pay QR for the exact bill amount, so the customer never has to type it in.</value></data><data name="Settings_PricingDesc" xml:space="preserve"><value>Every product stores a wholesale, retail and feriwala price. Selecting a customer loads the price for their type automatically, and the cashier can still change it on any bill.</value></data><data name="Settings_PricingInternalDesc" xml:space="preserve"><value>Customer type is internal. It is never printed on a receipt, a PDF or any other customer-facing document.</value></data><data name="Settings_PricingSection" xml:space="preserve"><value>Pricing</value></data><data name="Settings_PrintUpiQrByDefault" xml:space="preserve"><value>Print UPI QR on bills by default</value></data><data name="Settings_PrintUpiQrByDefaultDesc" xml:space="preserve"><value>Puts a scan-to-pay code on the bill for whatever is still owed. The cashier can tick it off for any single bill. A printed QR never marks a bill as paid.</value></data><data name="Settings_ScanIncrementsQuantity" xml:space="preserve"><value>Scanning</value></data><data name="Settings_ScanIncrementsQuantityDesc" xml:space="preserve"><value>On: scanning the same item three times shows one line with quantity 3. Off: three separate lines.</value></data><data name="Settings_ScanningSection" xml:space="preserve"><value>Scanning</value></data><data name="Settings_ShopsDesc" xml:space="preserve"><value>Customer type is internal. It is never printed on a receipt, a PDF or any other customer-facing document.</value></data><data name="Settings_ShopsSection" xml:space="preserve"><value>Customer type is internal. It is never printed on a receipt, a PDF or any other customer-facing document.</value></data><data name="Settings_ThermalPrinterDesc" xml:space="preserve"><value>Pick the Windows queue for your receipt printer.</value></data><data name="Shell_Title" xml:space="preserve"><value>FMCG POS</value></data></root>

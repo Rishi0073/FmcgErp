@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using FmcgErp.Desktop.Services;
 using FmcgErp.Domain;
 using Serilog;
+using FmcgErp.Desktop.Localization;
 
 namespace FmcgErp.Desktop.ViewModels;
 
@@ -13,17 +14,25 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IPrintService _print;
     private readonly IDialogService _dialogs;
     private readonly ISessionService _session;
+    private readonly ILanguageService _language;
 
     private bool _loading;
 
     public SettingsViewModel(
-        IAppSettings settings, IPrintService print, IDialogService dialogs, ISessionService session)
+        IAppSettings settings, IPrintService print, IDialogService dialogs, ISessionService session, ILanguageService? language = null)
     {
         _settings = settings;
         _print = print;
         _dialogs = dialogs;
         _session = session;
+        _language = language;
     }
+
+    /// <summary>Only the Owner may create or deactivate shops — the most sensitive multi-shop action.</summary>
+    public bool CanManageShops => _session.Can(UserRole.Owner);
+
+    /// <summary>Restoring overwrites live data for every shop, so it needs at least an Admin.</summary>
+    public bool CanManageBackups => _session.Can(UserRole.Admin);
 
     public ObservableCollection<string> Printers { get; } = new();
 
@@ -37,6 +46,11 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _autoPrintAfterPayment = true;
     [ObservableProperty] private bool _openCashDrawer;
     [ObservableProperty] private bool _scanIncrementsQuantity = true;
+    public IReadOnlyList<string> Languages { get; } = ["Original English", "Hindi", "Tamil"];
+    [ObservableProperty] private string _selectedLanguage = "Original English";
+
+    public IReadOnlyList<string> PrintLanguages { get; } = ["POS Language", "English", "Hindi", "Tamil"];
+    [ObservableProperty] private string _selectedPrintLanguage = "POS Language";
 
     public IReadOnlyList<string> InitialCursors { get; } =
         ["Barcode", "Product search", "Customer"];
@@ -82,6 +96,20 @@ public partial class SettingsViewModel : ObservableObject
             AutoPrintAfterPayment = _settings.AutoPrintAfterPayment;
             OpenCashDrawer = _settings.OpenCashDrawer;
             ScanIncrementsQuantity = _settings.ScanIncrementsQuantity;
+            SelectedLanguage = _language?.Current switch
+            {
+                DisplayLanguage.Hindi => "Hindi",
+                DisplayLanguage.Tamil => "Tamil",
+                _ => "Original English",
+            };
+
+            SelectedPrintLanguage = _settings.PrintLanguageCode switch
+            {
+                "en" => "English",
+                "hi" => "Hindi",
+                "ta" => "Tamil",
+                _ => "POS Language",
+            };
 
             SelectedInitialCursor = _settings.InitialCursor switch
             {
@@ -133,6 +161,28 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnScanIncrementsQuantityChanged(bool value) =>
         Persist(SettingKeys.ScanIncrementsQuantity, value ? "1" : "0");
 
+    partial void OnSelectedLanguageChanged(string value)
+    {
+        if (!_loading && _language != null) _ = _language.SetAsync(value switch
+        {
+            "Hindi" => DisplayLanguage.Hindi,
+            "Tamil" => DisplayLanguage.Tamil,
+            _ => DisplayLanguage.English
+        });
+    }
+
+    partial void OnSelectedPrintLanguageChanged(string value)
+    {
+        Persist(SettingKeys.PrintLanguage, value switch
+        {
+            "English" => "en",
+            "Hindi" => "hi",
+            "Tamil" => "ta",
+            _ => "pos",
+        });
+        RefreshPreview();
+    }
+
     partial void OnSelectedInitialCursorChanged(string value) =>
         Persist(SettingKeys.InitialCursor, value switch
         {
@@ -168,7 +218,7 @@ public partial class SettingsViewModel : ObservableObject
         try
         {
             await _settings.SetAsync(key, value);
-            StatusMessage = "Saved";
+            StatusMessage = Tr.Get("Settings_Saved");
 
             // Redraw once the value has actually landed in the settings cache. The preview reads
             // the saved settings, so refreshing before the write completes would render the old
@@ -178,7 +228,7 @@ public partial class SettingsViewModel : ObservableObject
         catch (Exception ex)
         {
             Log.Error(ex, "Could not save setting {Key}", key);
-            StatusMessage = "Could not save";
+            StatusMessage = Tr.Get("Settings_SaveError");
         }
     }
 
@@ -191,10 +241,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (!IsThermal)
         {
-            Preview =
-                "A4 invoices are generated as a PDF and opened in your PDF viewer,\r\n" +
-                "where you can print them on any A4 printer.\r\n\r\n" +
-                "Switch to 58 mm or 80 mm to preview the thermal receipt.";
+            Preview = Tr.Get("Settings_A4PreviewText");
             return;
         }
 
@@ -215,12 +262,12 @@ public partial class SettingsViewModel : ObservableObject
             if (company is null) return;
 
             await _print.TestPrintAsync(company);
-            StatusMessage = "Test print sent";
+            StatusMessage = Tr.Get("Settings_TestPrintSent");
         }
         catch (Exception ex)
         {
-            _dialogs.Warn(ex.Message, "Test print");
-            StatusMessage = "Test print failed";
+            _dialogs.Warn(ex.Message, Tr.Get("Settings_TestPrintTitle"));
+            StatusMessage = Tr.Get("Settings_TestPrintFailed");
         }
     }
 

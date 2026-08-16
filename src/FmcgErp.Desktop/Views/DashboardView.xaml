@@ -1,6 +1,7 @@
 <UserControl x:Class="FmcgErp.Desktop.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:FmcgErp.Desktop.Localization">
 
     <UserControl.Resources>
         <Style x:Key="StatCard" TargetType="Border" BasedOn="{StaticResource Card}">
@@ -22,11 +23,11 @@
 
             <Grid Margin="0,0,0,20">
                 <StackPanel>
-                    <TextBlock Text="Dashboard" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{Binding [Dashboard_Title], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Muted}"
                                Margin="0,4,0,0" />
                 </StackPanel>
-                <Button Content="Day closing" HorizontalAlignment="Right"
+                <Button Content="{Binding [Dashboard_DayClosing], Source={x:Static l10n:Tr.Instance}}" HorizontalAlignment="Right"
                         VerticalAlignment="Center" Click="OnDayClosingClick" />
             </Grid>
 
@@ -35,7 +36,7 @@
             <UniformGrid Columns="3" Margin="0,0,0,14">
                 <Border Style="{StaticResource StatCard}" Margin="0,0,7,7">
                     <StackPanel>
-                        <TextBlock Text="TODAY'S SALES" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding [Dashboard_TodaySales], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" />
                         <TextBlock Style="{StaticResource StatValue}"
                                    Foreground="{DynamicResource App.Accent}"
                                    Text="{Binding TodaySales, StringFormat=₹{0:N0}}" />
@@ -44,7 +45,7 @@
 
                 <Border Style="{StaticResource StatCard}" Margin="7,0,7,7">
                     <StackPanel>
-                        <TextBlock Text="TODAY'S BILLS" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding [Dashboard_TodayBills], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" />
                         <TextBlock Style="{StaticResource StatValue}"
                                    Text="{Binding TodayBillCount}" />
                     </StackPanel>
@@ -52,7 +53,7 @@
 
                 <Border Style="{StaticResource StatCard}" Margin="7,0,0,7">
                     <StackPanel>
-                        <TextBlock Text="PENDING PAYMENTS" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding [Dashboard_PendingPayments], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" />
                         <TextBlock Style="{StaticResource StatValue}"
                                    Foreground="{DynamicResource App.Warning}"
                                    Text="{Binding PendingCollections, StringFormat=₹{0:N0}}" />
@@ -61,7 +62,7 @@
 
                 <Border Style="{StaticResource StatCard}" Margin="0,7,7,0">
                     <StackPanel>
-                        <TextBlock Text="FERIWALA OUTSTANDING" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding [Dashboard_FeriwalaOutstanding], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" />
                         <TextBlock Style="{StaticResource StatValue}"
                                    Foreground="{DynamicResource App.Warning}"
                                    Text="{Binding FeriwalaOutstanding, StringFormat=₹{0:N0}}" />
@@ -70,18 +71,18 @@
 
                 <Border Style="{StaticResource StatCard}" Margin="7,7,7,0">
                     <StackPanel>
-                        <TextBlock Text="LOW STOCK" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding [Dashboard_LowStock], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" />
                         <TextBlock Style="{StaticResource StatValue}"
                                    Foreground="{DynamicResource App.Danger}"
                                    Text="{Binding LowStockCount}" />
-                        <TextBlock Text="items at or below reorder level"
+                        <TextBlock Text="{Binding [Dashboard_LowStockDesc], Source={x:Static l10n:Tr.Instance}}"
                                    Style="{StaticResource Muted}" FontSize="11.5" />
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource StatCard}" Margin="7,7,0,0">
                     <StackPanel>
-                        <TextBlock Text="THIS MONTH" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding [Dashboard_ThisMonth], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" />
                         <TextBlock Style="{StaticResource StatValue}"
                                    Text="{Binding MonthSales, StringFormat=₹{0:N0}}" />
                     </StackPanel>
@@ -99,7 +100,7 @@
 
                 <Border Grid.Column="0" Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Top selling this month"
+                        <TextBlock Text="{Binding [Dashboard_TopSelling], Source={x:Static l10n:Tr.Instance}}"
                                    Style="{StaticResource SectionTitle}" />
 
                         <ItemsControl ItemsSource="{Binding TopProducts}">
@@ -120,7 +121,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Text="No sales yet this month" Style="{StaticResource Muted}"
+                        <TextBlock Text="{Binding [Dashboard_NoSales], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Muted}"
                                    Visibility="{Binding TopProducts.Count,
                                        Converter={StaticResource ZeroToVisibility}}" />
                     </StackPanel>
@@ -128,7 +129,7 @@
 
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Running low" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{Binding [Dashboard_RunningLow], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource SectionTitle}" />
 
                         <ItemsControl ItemsSource="{Binding LowStock}">
                             <ItemsControl.ItemTemplate>
@@ -149,7 +150,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Text="Nothing is running low" Style="{StaticResource Muted}"
+                        <TextBlock Text="{Binding [Dashboard_NothingLow], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Muted}"
                                    Visibility="{Binding LowStock.Count,
                                        Converter={StaticResource ZeroToVisibility}}" />
                     </StackPanel>

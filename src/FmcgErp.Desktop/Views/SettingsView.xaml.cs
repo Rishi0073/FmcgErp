@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using FmcgErp.Desktop.ViewModels;
 
@@ -13,5 +14,15 @@ public partial class SettingsView : UserControl
         {
             if (e.NewValue is true) (DataContext as SettingsViewModel)?.Load();
         };
+    }
+
+    private void OnManageShopsClick(object sender, RoutedEventArgs e)
+    {
+        new ManageShopsDialog { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private void OnBackupRestoreClick(object sender, RoutedEventArgs e)
+    {
+        new BackupRestoreDialog { Owner = Window.GetWindow(this) }.ShowDialog();
     }
 }

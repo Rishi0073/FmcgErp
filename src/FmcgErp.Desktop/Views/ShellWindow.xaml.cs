@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Input;
+using FmcgErp.Desktop.Services;
 using FmcgErp.Desktop.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FmcgErp.Desktop.Views;
 
@@ -31,4 +33,39 @@ public partial class ShellWindow : Window
             _vm.ToggleThemeCommand.Execute(null);
         }
     }
+
+    /// <summary>
+    /// Opens a different shop by returning to the login screen — Users belong to one shop each,
+    /// so there is no "switch" without signing in again as someone who actually has an account
+    /// there. Never fully quits the app.
+    /// </summary>
+    private void OnSwitchShopClick(object sender, RoutedEventArgs e) => ReturnToLogin("switch shops");
+
+    private void OnSignOutClick(object sender, RoutedEventArgs e) => ReturnToLogin("sign out");
+
+    private void ReturnToLogin(string action)
+    {
+        if (_vm.HasUnfinishedBill)
+        {
+            if (MessageBox.Show(this,
+                    $"There is an unfinished bill on the till. Hold it first if you want to " +
+                    $"come back to it — otherwise it will be lost.\n\n{Capitalize(action)} anyway?",
+                    "Unfinished bill", MessageBoxButton.YesNo, MessageBoxImage.Warning)
+                != MessageBoxResult.Yes)
+            {
+                return;
+            }
+        }
+
+        var session = App.Services.GetRequiredService<ISessionService>();
+        session.SignOut();
+
+        var login = App.Services.GetRequiredService<LoginWindow>();
+        Application.Current.MainWindow = login;
+        login.Show();
+
+        Close();
+    }
+
+    private static string Capitalize(string s) => char.ToUpper(s[0]) + s[1..];
 }

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using FmcgErp.Core.Billing;
@@ -24,6 +25,14 @@ public partial class App : Application
 {
     private IHost? _host;
 
+    /// <summary>
+    /// Named so it is the same handle across every process on this machine, not just within
+    /// one — that is what lets a second launch detect the first one at all.
+    /// </summary>
+    private const string SingleInstanceMutexName = "FmcgErp-SingleInstance-9F3B2C1A";
+
+    private Mutex? _singleInstanceMutex;
+
     public static IServiceProvider Services =>
         ((App)Current)._host?.Services
         ?? throw new InvalidOperationException("Host is not started.");
@@ -31,6 +40,25 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Two copies of this app writing to the same SQLite file is exactly how a shop's data
+        // gets silently corrupted or reverted — one process's connection can checkpoint stale
+        // state back over the other's fresh writes. Refusing a second launch outright makes that
+        // impossible rather than relying on the cashier to remember to close the old window.
+        // An abandoned mutex from a process that was killed rather than closed is still safely
+        // reclaimed here — the OS marks it abandoned and this call succeeds regardless.
+        _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out var isFirstInstance);
+        if (!isFirstInstance)
+        {
+            MessageBox.Show(
+                "FMCG ERP is already open.\n\n" +
+                "Only one copy can run at a time — running two at once against the same shop " +
+                "data is what causes it to go wrong. Switch to the window that's already open " +
+                "instead of opening another one.",
+                "Already running", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown();
+            return;
+        }
 
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Information()
@@ -51,6 +79,7 @@ public partial class App : Application
             .Build();
 
         await _host.StartAsync();
+        _host.Services.GetRequiredService<IUiTranslationService>();
 
         try
         {
@@ -66,10 +95,38 @@ public partial class App : Application
             return;
         }
 
+        await BackupOnceTodayAsync();
+
         _host.Services.GetRequiredService<IThemeService>().Apply(AppTheme.Light);
 
         var login = _host.Services.GetRequiredService<LoginWindow>();
         login.Show();
+    }
+
+    /// <summary>
+    /// One automatic safety net a day, every shop included in a single file — so there is never
+    /// a day where the only copy of the data is the live file the app happens to be writing to.
+    /// Never blocks getting to the login screen: a failed backup is worth knowing about, but not
+    /// worth losing a day's billing over.
+    /// </summary>
+    private async Task BackupOnceTodayAsync()
+    {
+        try
+        {
+            var backups = _host!.Services.GetRequiredService<IBackupService>();
+            var alreadyToday = backups.GetBackups()
+                .Any(b => b.CreatedAtUtc.ToLocalTime().Date == DateTime.Now.Date);
+
+            if (!alreadyToday)
+            {
+                var path = await backups.BackupNowAsync();
+                Log.Information("Automatic daily backup written to {Path}", path);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Automatic startup backup failed");
+        }
     }
 
     private static void ConfigureServices(HostBuilderContext context, IServiceCollection services)
@@ -83,6 +140,8 @@ public partial class App : Application
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<IAppSettings, AppSettingsService>();
+        services.AddSingleton<ILanguageService, LanguageService>();
+        services.AddSingleton<IUiTranslationService, UiTranslationService>();
 
         services.AddSingleton<IStockService, StockService>();
         services.AddSingleton<INumberSeriesService, NumberSeriesService>();
@@ -93,6 +152,7 @@ public partial class App : Application
         services.AddSingleton<ICategoryService, CategoryService>();
         services.AddSingleton<IProductCsvService, ProductCsvService>();
         services.AddSingleton<IBillingService, BillingService>();
+        services.AddSingleton<IBillHistoryService, BillHistoryService>();
         services.AddSingleton<IHeldBillService, HeldBillService>();
         services.AddSingleton<ICustomerLedgerService, CustomerLedgerService>();
         services.AddSingleton<ISalesHistoryService, SalesHistoryService>();
@@ -100,6 +160,8 @@ public partial class App : Application
         services.AddSingleton<IVoucherService, VoucherService>();
         services.AddSingleton<IFinancialSummaryService, FinancialSummaryService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddSingleton<ICompanyService, CompanyService>();
+        services.AddSingleton<IBackupService, BackupService>();
 
         services.AddSingleton<IInvoicePdfService, InvoicePdfService>();
         services.AddSingleton<IPrintService, PrintService>();
@@ -117,6 +179,9 @@ public partial class App : Application
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<CustomersViewModel>();
         services.AddSingleton<FinanceViewModel>();
+        services.AddSingleton<BillHistoryViewModel>();
+
+        services.AddTransient<BulkTransliterateViewModel>();
 
         services.AddTransient<LoginWindow>();
         services.AddTransient<ShellWindow>();
@@ -137,11 +202,34 @@ public partial class App : Application
     {
         if (_host is not null)
         {
+            // A closing shop is exactly when the day's work just finished — the most valuable
+            // moment to have a safe copy of, and one the once-a-day startup backup would
+            // otherwise miss entirely if the app is never reopened before the next calendar day.
+            // Best-effort only: a slow or failing backup must never be the reason the app hangs
+            // on the way out.
+            try
+            {
+                var backups = _host.Services.GetRequiredService<IBackupService>();
+                var path = await backups.BackupNowAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                Log.Information("Backup on exit written to {Path}", path);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Backup on exit failed");
+            }
+
             await _host.StopAsync(TimeSpan.FromSeconds(3));
             _host.Dispose();
         }
 
         await Log.CloseAndFlushAsync();
+
+        // Release explicitly rather than only disposing: a mutex this process owns has to let go
+        // before the process actually exits, so the very next launch does not have to wait for
+        // Windows to notice the process is gone.
+        try { _singleInstanceMutex?.ReleaseMutex(); } catch (ApplicationException) { }
+        _singleInstanceMutex?.Dispose();
+
         base.OnExit(e);
     }
 }

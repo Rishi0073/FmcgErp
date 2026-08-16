@@ -131,6 +131,19 @@ public class BillingPowerToolsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RemovingTheLastLineResetsTheBillTotal()
+    {
+        var vm = CreateViewModel();
+        var lays = await LaysAsync();
+
+        vm.AddProduct(lays, 1m);
+        vm.ActiveTab!.Lines.Remove(vm.ActiveTab.Lines[0]);
+
+        Assert.Empty(vm.ActiveTab.Lines);
+        Assert.Equal(0m, vm.ActiveTab.Total);
+    }
+
+    [Fact]
     public async Task ANegativePriceIsRejectedAndThePreviousOneKept()
     {
         var vm = CreateViewModel();
@@ -725,3 +738,4 @@ public class BillingPowerToolsTests : IAsyncLifetime
         }
     }
 }
+

@@ -322,6 +322,12 @@ namespace FmcgErp.Data.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ProductNameHindi")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductNameTamil")
+                        .HasColumnType("TEXT");
+
                     b.Property<double>("Quantity")
                         .HasColumnType("REAL");
 
@@ -599,6 +605,12 @@ namespace FmcgErp.Data.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("NameHindi")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NameTamil")
+                        .HasColumnType("TEXT");
+
                     b.Property<double>("PurchasePrice")
                         .HasColumnType("REAL");
 
@@ -769,6 +781,9 @@ namespace FmcgErp.Data.Migrations
                     b.Property<int>("PriceTier")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("PrintLanguageCode")
+                        .HasColumnType("TEXT");
+
                     b.Property<double>("RoundOff")
                         .HasColumnType("REAL");
 
@@ -862,6 +877,12 @@ namespace FmcgErp.Data.Migrations
                     b.Property<string>("ProductName")
                         .IsRequired()
                         .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductNameHindi")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductNameTamil")
                         .HasColumnType("TEXT");
 
                     b.Property<double>("Quantity")
@@ -997,6 +1018,12 @@ namespace FmcgErp.Data.Migrations
                     b.Property<string>("ProductName")
                         .IsRequired()
                         .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductNameHindi")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductNameTamil")
                         .HasColumnType("TEXT");
 
                     b.Property<double>("Quantity")

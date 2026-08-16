@@ -1,4 +1,5 @@
 using System.Windows;
+using FmcgErp.Desktop.Localization;
 using System.Windows.Controls;
 using FmcgErp.Core.Ledger;
 using FmcgErp.Desktop.Services;
@@ -44,9 +45,9 @@ public partial class CustomerDialog : Window
 
     private async Task LoadAsync(int id)
     {
-        TitleText.Text = "Edit customer";
-        Title = "Edit customer";
-        SaveButton.Content = "Save changes";
+        TitleText.Text = Tr.Get("Customer_EditTitle");
+        Title = Tr.Get("Customer_EditTitle");
+        SaveButton.Content = Tr.Get("Common_SaveChanges");
 
         var party = await _ledger.GetPartyAsync(_session.CompanyId, id);
         if (party is null) return;
@@ -81,8 +82,8 @@ public partial class CustomerDialog : Window
         if (_editingId is null)
         {
             OpeningHint.Text = entered > 0m
-                ? $"They will start with ₹{entered:N2} outstanding."
-                : "Leave blank if they owe nothing from before.";
+                ? string.Format(Tr.Get("Customer_StartWithBalance"), entered)
+                : Tr.Get("Customer_LeaveBlankIfNone");
             return;
         }
 
@@ -90,9 +91,9 @@ public partial class CustomerDialog : Window
         var delta = entered - _originalOpening;
         OpeningHint.Text = delta switch
         {
-            0m => "Unchanged.",
-            > 0m => $"Their balance will go up by ₹{delta:N2}.",
-            _ => $"Their balance will come down by ₹{Math.Abs(delta):N2}.",
+            0m => Tr.Get("Customer_BalanceUnchanged"),
+            > 0m => string.Format(Tr.Get("Customer_BalanceGoUp"), delta),
+            _ => string.Format(Tr.Get("Customer_BalanceComeDown"), Math.Abs(delta)),
         };
     }
 
@@ -103,7 +104,7 @@ public partial class CustomerDialog : Window
         var name = NameBox.Text.Trim();
         if (name.Length == 0)
         {
-            ErrorText.Text = "Give the customer a name.";
+            ErrorText.Text = Tr.Get("Customer_NameError");
             ErrorText.Visibility = Visibility.Visible;
             NameBox.Focus();
             return;

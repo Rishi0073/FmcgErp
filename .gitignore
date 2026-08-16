@@ -8,3 +8,10 @@ artifacts/
 *.db
 *.db-shm
 *.db-wal
+
+# Packaged builds and throwaway working files. The portable zip is ~82 MB, so a
+# stray `git add -A` used to be one keystroke away from a repository nobody can clone.
+*.zip
+scratch/
+scratch_test.txt
+TransliterateTest/

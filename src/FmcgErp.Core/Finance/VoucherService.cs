@@ -160,8 +160,8 @@ public class VoucherService : IVoucherService
             {
                 v.Id, v.VoucherNumber, v.Kind, v.Category, v.Description,
                 v.Amount, v.Mode, v.VoucherDateUtc, v.IsReversed, v.ReversalReason,
-                UserName = db.Users.Where(u => u.Id == v.UserId).Select(u => u.FullName)
-                    .FirstOrDefault(),
+                UserName = db.Users.Where(u => u.Id == v.UserId && u.CompanyId == companyId)
+                    .Select(u => u.FullName).FirstOrDefault(),
             })
             .ToListAsync(ct);
 

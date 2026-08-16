@@ -10,6 +10,8 @@ public sealed class ProductLookup
     public int Id { get; init; }
     public string Sku { get; init; } = "";
     public string Name { get; init; } = "";
+    public string? NameTamil { get; init; }
+    public string? NameHindi { get; init; }
     public string? Barcode { get; init; }
     public int? InternalNumber { get; init; }
     public string? BrandName { get; init; }
@@ -214,6 +216,8 @@ public class ProductLookupService : IProductLookupService
                 Id = p.Id,
                 Sku = p.Sku,
                 Name = p.Name,
+                NameTamil = p.NameTamil,
+                NameHindi = p.NameHindi,
                 Barcode = p.Barcodes.Where(b => b.IsPrimary).Select(b => b.Barcode).FirstOrDefault(),
                 InternalNumber = p.InternalNumber,
                 BrandName = p.Brand!.Name,

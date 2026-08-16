@@ -31,12 +31,20 @@ public class ThermalReceiptBuilder
 
     private readonly int _dots;
 
-    public ThermalReceiptBuilder(ThermalPaper paper)
+    /// <summary>
+    /// Draws lines the code page cannot carry. Null means text-only: the receipt comes out exactly
+    /// as it did before rasters existed, which is what every English bill still does.
+    /// </summary>
+    private readonly IReceiptTextRaster? _textRaster;
+
+    public ThermalReceiptBuilder(ThermalPaper paper, IReceiptTextRaster? textRaster = null)
     {
         _width = paper == ThermalPaper.Mm58 ? 32 : 48;
 
         // Printable dots across the head: the near-universal 203 dpi figures for each roll.
         _dots = paper == ThermalPaper.Mm58 ? 384 : 576;
+
+        _textRaster = textRaster;
 
         // Code page 437 is what virtually every cheap thermal printer boots into.
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -51,12 +59,22 @@ public class ThermalReceiptBuilder
     /// <param name="upiQr">
     /// Scan-to-pay block for whatever is still owed. Null prints no QR.
     /// </param>
+    /// <param name="languageCode">
+    /// Which of each line's snapshotted names to print — "en", "hi" or "ta". Null prints the
+    /// English name, so an old bill saved before bill languages existed still prints.
+    /// </param>
+    /// <param name="textRaster">
+    /// Draws Hindi and Tamil, which no ESC/POS code page can express. Null keeps the receipt
+    /// text-only.
+    /// </param>
     public static byte[] Build(
         Company company, SalesInvoice invoice, ThermalPaper paper, bool openCashDrawer,
-        string? copyLabel = null, UpiQrDetails? upiQr = null)
+        string? copyLabel = null, UpiQrDetails? upiQr = null, Func<string, string>? loc = null,
+        string? languageCode = null, IReceiptTextRaster? textRaster = null)
     {
-        var b = new ThermalReceiptBuilder(paper);
-        b.Compose(company, invoice, copyLabel, upiQr);
+        var l = loc ?? PrintStrings.English;
+        var b = new ThermalReceiptBuilder(paper, textRaster);
+        b.Compose(company, invoice, l, languageCode, copyLabel, upiQr);
 
         // Just enough feed to clear the cutter. Anything more is wasted roll on every sale.
         b.Feed(2);
@@ -72,11 +90,12 @@ public class ThermalReceiptBuilder
     /// </summary>
     public static string Preview(
         Company company, SalesInvoice invoice, ThermalPaper paper, string? copyLabel = null,
-        UpiQrDetails? upiQr = null)
+        UpiQrDetails? upiQr = null, Func<string, string>? loc = null, string? languageCode = null)
     {
+        var l = loc ?? PrintStrings.English;
         var b = new ThermalReceiptBuilder(paper);
         b.PlainText = true;
-        b.Compose(company, invoice, copyLabel, upiQr);
+        b.Compose(company, invoice, l, languageCode, copyLabel, upiQr);
         return b._plain.ToString();
     }
 
@@ -85,10 +104,12 @@ public class ThermalReceiptBuilder
     /// privacy rule: the customer's price band never appears, only what they were charged.
     /// </summary>
     public static byte[] BuildCreditNote(
-        Company company, SalesReturn salesReturn, ThermalPaper paper, bool openCashDrawer = false)
+        Company company, SalesReturn salesReturn, ThermalPaper paper, Func<string, string>? loc = null,
+        bool openCashDrawer = false, string? languageCode = null, IReceiptTextRaster? textRaster = null)
     {
-        var b = new ThermalReceiptBuilder(paper);
-        b.ComposeCreditNote(company, salesReturn);
+        var l = loc ?? PrintStrings.English;
+        var b = new ThermalReceiptBuilder(paper, textRaster);
+        b.ComposeCreditNote(company, salesReturn, l, languageCode);
 
         b.Feed(2);
         if (openCashDrawer) b.KickCashDrawer();
@@ -99,14 +120,69 @@ public class ThermalReceiptBuilder
 
     /// <summary>The credit note as plain text, for the on-screen preview.</summary>
     public static string PreviewCreditNote(
-        Company company, SalesReturn salesReturn, ThermalPaper paper)
+        Company company, SalesReturn salesReturn, ThermalPaper paper, Func<string, string>? loc = null,
+        string? languageCode = null)
     {
+        var l = loc ?? PrintStrings.English;
         var b = new ThermalReceiptBuilder(paper) { PlainText = true };
-        b.ComposeCreditNote(company, salesReturn);
+        b.ComposeCreditNote(company, salesReturn, l, languageCode);
         return b._plain.ToString();
     }
 
-    private void ComposeCreditNote(Company company, SalesReturn salesReturn)
+    /// <summary>
+    /// A standalone "Scan to Pay" slip — printed before any bill exists to be saved. For the
+    /// counter moment where showing the phone screen across the till is awkward, or the cashier
+    /// wants the customer to have the QR on paper while the sale is still being rung up.
+    /// </summary>
+    public static byte[] BuildUpiSlip(
+        Company company, UpiQrDetails qr, ThermalPaper paper, Func<string, string>? loc = null,
+        IReceiptTextRaster? textRaster = null)
+    {
+        var l = loc ?? PrintStrings.English;
+        var b = new ThermalReceiptBuilder(paper, textRaster);
+        b.ComposeUpiSlip(company, qr, l);
+        b.Feed(2);
+        b.Cut();
+        return b.ToArray();
+    }
+
+    /// <summary>The slip as plain text, for the on-screen preview.</summary>
+    public static string PreviewUpiSlip(Company company, UpiQrDetails qr, ThermalPaper paper, Func<string, string>? loc = null)
+    {
+        var l = loc ?? PrintStrings.English;
+        var b = new ThermalReceiptBuilder(paper) { PlainText = true };
+        b.ComposeUpiSlip(company, qr, l);
+        return b._plain.ToString();
+    }
+
+    private void ComposeUpiSlip(Company company, UpiQrDetails qr, Func<string, string> loc)
+    {
+        Initialize();
+
+        Center();
+        DoubleSize(true);
+        Wrapped(company.Name.ToUpperInvariant(), _width / 2);
+        DoubleSize(false);
+        Divider();
+
+        Bold(true);
+        Line(loc("Print_ScanToPay"));
+        Bold(false);
+        Line("");
+        QrCode(qr.Link);
+        Line("");
+        Line($"{loc("Print_Pay")} {Amount(qr.Amount)}");
+        Wrapped($"UPI: {qr.UpiId}");
+
+        Divider();
+        // This is deliberately not styled like a bill: it must never be mistaken for one, since
+        // nothing has been saved and no payment is confirmed yet.
+        Wrapped(loc("Print_NotABill"));
+        Left();
+    }
+
+    private void ComposeCreditNote(
+        Company company, SalesReturn salesReturn, Func<string, string> loc, string? languageCode = null)
     {
         Initialize();
 
@@ -127,33 +203,33 @@ public class ThermalReceiptBuilder
         }
 
         Bold(true);
-        Line("CREDIT NOTE");
+        Line(loc("Print_CreditNote"));
         Bold(false);
 
         Left();
         Divider();
 
         var local = salesReturn.ReturnedAtUtc.ToLocalTime();
-        Line($"Return No: {ShortNumber(salesReturn.ReturnNumber)}");
-        Line($"Against Bill: {ShortNumber(salesReturn.InvoiceNumber)}");
+        Line($"{loc("Print_ReturnNo")}: {ShortNumber(salesReturn.ReturnNumber)}");
+        Line($"{loc("Print_AgainstBill")}: {ShortNumber(salesReturn.InvoiceNumber)}");
         Pair(
-            $"Date: {local.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture)}",
-            $"Time: {local.ToString("HH':'mm", CultureInfo.InvariantCulture)}");
+            $"{loc("Print_Date")}: {local.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture)}",
+            $"{loc("Print_Time")}: {local.ToString("HH':'mm", CultureInfo.InvariantCulture)}");
 
         // The customer's name, never their price band.
         if (!string.IsNullOrWhiteSpace(salesReturn.CustomerName))
-            Wrapped($"Customer: {salesReturn.CustomerName}");
+            Wrapped($"{loc("Print_Customer")}: {salesReturn.CustomerName}");
 
         Divider();
 
         Bold(true);
-        Line(ItemHeader());
+        ItemHeaderLine(loc);
         Bold(false);
         Divider();
 
         foreach (var line in salesReturn.Lines)
         {
-            Wrapped(line.ProductName);
+            Wrapped(line.LocalizedName(languageCode));
             Line(ReturnFigures(line));
         }
 
@@ -161,27 +237,27 @@ public class ThermalReceiptBuilder
 
         Bold(true);
         DoubleSize(true);
-        Pair("RETURN", Amount(salesReturn.ReturnAmount), _width / 2);
+        Pair(loc("Finance_Amount"), Amount(salesReturn.ReturnAmount), _width / 2);
         DoubleSize(false);
         Bold(false);
         Divider();
 
         Line(salesReturn.Settlement switch
         {
-            ReturnSettlement.RefundCash => "Refunded in cash",
-            ReturnSettlement.RefundOnline => "Refunded by UPI / bank",
-            _ => "Taken off outstanding",
+            ReturnSettlement.RefundCash => loc("Print_RefundedCash"),
+            ReturnSettlement.RefundOnline => loc("Print_RefundedOnline"),
+            _ => loc("Print_TakenOffOutstanding"),
         });
 
         if (!string.IsNullOrWhiteSpace(salesReturn.Reason))
-            Wrapped($"Reason: {salesReturn.Reason}");
+            Wrapped($"{loc("Print_Reason")}: {salesReturn.Reason}");
 
         Line("");
         Center();
-        Line($"Items: {salesReturn.Lines.Count}");
+        Line($"{loc("Print_Items")}: {salesReturn.Lines.Count}");
         Line("");
         Bold(true);
-        Line("THANK YOU");
+        Line(loc("Print_ThankYou"));
         Bold(false);
         Left();
     }
@@ -202,7 +278,8 @@ public class ThermalReceiptBuilder
     private bool PlainText { get; set; }
 
     private void Compose(
-        Company company, SalesInvoice invoice, string? copyLabel, UpiQrDetails? upiQr = null)
+        Company company, SalesInvoice invoice, Func<string, string> loc, string? languageCode,
+        string? copyLabel, UpiQrDetails? upiQr = null)
     {
         Initialize();
 
@@ -235,31 +312,31 @@ public class ThermalReceiptBuilder
 
         // ── bill meta ──
         var local = invoice.InvoiceDateUtc.ToLocalTime();
-        Line($"Bill No: {ShortNumber(invoice.InvoiceNumber)}");
+        Line($"{loc("Print_BillNo")}: {ShortNumber(invoice.InvoiceNumber)}");
 
         // The separators are quoted and the culture pinned: in a custom format string "/" and
         // ":" are placeholders for the machine's separators, so an unquoted "dd/MM/yyyy" prints
         // as "10-08-2026" on a machine set to dashes. A receipt must not shift with OS locale.
         Pair(
-            $"Date: {local.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture)}",
-            $"Time: {local.ToString("HH':'mm", CultureInfo.InvariantCulture)}");
+            $"{loc("Print_Date")}: {local.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture)}",
+            $"{loc("Print_Time")}: {local.ToString("HH':'mm", CultureInfo.InvariantCulture)}");
 
         // The customer's name, never their price band — that is an internal matter.
         if (!string.IsNullOrWhiteSpace(invoice.CustomerName))
-            Wrapped($"Customer: {invoice.CustomerName}");
+            Wrapped($"{loc("Print_Customer")}: {invoice.CustomerName}");
 
         Divider();
 
         // ── items ──
         Bold(true);
-        Line(ItemHeader());
+        ItemHeaderLine(loc);
         Bold(false);
         Divider();
 
         foreach (var line in invoice.Lines)
         {
             // Full-width name line, so a long wholesale name never squeezes the figures.
-            Wrapped(line.DisplayName);
+            Wrapped(line.LocalizedName(languageCode));
             Line(ItemFigures(line));
         }
 
@@ -268,19 +345,19 @@ public class ThermalReceiptBuilder
         // ── total ──
         Bold(true);
         DoubleSize(true);
-        Pair("TOTAL", Amount(invoice.GrandTotal), _width / 2);
+        Pair(loc("Print_Total"), Amount(invoice.GrandTotal), _width / 2);
         DoubleSize(false);
         Bold(false);
         Divider();
 
         // ── payment ──
         foreach (var payment in invoice.Payments.Where(p => p.Amount != 0m))
-            Pair(PaymentLabel(payment.Mode), Amount(payment.Amount));
+            Pair(PrintLabels.Payment(payment.Mode, loc), Amount(payment.Amount));
 
         if (invoice.BalanceAmount > 0m)
         {
             Bold(true);
-            Pair("BALANCE DUE", Amount(invoice.BalanceAmount));
+            Pair(loc("Print_BalanceDue"), Amount(invoice.BalanceAmount));
             Bold(false);
         }
 
@@ -292,19 +369,19 @@ public class ThermalReceiptBuilder
             Divider();
             Center();
             Bold(true);
-            Line("SCAN TO PAY WITH UPI");
+            Line(loc("Print_ScanToPay"));
             Bold(false);
             Line("");
             QrCode(upiQr.Link);
             Line("");
-            Line($"Pay {Amount(upiQr.Amount)}");
+            Line($"{loc("Print_Pay")} {Amount(upiQr.Amount)}");
             Wrapped($"UPI: {upiQr.UpiId}");
             Left();
         }
 
         Line("");
         Center();
-        Line($"Items: {invoice.Lines.Count}");
+        Line($"{loc("Print_Items")}: {invoice.Lines.Count}");
 
         if (!string.IsNullOrWhiteSpace(company.InvoiceFooterNote))
         {
@@ -314,18 +391,44 @@ public class ThermalReceiptBuilder
 
         Line("");
         Bold(true);
-        Line("THANK YOU");
+        Line(loc("Print_ThankYou"));
         Bold(false);
         Left();
     }
 
-    /// <summary>"ITEM        QTY   RATE     AMT", sized to the roll.</summary>
-    private string ItemHeader()
+    /// <summary>
+    /// Emits the column header.
+    ///
+    /// Padding captions into fixed columns only lines up in a code page the printer has, and
+    /// slicing to the roll width would cut a Tamil word mid-cluster. So a header the encoder
+    /// cannot carry is drawn as a bitmap with the three figure captions grouped on the right; the
+    /// ASCII figures beneath it keep their exact columns either way.
+    /// </summary>
+    private void ItemHeaderLine(Func<string, string> loc)
     {
-        var amt = "AMT".PadLeft(9);
-        var rate = "RATE".PadLeft(8);
-        var qty = "QTY".PadLeft(5);
-        var item = "ITEM".PadRight(Math.Max(0, _width - amt.Length - rate.Length - qty.Length));
+        var item = loc("Print_Item");
+        var qty = loc("Print_Qty");
+        var rate = loc("Print_Rate");
+        var amt = loc("Print_Amt");
+
+        // The preview stays on the padded path whatever the language: it is character-cell text on
+        // screen, and this is the one line whose result is guaranteed to be exactly a roll wide.
+        if (PlainText || (CanEncode(item) && CanEncode(qty) && CanEncode(rate) && CanEncode(amt)))
+        {
+            Line(ItemHeader(loc));
+            return;
+        }
+
+        Pair(item, $"{qty}  {rate}  {amt}");
+    }
+
+    /// <summary>"ITEM        QTY   RATE     AMT", sized to the roll.</summary>
+    private string ItemHeader(Func<string, string> loc)
+    {
+        var amt = loc("Print_Amt").PadLeft(9);
+        var rate = loc("Print_Rate").PadLeft(8);
+        var qty = loc("Print_Qty").PadLeft(5);
+        var item = loc("Print_Item").PadRight(Math.Max(0, _width - amt.Length - rate.Length - qty.Length));
         return (item + qty + rate + amt)[.._width];
     }
 
@@ -345,14 +448,6 @@ public class ThermalReceiptBuilder
     private static string Quantity(decimal value) =>
         value % 1m == 0m ? value.ToString("0") : value.ToString("0.###");
 
-    private static string PaymentLabel(PaymentMode mode) => mode switch
-    {
-        PaymentMode.Upi => "Online/UPI",
-        PaymentMode.Credit => "Credit",
-        PaymentMode.BankTransfer => "Bank",
-        _ => mode.ToString(),
-    };
-
     /// <summary>"INV/2026-27/00042" wastes a line; the running number is what anyone quotes.</summary>
     private static string ShortNumber(string invoiceNumber)
     {
@@ -363,10 +458,31 @@ public class ThermalReceiptBuilder
     // ───────────────────────── primitives ─────────────────────────
 
     public void Initialize() => Raw(Esc, (byte)'@');
-    public void Left() => Raw(Esc, (byte)'a', 0);
-    public void Center() => Raw(Esc, (byte)'a', 1);
-    public void Bold(bool on) => Raw(Esc, (byte)'E', (byte)(on ? 1 : 0));
+
+    public void Left()
+    {
+        _centered = false;
+        Raw(Esc, (byte)'a', 0);
+    }
+
+    public void Center()
+    {
+        _centered = true;
+        Raw(Esc, (byte)'a', 1);
+    }
+
+    public void Bold(bool on)
+    {
+        _bold = on;
+        Raw(Esc, (byte)'E', (byte)(on ? 1 : 0));
+    }
+
+    // Bold, centring and double size are print-head modes, so the builder does not otherwise need
+    // to remember them. A bitmap line does: ESC E, ESC a and ESC ! govern characters and leave a
+    // raster untouched, so the renderer has to be told what the line would have looked like.
     private bool _doubleSize;
+    private bool _bold;
+    private bool _centered;
 
     public void DoubleSize(bool on)
     {
@@ -389,8 +505,40 @@ public class ThermalReceiptBuilder
             return;
         }
 
+        // Devanagari and Tamil are absent from every ESC/POS code page, so a line the encoder
+        // cannot carry is drawn as a bitmap instead. Anything that does round-trip — figures,
+        // dividers, English — stays fast, crisp, cheap monospace text.
+        if (!CanEncode(text) && RasterLine(text, null)) return;
+
         var bytes = _encoding.GetBytes(text + "\n");
         _stream.Write(bytes, 0, bytes.Length);
+    }
+
+    /// <summary>
+    /// Whether the printer's code page can genuinely represent this text.
+    ///
+    /// Code page 437 substitutes '?' for everything it lacks, so a string that survives the round
+    /// trip is one the head can actually print. A literal '?' the cashier typed round-trips too,
+    /// which is why this is a round-trip test and not a search for question marks.
+    /// </summary>
+    private bool CanEncode(string text) =>
+        string.IsNullOrEmpty(text) || _encoding.GetString(_encoding.GetBytes(text)) == text;
+
+    /// <summary>
+    /// Draws one line as a bitmap. Returns false when there is no renderer to draw it — the caller
+    /// then sends the text as characters, which is the best a text-only path can do.
+    /// </summary>
+    private bool RasterLine(string text, string? right)
+    {
+        if (PlainText || _textRaster is null) return false;
+
+        var rendered = _textRaster.Render(
+            new ReceiptTextRequest(text, right, _bold, _doubleSize, _centered, _dots));
+
+        if (rendered is null || rendered.WidthDots <= 0 || rendered.HeightDots <= 0) return false;
+
+        WriteRaster(rendered.Dots, rendered.WidthDots, rendered.HeightDots);
+        return true;
     }
 
     public void Divider() => Line(new string('-', _width));
@@ -405,6 +553,11 @@ public class ThermalReceiptBuilder
         // screen even though it lands flush right on the paper.
         if (PlainText && _doubleSize) w = _width;
 
+        // Space padding only aligns anything in fixed-width cells. Once either side has to be
+        // drawn, the whole line is drawn as one image with the value positioned flush right in
+        // dots, so a Tamil label and its amount still land at opposite edges of the roll.
+        if ((!CanEncode(left) || !CanEncode(right)) && RasterLine(left, right)) return;
+
         var gap = Math.Max(1, w - left.Length - right.Length);
         Line(left + new string(' ', gap) + right);
     }
@@ -412,6 +565,11 @@ public class ThermalReceiptBuilder
     /// <summary>Splits text too wide for the roll across as many lines as it needs.</summary>
     public void Wrapped(string text, int? width = null)
     {
+        // Wrapping by character count presumes every character is one cell wide. A bitmap line is
+        // proportional and its scripts stack marks onto their consonants, so hand the whole string
+        // over and let the renderer wrap it in dots.
+        if (!CanEncode(text) && RasterLine(text, null)) return;
+
         var w = width ?? _width;
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var current = new StringBuilder();
@@ -470,24 +628,50 @@ public class ThermalReceiptBuilder
             return;
         }
 
+        // Blow each module up to a square of dots, then hand it to the shared emitter.
+        var dots = new bool[qrDots, qrDots];
+
+        for (var y = 0; y < qrDots; y++)
+        for (var x = 0; x < qrDots; x++)
+            dots[y, x] = modules[y / scale, x / scale];
+
+        WriteRaster(dots, qrDots, qrDots);
+    }
+
+    /// <summary>
+    /// Emits a bitmap as one GS v 0 block, centred across the head.
+    ///
+    /// Shared by the QR symbol and by text the code page cannot carry, because both need exactly
+    /// the same thing: a row-packed image the full width of the head. Centring is done by padding
+    /// inside the block rather than with ESC a, which cheap hardware applies to rasters
+    /// inconsistently or not at all.
+    /// </summary>
+    private void WriteRaster(bool[,] dots, int widthDots, int heightDots)
+    {
+        if (PlainText) return;
+
+        // An injected renderer could disagree with the size it reported; trust the array.
+        heightDots = Math.Min(heightDots, dots.GetLength(0));
+        widthDots = Math.Min(widthDots, dots.GetLength(1));
+        if (widthDots <= 0 || heightDots <= 0) return;
+
         var rowBytes = _dots / 8;
-        var leftPad = Math.Max(0, (_dots - qrDots) / 2);
+        var leftPad = Math.Max(0, (_dots - widthDots) / 2);
 
         // GS v 0: m=0 (normal density), then width in bytes and height in dots, little-endian.
         Raw(Gs, (byte)'v', (byte)'0', 0,
             (byte)(rowBytes & 0xFF), (byte)(rowBytes >> 8),
-            (byte)(qrDots & 0xFF), (byte)(qrDots >> 8));
+            (byte)(heightDots & 0xFF), (byte)(heightDots >> 8));
 
-        var raster = new byte[rowBytes * qrDots];
+        var raster = new byte[rowBytes * heightDots];
 
-        for (var y = 0; y < qrDots; y++)
+        for (var y = 0; y < heightDots; y++)
         {
-            var moduleY = y / scale;
             var rowStart = y * rowBytes;
 
-            for (var x = 0; x < qrDots; x++)
+            for (var x = 0; x < widthDots; x++)
             {
-                if (!modules[moduleY, x / scale]) continue;
+                if (!dots[y, x]) continue;
 
                 var dotX = leftPad + x;
                 if (dotX >= _dots) break;
@@ -538,3 +722,5 @@ public class ThermalReceiptBuilder
 
     public byte[] ToArray() => _stream.ToArray();
 }
+
+

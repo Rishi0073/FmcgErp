@@ -4,6 +4,8 @@ using FmcgErp.Data;
 using FmcgErp.Domain;
 using FmcgErp.Printing;
 using Serilog;
+using FmcgErp.Desktop.Localization;
+using FmcgErp.Desktop.Services;
 
 namespace FmcgErp.Desktop.Services;
 
@@ -37,6 +39,12 @@ public interface IPrintService
     Task<bool> PrintCreditNoteAsync(Company company, SalesReturn salesReturn,
         CancellationToken ct = default);
 
+    /// <summary>
+    /// Prints a standalone "Scan to Pay" slip — before any bill exists to save. Only ever a
+    /// thermal print: there is no bill to lay out as an A4 page yet.
+    /// </summary>
+    Task<bool> PrintUpiSlipAsync(Company company, UpiQrDetails qr, CancellationToken ct = default);
+
     /// <summary>Sends a short alignment slip so the roll width can be checked.</summary>
     Task TestPrintAsync(Company company, CancellationToken ct = default);
 
@@ -47,12 +55,33 @@ public class PrintService : IPrintService
 {
     private readonly IAppSettings _settings;
     private readonly IInvoicePdfService _pdf;
+    private readonly IReceiptTextRaster? _textRaster;
 
-    public PrintService(IAppSettings settings, IInvoicePdfService pdf)
+    public PrintService(IAppSettings settings, IInvoicePdfService pdf,
+        IReceiptTextRaster? textRaster = null)
     {
         _settings = settings;
         _pdf = pdf;
+
+        // Without this the thermal printer prints '?' for every Hindi or Tamil character, because
+        // no ESC/POS code page contains those scripts.
+        _textRaster = textRaster ?? new ReceiptTextRaster();
     }
+
+    /// <summary>
+    /// Which language a document prints in: the bill's own recorded language first, then the shop's
+    /// setting, and failing both — or for the "follow the counter" setting — whatever language the
+    /// screen is in right now.
+    ///
+    /// The bill comes first because the language is part of the document, like its prices and tax
+    /// rates. A reprint months later has to come out in the language the customer was actually
+    /// handed, not in whatever the shop has switched to since.
+    /// </summary>
+    private string LanguageFor(SalesInvoice? invoice) =>
+        Tr.ResolveCode(invoice?.PrintLanguageCode ?? _settings.PrintLanguageCode);
+
+    private static Func<string, string> GetLoc(string languageCode) =>
+        key => Tr.GetForLanguage(key, languageCode);
 
     /// <summary>
     /// What the QR should ask the customer to send — never the bill total when part of it was
@@ -119,9 +148,11 @@ public class PrintService : IPrintService
             ? ThermalPaper.Mm58
             : ThermalPaper.Mm80;
 
+        var lang = LanguageFor(invoice);
+
         var bytes = ThermalReceiptBuilder.Build(
             company, invoice, paper, _settings.OpenCashDrawer, copyLabel,
-            BuildUpiQr(company, invoice, printUpiQr));
+            BuildUpiQr(company, invoice, printUpiQr), GetLoc(lang), lang, _textRaster);
 
         // The spooler call blocks, so keep it off the UI thread — a jammed printer must never
         // freeze the till.
@@ -146,11 +177,32 @@ public class PrintService : IPrintService
         var openDrawer = _settings.OpenCashDrawer
                          && salesReturn.Settlement == ReturnSettlement.RefundCash;
 
-        var bytes = ThermalReceiptBuilder.BuildCreditNote(company, salesReturn, paper, openDrawer);
+        // A credit note is not a bill and carries no language of its own, so it follows the shop's
+        // setting — it is being written now, not reprinted.
+        var lang = LanguageFor(null);
+
+        var bytes = ThermalReceiptBuilder.BuildCreditNote(
+            company, salesReturn, paper, GetLoc(lang), openDrawer, lang, _textRaster);
         await Task.Run(() => RawPrinter.Send(printer, bytes), ct);
 
         Log.Information("Printed credit note {Number} against {Invoice}",
             salesReturn.ReturnNumber, salesReturn.InvoiceNumber);
+        return true;
+    }
+
+    public async Task<bool> PrintUpiSlipAsync(Company company, UpiQrDetails qr,
+        CancellationToken ct = default)
+    {
+        var printer = _settings.ThermalPrinter;
+        if (string.IsNullOrWhiteSpace(printer)) return false;
+
+        var paper = _settings.Format == PaperFormat.Thermal58 ? ThermalPaper.Mm58 : ThermalPaper.Mm80;
+        var bytes = ThermalReceiptBuilder.BuildUpiSlip(
+            company, qr, paper, GetLoc(LanguageFor(null)), _textRaster);
+
+        await Task.Run(() => RawPrinter.Send(printer, bytes), ct);
+
+        Log.Information("Printed a UPI scan-to-pay slip for {Amount:N2}", qr.Amount);
         return true;
     }
 
@@ -181,15 +233,25 @@ public class PrintService : IPrintService
             folder = Path.Combine(DbPaths.DataDirectory, "Invoices");
 
         var qr = BuildUpiQr(company, invoice, printUpiQr);
-        return await Task.Run(() => _pdf.SaveToFile(company, invoice, folder, qr), ct);
+
+        // Resolved here, not inside the Task: "follow the counter" is a question about the UI, and
+        // the UI thread is the only place that can answer it.
+        var lang = LanguageFor(invoice);
+        var loc = GetLoc(lang);
+
+        return await Task.Run(
+            () => _pdf.SaveToFile(company, invoice, folder, qr, loc, lang), ct);
     }
 
     public string PreviewText(Company company, SalesInvoice invoice, PaperFormat format,
         string? copyLabel = null, bool? printUpiQr = null)
     {
         var paper = format == PaperFormat.Thermal58 ? ThermalPaper.Mm58 : ThermalPaper.Mm80;
+        var lang = LanguageFor(invoice);
+
         return ThermalReceiptBuilder.Preview(
-            company, invoice, paper, copyLabel, BuildUpiQr(company, invoice, printUpiQr));
+            company, invoice, paper, copyLabel, BuildUpiQr(company, invoice, printUpiQr),
+            GetLoc(lang), lang);
     }
 
     public async Task TestPrintAsync(Company company, CancellationToken ct = default)
@@ -254,3 +316,5 @@ public class PrintService : IPrintService
         }
     }
 }
+
+
