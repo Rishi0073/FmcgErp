@@ -14,7 +14,7 @@
             <TextBlock x:Name="DetailText" Style="{StaticResource Muted}"
                        TextWrapping="Wrap" Margin="0,0,0,16" />
 
-            <TextBlock Text="REASON" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <TextBlock x:Name="FieldLabelText" Text="REASON" Style="{StaticResource Label}" Margin="0,0,0,5" />
             <TextBox x:Name="ReasonBox" FontSize="14" MinHeight="66"
                      AcceptsReturn="True" TextWrapping="Wrap" />
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource App.Danger}"
@@ -28,7 +28,7 @@
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0" Content="Cancel" Height="44"
                         IsCancel="True" Click="OnCancelClick" />
-                <Button Grid.Column="2" Content="REVERSE" Height="44"
+                <Button x:Name="ConfirmButton" Grid.Column="2" Content="REVERSE" Height="44"
                         Foreground="{DynamicResource App.Danger}"
                         IsDefault="True" Click="OnConfirmClick" />
             </Grid>

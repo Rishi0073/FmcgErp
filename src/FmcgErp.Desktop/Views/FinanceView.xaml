@@ -1,6 +1,7 @@
 <UserControl x:Class="FmcgErp.Desktop.Views.FinanceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:FmcgErp.Desktop.Localization"
              xmlns:vm="clr-namespace:FmcgErp.Desktop.ViewModels">
 
     <UserControl.Resources>
@@ -23,46 +24,46 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <TextBlock Text="Finance" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Customer credit, receipts, and the shop's own income and expenses."
+            <TextBlock Text="{Binding [Finance_Finance], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{Binding [Finance_CustomerCreditReceiptsAndTheShopSOwnIncomeAndExpenses], Source={x:Static l10n:Tr.Instance}}"
                        Style="{StaticResource Muted}" Margin="0,4,0,0" />
         </StackPanel>
 
-        <!-- ══════════ tabs ══════════ -->
+        
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
-            <RadioButton Content="Receive Payment" GroupName="FinTab" Margin="0,0,6,0"
+            <RadioButton Content="{Binding [Finance_ReceivePayment], Source={x:Static l10n:Tr.Instance}}" GroupName="FinTab" Margin="0,0,6,0"
                          Style="{StaticResource NavItem}" MinWidth="150"
                          IsChecked="{Binding IsReceivePayment, Mode=OneWay}"
                          Command="{Binding ShowTabCommand}"
                          CommandParameter="{x:Static vm:FinanceTab.ReceivePayment}" />
-            <RadioButton Content="Receipts" GroupName="FinTab" Margin="0,0,6,0"
+            <RadioButton Content="{Binding [Finance_Receipts], Source={x:Static l10n:Tr.Instance}}" GroupName="FinTab" Margin="0,0,6,0"
                          Style="{StaticResource NavItem}" MinWidth="110"
                          IsChecked="{Binding IsReceipts, Mode=OneWay}"
                          Command="{Binding ShowTabCommand}"
                          CommandParameter="{x:Static vm:FinanceTab.Receipts}" />
-            <RadioButton Content="Sales Return" GroupName="FinTab" Margin="0,0,6,0"
+            <RadioButton Content="{Binding [Finance_SalesReturn], Source={x:Static l10n:Tr.Instance}}" GroupName="FinTab" Margin="0,0,6,0"
                          Style="{StaticResource NavItem}" MinWidth="130"
                          IsChecked="{Binding IsReturns, Mode=OneWay}"
                          Command="{Binding ShowTabCommand}"
                          CommandParameter="{x:Static vm:FinanceTab.Returns}" />
-            <RadioButton Content="Income &amp; Expense" GroupName="FinTab" Margin="0,0,6,0"
+            <RadioButton Content="{Binding [Finance_IncomeAmpExpense], Source={x:Static l10n:Tr.Instance}}" GroupName="FinTab" Margin="0,0,6,0"
                          Style="{StaticResource NavItem}" MinWidth="160"
                          IsChecked="{Binding IsVouchers, Mode=OneWay}"
                          Command="{Binding ShowTabCommand}"
                          CommandParameter="{x:Static vm:FinanceTab.Vouchers}" />
-            <RadioButton Content="Summary" GroupName="FinTab" Margin="0,0,6,0"
+            <RadioButton Content="{Binding [Finance_Summary], Source={x:Static l10n:Tr.Instance}}" GroupName="FinTab" Margin="0,0,6,0"
                          Style="{StaticResource NavItem}" MinWidth="110"
                          IsChecked="{Binding IsSummary, Mode=OneWay}"
                          Command="{Binding ShowTabCommand}"
                          CommandParameter="{x:Static vm:FinanceTab.Summary}" />
-            <RadioButton Content="Audit History" GroupName="FinTab"
+            <RadioButton Content="{Binding [Finance_AuditHistory], Source={x:Static l10n:Tr.Instance}}" GroupName="FinTab"
                          Style="{StaticResource NavItem}" MinWidth="130"
                          IsChecked="{Binding IsAudit, Mode=OneWay}"
                          Command="{Binding ShowTabCommand}"
                          CommandParameter="{x:Static vm:FinanceTab.Audit}" />
         </StackPanel>
 
-        <!-- ══════════ RECEIVE PAYMENT ══════════ -->
+        
         <Grid Grid.Row="2"
               Visibility="{Binding IsReceivePayment, Converter={StaticResource BoolToVisibility}}">
             <Grid.ColumnDefinitions>
@@ -73,12 +74,12 @@
                 <ColumnDefinition Width="330" />
             </Grid.ColumnDefinitions>
 
-            <!-- customers -->
+            
             <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="12,12,12,8">
                         <TextBox Text="{Binding PartySearch, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
-                        <TextBlock Text="Search customer…" IsHitTestVisible="False"
+                        <TextBlock Text="{Binding [Finance_SearchCustomer], Source={x:Static l10n:Tr.Instance}}" IsHitTestVisible="False"
                                    Margin="12,0,0,0" VerticalAlignment="Center"
                                    Foreground="{DynamicResource App.TextFaint}"
                                    Visibility="{Binding PartySearch,
@@ -110,14 +111,14 @@
                 </DockPanel>
             </Border>
 
-            <!-- open bills -->
+            
             <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="14,14,14,10">
                         <TextBlock Text="{Binding SelectedParty.Name}"
                                    Style="{StaticResource SectionTitle}" />
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="OUTSTANDING" Style="{StaticResource Label}"
+                            <TextBlock Text="{Binding [Finance_Outstanding], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                        VerticalAlignment="Center" Margin="0,0,10,0" />
                             <TextBlock Text="{Binding SelectedOutstanding, StringFormat={}{0:N2}}"
                                        Style="{StaticResource Figure}"
@@ -127,17 +128,17 @@
 
                     <TextBlock DockPanel.Dock="Top" Margin="14,0,14,8"
                                Style="{StaticResource Muted}" FontSize="11.5"
-                               Text="Unpaid bills, oldest first. A receipt reduces the balance whether or not it is put against a particular bill." />
+                               Text="{Binding [Finance_UnpaidBillsOldestFirstAReceiptReducesTheBalanceWhetherOrNotItIsPutAgainstAParticularBill], Source={x:Static l10n:Tr.Instance}}" />
 
                     <DataGrid ItemsSource="{Binding OpenBills}" BorderThickness="0"
                               IsReadOnly="True" AutoGenerateColumns="False"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="BILL" Width="*"
+                            <DataGridTextColumn Header="{Binding [Finance_Bill], Source={x:Static l10n:Tr.Instance}}" Width="*"
                                                 Binding="{Binding InvoiceNumber}" />
-                            <DataGridTextColumn Header="DATE" Width="110"
+                            <DataGridTextColumn Header="{Binding [Finance_Date], Source={x:Static l10n:Tr.Instance}}" Width="110"
                                                 Binding="{Binding InvoiceDateUtc, StringFormat=dd MMM yyyy}" />
-                            <DataGridTextColumn Header="TOTAL" Width="110"
+                            <DataGridTextColumn Header="{Binding [Finance_Total], Source={x:Static l10n:Tr.Instance}}" Width="110"
                                                 Binding="{Binding GrandTotal, StringFormat={}{0:N2}}">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
@@ -146,7 +147,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="OUTSTANDING" Width="130"
+                            <DataGridTextColumn Header="{Binding [Finance_Outstanding], Source={x:Static l10n:Tr.Instance}}" Width="130"
                                                 Binding="{Binding Outstanding, StringFormat={}{0:N2}}">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
@@ -163,54 +164,54 @@
                 </DockPanel>
             </Border>
 
-            <!-- the receipt -->
+            
             <Border Grid.Column="4" Style="{StaticResource Card}"
                     IsEnabled="{Binding HasSelectedParty}">
                 <StackPanel>
-                    <TextBlock Text="RECEIVE PAYMENT" Style="{StaticResource Label}"
+                    <TextBlock Text="{Binding [Finance_ReceivePayment], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                Foreground="{DynamicResource App.Accent}" Margin="0,0,0,12" />
 
-                    <TextBlock Text="CASH" Style="{StaticResource FigureLabel}" />
+                    <TextBlock Text="{Binding [Finance_Cash], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                     <TextBox Text="{Binding CashAmount, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource MoneyBox}" FontSize="18"
                              Padding="12,9" Margin="0,0,0,12" />
 
-                    <TextBlock Text="ONLINE / UPI" Style="{StaticResource FigureLabel}" />
+                    <TextBlock Text="{Binding [Finance_OnlineUpi], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                     <TextBox Text="{Binding OnlineAmount, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource MoneyBox}" FontSize="18"
                              Padding="12,9" Margin="0,0,0,12" />
 
-                    <TextBlock Text="UTR / REFERENCE (OPTIONAL)" Style="{StaticResource FigureLabel}" />
+                    <TextBlock Text="{Binding [Finance_UtrReferenceOptional], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                     <TextBox Text="{Binding Reference}" Margin="0,0,0,12" />
 
-                    <TextBlock Text="NOTE (OPTIONAL)" Style="{StaticResource FigureLabel}" />
+                    <TextBlock Text="{Binding [Finance_NoteOptional], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                     <TextBox Text="{Binding ReceiptNotes}" Margin="0,0,0,14" />
 
                     <Border Style="{StaticResource Divider}" Margin="0,0,0,10" />
 
                     <Grid Margin="0,0,0,6">
-                        <TextBlock Text="Receiving now" FontSize="14" />
+                        <TextBlock Text="{Binding [Finance_ReceivingNow], Source={x:Static l10n:Tr.Instance}}" FontSize="14" />
                         <TextBlock Text="{Binding ReceiptTotal, StringFormat={}{0:N2}}"
                                    HorizontalAlignment="Right" Style="{StaticResource Figure}"
                                    Foreground="{DynamicResource App.Success}" />
                     </Grid>
 
                     <Grid Margin="0,0,0,14">
-                        <TextBlock Text="Will still owe" FontSize="14" />
+                        <TextBlock Text="{Binding [Finance_WillStillOwe], Source={x:Static l10n:Tr.Instance}}" FontSize="14" />
                         <TextBlock Text="{Binding RemainingAfterReceipt, StringFormat={}{0:N2}}"
                                    HorizontalAlignment="Right" FontFamily="Consolas"
                                    FontSize="15" FontWeight="SemiBold" />
                     </Grid>
 
-                    <Button Content="Pay full outstanding" Margin="0,0,0,8"
+                    <Button Content="{Binding [Finance_PayFullOutstanding], Source={x:Static l10n:Tr.Instance}}" Margin="0,0,0,8"
                             Command="{Binding PayFullOutstandingCommand}" />
-                    <Button Content="SAVE RECEIPT" Style="{StaticResource SuccessButton}"
+                    <Button Content="{Binding [Finance_SaveReceipt], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource SuccessButton}"
                             MinHeight="46" Command="{Binding SaveReceiptCommand}" />
                 </StackPanel>
             </Border>
         </Grid>
 
-        <!-- ══════════ RECEIPTS ══════════ -->
+        
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0"
                 Visibility="{Binding IsReceipts, Converter={StaticResource BoolToVisibility}}">
             <DataGrid ItemsSource="{Binding Receipts}" BorderThickness="0" IsReadOnly="True"
@@ -225,14 +226,14 @@
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="RECEIPT" Width="170"
+                    <DataGridTextColumn Header="{Binding [Finance_Receipt], Source={x:Static l10n:Tr.Instance}}" Width="170"
                                         Binding="{Binding ReceiptNumber}" />
-                    <DataGridTextColumn Header="DATE" Width="140"
+                    <DataGridTextColumn Header="{Binding [Finance_Date], Source={x:Static l10n:Tr.Instance}}" Width="140"
                                         Binding="{Binding PaidAtUtc, StringFormat=dd MMM yyyy HH:mm}" />
-                    <DataGridTextColumn Header="CUSTOMER" Width="*"
+                    <DataGridTextColumn Header="{Binding [Finance_Customer], Source={x:Static l10n:Tr.Instance}}" Width="*"
                                         Binding="{Binding PartyName}" />
-                    <DataGridTextColumn Header="TENDERS" Width="200" Binding="{Binding Tenders}" />
-                    <DataGridTextColumn Header="AMOUNT" Width="110"
+                    <DataGridTextColumn Header="{Binding [Finance_Tenders], Source={x:Static l10n:Tr.Instance}}" Width="200" Binding="{Binding Tenders}" />
+                    <DataGridTextColumn Header="{Binding [Finance_Amount], Source={x:Static l10n:Tr.Instance}}" Width="110"
                                         Binding="{Binding Amount, StringFormat={}{0:N2}}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
@@ -242,19 +243,19 @@
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="REF" Width="110" Binding="{Binding Reference}" />
-                    <DataGridTextColumn Header="BY" Width="110" Binding="{Binding UserName}" />
+                    <DataGridTextColumn Header="{Binding [Finance_Ref], Source={x:Static l10n:Tr.Instance}}" Width="110" Binding="{Binding Reference}" />
+                    <DataGridTextColumn Header="{Binding [Finance_By], Source={x:Static l10n:Tr.Instance}}" Width="110" Binding="{Binding UserName}" />
                     <DataGridTemplateColumn Header="" Width="110">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid>
-                                    <Button Content="Reverse" FontSize="12" Padding="8,3"
+                                    <Button Content="{Binding [Finance_Reverse], Source={x:Static l10n:Tr.Instance}}" FontSize="12" Padding="8,3"
                                             Style="{StaticResource GhostButton}"
                                             Foreground="{DynamicResource App.Danger}"
                                             Click="OnReverseReceiptClick"
                                             Visibility="{Binding IsReversed,
                                                 Converter={StaticResource InverseBoolToVisibility}}" />
-                                    <TextBlock Text="Reversed" FontSize="11.5"
+                                    <TextBlock Text="{Binding [Finance_Reversed], Source={x:Static l10n:Tr.Instance}}" FontSize="11.5"
                                                VerticalAlignment="Center"
                                                ToolTip="{Binding ReversalReason}"
                                                Foreground="{DynamicResource App.Danger}"
@@ -268,7 +269,7 @@
             </DataGrid>
         </Border>
 
-        <!-- ══════════ SALES RETURN ══════════ -->
+        
         <Grid Grid.Row="2"
               Visibility="{Binding IsReturns, Converter={StaticResource BoolToVisibility}}">
             <Grid.ColumnDefinitions>
@@ -277,15 +278,15 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- find the original bill -->
+            
             <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="12,12,12,8">
-                        <TextBlock Text="FIND THE ORIGINAL BILL" Style="{StaticResource Label}"
+                        <TextBlock Text="{Binding [Finance_FindTheOriginalBill], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                    Margin="0,0,0,6" />
                         <Grid>
                             <TextBox Text="{Binding BillSearch, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
-                            <TextBlock Text="Bill no, customer or product…" IsHitTestVisible="False"
+                            <TextBlock Text="{Binding [Finance_BillNoCustomerOrProduct], Source={x:Static l10n:Tr.Instance}}" IsHitTestVisible="False"
                                        Margin="12,0,0,0" VerticalAlignment="Center"
                                        Foreground="{DynamicResource App.TextFaint}"
                                        Visibility="{Binding BillSearch,
@@ -325,7 +326,7 @@
                     <RowDefinition Height="180" />
                 </Grid.RowDefinitions>
 
-                <!-- what is coming back -->
+                
                 <Border Grid.Row="0" Style="{StaticResource Card}" Padding="0"
                         IsEnabled="{Binding HasSelectedBill}">
                     <DockPanel>
@@ -337,31 +338,31 @@
                             <TextBlock Style="{StaticResource Muted}" FontSize="11.5"
                                        TextWrapping="Wrap" Margin="0,6,0,0"
                                        Foreground="{DynamicResource App.TextFaint}"
-                                       Text="Enter how many of each item are coming back. Items already returned are not offered again, and the original bill is never changed." />
+                                       Text="{Binding [Finance_EnterHowManyOfEachItemAreComingBackItemsAlreadyReturnedAreNotOfferedAgainAndTheOriginalBillIsNeverChanged], Source={x:Static l10n:Tr.Instance}}" />
                         </StackPanel>
 
                         <DataGrid ItemsSource="{Binding ReturnLines}" BorderThickness="0"
                                   AutoGenerateColumns="False" HeadersVisibility="Column"
                                   CanUserAddRows="False">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="ITEM" Width="*" IsReadOnly="True"
+                                <DataGridTextColumn Header="{Binding [Finance_Item], Source={x:Static l10n:Tr.Instance}}" Width="*" IsReadOnly="True"
                                                     Binding="{Binding ProductName}" />
-                                <DataGridTextColumn Header="SOLD" Width="80" IsReadOnly="True"
+                                <DataGridTextColumn Header="{Binding [Finance_Sold], Source={x:Static l10n:Tr.Instance}}" Width="80" IsReadOnly="True"
                                                     Binding="{Binding SoldQuantity, StringFormat={}{0:0.###}}" />
-                                <DataGridTextColumn Header="RETURNED" Width="90" IsReadOnly="True"
+                                <DataGridTextColumn Header="{Binding [Finance_Returned], Source={x:Static l10n:Tr.Instance}}" Width="90" IsReadOnly="True"
                                                     Binding="{Binding AlreadyReturned, StringFormat={}{0:0.###}}" />
-                                <DataGridTextColumn Header="CAN RETURN" Width="100" IsReadOnly="True"
+                                <DataGridTextColumn Header="{Binding [Finance_CanReturn], Source={x:Static l10n:Tr.Instance}}" Width="100" IsReadOnly="True"
                                                     Binding="{Binding Returnable, StringFormat={}{0:0.###}}" />
-                                <DataGridTextColumn Header="RATE" Width="90" IsReadOnly="True"
+                                <DataGridTextColumn Header="{Binding [Finance_Rate], Source={x:Static l10n:Tr.Instance}}" Width="90" IsReadOnly="True"
                                                     Binding="{Binding UnitPrice, StringFormat={}{0:N2}}" />
-                                <DataGridTextColumn Header="RETURNING" Width="110"
+                                <DataGridTextColumn Header="{Binding [Finance_Returning], Source={x:Static l10n:Tr.Instance}}" Width="110"
                                                     Binding="{Binding ReturnQuantity, UpdateSourceTrigger=PropertyChanged}" />
-                                <DataGridTextColumn Header="VALUE" Width="110" IsReadOnly="True"
+                                <DataGridTextColumn Header="{Binding [Finance_Value], Source={x:Static l10n:Tr.Instance}}" Width="110" IsReadOnly="True"
                                                     Binding="{Binding ReturnValue, StringFormat={}{0:N2}}" />
                                 <DataGridTemplateColumn Header="" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Content="All" FontSize="11.5" Padding="8,3"
+                                            <Button Content="{Binding [Finance_All], Source={x:Static l10n:Tr.Instance}}" FontSize="11.5" Padding="8,3"
                                                     Style="{StaticResource GhostButton}"
                                                     Click="OnReturnAllClick" />
                                         </DataTemplate>
@@ -384,24 +385,24 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="HOW THE MONEY GOES BACK"
+                            <TextBlock Text="{Binding [Finance_HowTheMoneyGoesBack], Source={x:Static l10n:Tr.Instance}}"
                                        Style="{StaticResource Label}" Margin="0,0,0,5" />
                             <ComboBox ItemsSource="{Binding SettlementOptions}"
                                       SelectedItem="{Binding SelectedSettlement}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="REASON (OPTIONAL)" Style="{StaticResource Label}"
+                            <TextBlock Text="{Binding [Finance_ReasonOptional], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                        Margin="0,0,0,5" />
                             <TextBox Text="{Binding ReturnReason}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
-                            <TextBlock Text="RETURN TOTAL" Style="{StaticResource Label}" />
+                            <TextBlock Text="{Binding [Finance_ReturnTotal], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" />
                             <TextBlock Text="{Binding ReturnTotal, StringFormat={}{0:N2}}"
                                        Style="{StaticResource Figure}"
                                        Foreground="{DynamicResource App.Danger}" />
-                            <Button Content="SAVE RETURN" Margin="0,8,0,0" MinHeight="42"
+                            <Button Content="{Binding [Finance_SaveReturn], Source={x:Static l10n:Tr.Instance}}" Margin="0,8,0,0" MinHeight="42"
                                     Style="{StaticResource SuccessButton}"
                                     Click="OnSaveReturnClick" />
                         </StackPanel>
@@ -410,31 +411,31 @@
 
                 <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="RETURN HISTORY"
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding [Finance_ReturnHistory], Source={x:Static l10n:Tr.Instance}}"
                                    Style="{StaticResource Label}" Margin="14,12,14,8" />
                         <DataGrid ItemsSource="{Binding ReturnHistory}" BorderThickness="0"
                                   IsReadOnly="True" AutoGenerateColumns="False"
                                   HeadersVisibility="Column">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="RETURN" Width="160"
+                                <DataGridTextColumn Header="{Binding [Finance_Return], Source={x:Static l10n:Tr.Instance}}" Width="160"
                                                     Binding="{Binding ReturnNumber}" />
-                                <DataGridTextColumn Header="AGAINST BILL" Width="160"
+                                <DataGridTextColumn Header="{Binding [Finance_AgainstBill], Source={x:Static l10n:Tr.Instance}}" Width="160"
                                                     Binding="{Binding InvoiceNumber}" />
-                                <DataGridTextColumn Header="CUSTOMER" Width="*"
+                                <DataGridTextColumn Header="{Binding [Finance_Customer], Source={x:Static l10n:Tr.Instance}}" Width="*"
                                                     Binding="{Binding CustomerName}" />
-                                <DataGridTextColumn Header="AMOUNT" Width="110"
+                                <DataGridTextColumn Header="{Binding [Finance_Amount], Source={x:Static l10n:Tr.Instance}}" Width="110"
                                                     Binding="{Binding ReturnAmount, StringFormat={}{0:N2}}" />
-                                <DataGridTextColumn Header="SETTLED" Width="160"
+                                <DataGridTextColumn Header="{Binding [Finance_Settled], Source={x:Static l10n:Tr.Instance}}" Width="160"
                                                     Binding="{Binding SettlementLabel}" />
-                                <DataGridTextColumn Header="WHEN" Width="140"
+                                <DataGridTextColumn Header="{Binding [Finance_When], Source={x:Static l10n:Tr.Instance}}" Width="140"
                                                     Binding="{Binding ReturnedAtUtc, StringFormat=dd MMM yyyy HH:mm}" />
                                 <DataGridTemplateColumn Header="" Width="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Content="Note" FontSize="11.5" Padding="8,3"
+                                            <Button Content="{Binding [Finance_Note], Source={x:Static l10n:Tr.Instance}}" FontSize="11.5" Padding="8,3"
                                                     Style="{StaticResource GhostButton}"
                                                     Click="OnPrintCreditNoteClick"
-                                                    ToolTip="Credit note" />
+                                                    ToolTip="{Binding [Finance_CreditNote], Source={x:Static l10n:Tr.Instance}}" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -445,7 +446,7 @@
             </Grid>
         </Grid>
 
-        <!-- ══════════ INCOME & EXPENSE ══════════ -->
+        
         <Grid Grid.Row="2"
               Visibility="{Binding IsVouchers, Converter={StaticResource BoolToVisibility}}">
             <Grid.RowDefinitions>
@@ -454,9 +455,9 @@
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                <Button Content="＋ Income Voucher" Style="{StaticResource PrimaryButton}"
+                <Button Content="{Binding [Finance_IncomeVoucher], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource PrimaryButton}"
                         Margin="0,0,8,0" Click="OnAddIncomeClick" />
-                <Button Content="＋ Expense Voucher" Click="OnAddExpenseClick" />
+                <Button Content="{Binding [Finance_ExpenseVoucher], Source={x:Static l10n:Tr.Instance}}" Click="OnAddExpenseClick" />
             </StackPanel>
 
             <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
@@ -472,18 +473,18 @@
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="VOUCHER" Width="170"
+                        <DataGridTextColumn Header="{Binding [Finance_Voucher], Source={x:Static l10n:Tr.Instance}}" Width="170"
                                             Binding="{Binding VoucherNumber}" />
-                        <DataGridTextColumn Header="DATE" Width="120"
+                        <DataGridTextColumn Header="{Binding [Finance_Date], Source={x:Static l10n:Tr.Instance}}" Width="120"
                                             Binding="{Binding VoucherDateUtc, StringFormat=dd MMM yyyy}" />
-                        <DataGridTextColumn Header="TYPE" Width="90" Binding="{Binding KindLabel}" />
-                        <DataGridTextColumn Header="CATEGORY" Width="150"
+                        <DataGridTextColumn Header="{Binding [Finance_Type], Source={x:Static l10n:Tr.Instance}}" Width="90" Binding="{Binding KindLabel}" />
+                        <DataGridTextColumn Header="{Binding [Finance_Category], Source={x:Static l10n:Tr.Instance}}" Width="150"
                                             Binding="{Binding Category}" />
-                        <DataGridTextColumn Header="DESCRIPTION" Width="*"
+                        <DataGridTextColumn Header="{Binding [Finance_Description], Source={x:Static l10n:Tr.Instance}}" Width="*"
                                             Binding="{Binding Description}" />
-                        <DataGridTextColumn Header="PAID BY" Width="110"
+                        <DataGridTextColumn Header="{Binding [Finance_PaidBy], Source={x:Static l10n:Tr.Instance}}" Width="110"
                                             Binding="{Binding ModeLabel}" />
-                        <DataGridTextColumn Header="AMOUNT" Width="120"
+                        <DataGridTextColumn Header="{Binding [Finance_Amount], Source={x:Static l10n:Tr.Instance}}" Width="120"
                                             Binding="{Binding Amount, StringFormat={}{0:N2}}">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
@@ -497,13 +498,13 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Grid>
-                                        <Button Content="Reverse" FontSize="12" Padding="8,3"
+                                        <Button Content="{Binding [Finance_Reverse], Source={x:Static l10n:Tr.Instance}}" FontSize="12" Padding="8,3"
                                                 Style="{StaticResource GhostButton}"
                                                 Foreground="{DynamicResource App.Danger}"
                                                 Click="OnReverseVoucherClick"
                                                 Visibility="{Binding IsReversed,
                                                     Converter={StaticResource InverseBoolToVisibility}}" />
-                                        <TextBlock Text="Reversed" FontSize="11.5"
+                                        <TextBlock Text="{Binding [Finance_Reversed], Source={x:Static l10n:Tr.Instance}}" FontSize="11.5"
                                                    VerticalAlignment="Center"
                                                    ToolTip="{Binding ReversalReason}"
                                                    Foreground="{DynamicResource App.Danger}"
@@ -518,95 +519,95 @@
             </Border>
         </Grid>
 
-        <!-- ══════════ SUMMARY ══════════ -->
+        
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       Visibility="{Binding IsSummary, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                    <Button Content="Today" Margin="0,0,6,0"
+                    <Button Content="{Binding [Finance_Today], Source={x:Static l10n:Tr.Instance}}" Margin="0,0,6,0"
                             Command="{Binding SummaryTodayCommand}" />
-                    <Button Content="Yesterday" Margin="0,0,6,0"
+                    <Button Content="{Binding [Finance_Yesterday], Source={x:Static l10n:Tr.Instance}}" Margin="0,0,6,0"
                             Command="{Binding SummaryYesterdayCommand}" />
-                    <Button Content="This week" Margin="0,0,6,0"
+                    <Button Content="{Binding [Finance_ThisWeek], Source={x:Static l10n:Tr.Instance}}" Margin="0,0,6,0"
                             Command="{Binding SummaryThisWeekCommand}" />
-                    <Button Content="This month" Margin="0,0,16,0"
+                    <Button Content="{Binding [Finance_ThisMonth], Source={x:Static l10n:Tr.Instance}}" Margin="0,0,16,0"
                             Command="{Binding SummaryThisMonthCommand}" />
-                    <TextBlock Text="FROM" Style="{StaticResource Label}"
+                    <TextBlock Text="{Binding [Finance_From], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                VerticalAlignment="Center" Margin="0,0,6,0" />
                     <DatePicker SelectedDate="{Binding SummaryFrom}" Margin="0,0,12,0" />
-                    <TextBlock Text="TO" Style="{StaticResource Label}"
+                    <TextBlock Text="{Binding [Finance_To], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                VerticalAlignment="Center" Margin="0,0,6,0" />
                     <DatePicker SelectedDate="{Binding SummaryTo}" />
                 </StackPanel>
 
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
-                           Text="Built only from recorded transactions. This is a financial summary, not a statutory balance sheet — a POS does not collect everything one needs." />
+                           Text="{Binding [Finance_BuiltOnlyFromRecordedTransactionsThisIsAFinancialSummaryNotAStatutoryBalanceSheetAPosDoesNotCollectEverythingOneNeeds], Source={x:Static l10n:Tr.Instance}}" />
 
-                <!-- sales -->
+                
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="SALES" Style="{StaticResource Label}"
+                        <TextBlock Text="{Binding [Finance_Sales], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                    Foreground="{DynamicResource App.Accent}" Margin="0,0,0,10" />
                         <UniformGrid Columns="4">
                             <StackPanel>
-                                <TextBlock Text="TOTAL SALES" Style="{StaticResource FigureLabel}" />
+                                <TextBlock Text="{Binding [Finance_TotalSales], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.Sales, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}" />
                                 <TextBlock Style="{StaticResource Muted}" FontSize="11.5">
                                     <Run Text="{Binding SummaryData.BillCount, Mode=OneWay}" />
-                                    <Run Text="bills ·" />
+                                    <Run Text="{Binding [Finance_Bills], Source={x:Static l10n:Tr.Instance}, Mode=OneWay}" />
                                     <Run Text="{Binding SummaryData.CancelledBills, Mode=OneWay}" />
-                                    <Run Text="cancelled" />
+                                    <Run Text="{Binding [Finance_Cancelled], Source={x:Static l10n:Tr.Instance}, Mode=OneWay}" />
                                 </TextBlock>
                                 <TextBlock Style="{StaticResource Muted}" FontSize="11.5">
-                                    <Run Text="Returns" />
+                                    <Run Text="{Binding [Finance_Returns], Source={x:Static l10n:Tr.Instance}, Mode=OneWay}" />
                                     <Run Text="{Binding SummaryData.Returns, Mode=OneWay,
                                         StringFormat={}{0:N2}}" />
                                 </TextBlock>
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="TAKEN AS CASH" Style="{StaticResource FigureLabel}" />
+                                <TextBlock Text="{Binding [Finance_TakenAsCash], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.SoldForCash, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="TAKEN AS BANK / UPI" Style="{StaticResource FigureLabel}" />
+                                <TextBlock Text="{Binding [Finance_TakenAsBankUpi], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.SoldForOnline, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="LEFT ON CREDIT" Style="{StaticResource FigureLabel}" />
+                                <TextBlock Text="{Binding [Finance_LeftOnCredit], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.SoldOnCredit, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}"
                                            Foreground="{DynamicResource App.Warning}" />
-                                <TextBlock Text="not money received"
+                                <TextBlock Text="{Binding [Finance_NotMoneyReceived], Source={x:Static l10n:Tr.Instance}}"
                                            Style="{StaticResource Muted}" FontSize="11.5" />
                             </StackPanel>
                         </UniformGrid>
                     </StackPanel>
                 </Border>
 
-                <!-- customers -->
+                
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="CUSTOMERS" Style="{StaticResource Label}"
+                        <TextBlock Text="{Binding [Finance_Customers], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                    Foreground="{DynamicResource App.Accent}" Margin="0,0,0,10" />
                         <UniformGrid Columns="3">
                             <StackPanel>
-                                <TextBlock Text="TOTAL OUTSTANDING" Style="{StaticResource FigureLabel}" />
+                                <TextBlock Text="{Binding [Finance_TotalOutstanding], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.CustomerOutstanding, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}"
                                            Foreground="{DynamicResource App.Warning}" />
-                                <TextBlock Text="what customers owe right now"
+                                <TextBlock Text="{Binding [Finance_WhatCustomersOweRightNow], Source={x:Static l10n:Tr.Instance}}"
                                            Style="{StaticResource Muted}" FontSize="11.5" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="COLLECTED — CASH" Style="{StaticResource FigureLabel}" />
+                                <TextBlock Text="{Binding [Finance_CollectedCash], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.CollectedCash, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="COLLECTED — BANK / UPI" Style="{StaticResource FigureLabel}" />
+                                <TextBlock Text="{Binding [Finance_CollectedBankUpi], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.CollectedOnline, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}" />
                             </StackPanel>
@@ -614,7 +615,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- cash vs bank -->
+                
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -624,21 +625,21 @@
 
                     <Border Grid.Column="0" Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="CASH" Style="{StaticResource Label}"
+                            <TextBlock Text="{Binding [Finance_Cash], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                        Foreground="{DynamicResource App.Accent}" Margin="0,0,0,10" />
                             <Grid Margin="0,0,0,4">
-                                <TextBlock Text="In" FontSize="13" />
+                                <TextBlock Text="{Binding [Finance_In], Source={x:Static l10n:Tr.Instance}}" FontSize="13" />
                                 <TextBlock Text="{Binding SummaryData.CashIn, StringFormat={}{0:N2}}"
                                            HorizontalAlignment="Right" FontFamily="Consolas" />
                             </Grid>
                             <Grid Margin="0,0,0,8">
-                                <TextBlock Text="Out" FontSize="13" />
+                                <TextBlock Text="{Binding [Finance_Out], Source={x:Static l10n:Tr.Instance}}" FontSize="13" />
                                 <TextBlock Text="{Binding SummaryData.CashOut, StringFormat={}{0:N2}}"
                                            HorizontalAlignment="Right" FontFamily="Consolas" />
                             </Grid>
                             <Border Style="{StaticResource Divider}" Margin="0,0,0,8" />
                             <Grid>
-                                <TextBlock Text="Cash movement" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock Text="{Binding [Finance_CashMovement], Source={x:Static l10n:Tr.Instance}}" FontWeight="SemiBold" FontSize="13" />
                                 <TextBlock Text="{Binding SummaryData.CashMovement, StringFormat={}{0:N2}}"
                                            HorizontalAlignment="Right" Style="{StaticResource Figure}" />
                             </Grid>
@@ -647,21 +648,21 @@
 
                     <Border Grid.Column="2" Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="BANK / UPI" Style="{StaticResource Label}"
+                            <TextBlock Text="{Binding [Finance_BankUpi], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                        Foreground="{DynamicResource App.Accent}" Margin="0,0,0,10" />
                             <Grid Margin="0,0,0,4">
-                                <TextBlock Text="In" FontSize="13" />
+                                <TextBlock Text="{Binding [Finance_In], Source={x:Static l10n:Tr.Instance}}" FontSize="13" />
                                 <TextBlock Text="{Binding SummaryData.BankIn, StringFormat={}{0:N2}}"
                                            HorizontalAlignment="Right" FontFamily="Consolas" />
                             </Grid>
                             <Grid Margin="0,0,0,8">
-                                <TextBlock Text="Out" FontSize="13" />
+                                <TextBlock Text="{Binding [Finance_Out], Source={x:Static l10n:Tr.Instance}}" FontSize="13" />
                                 <TextBlock Text="{Binding SummaryData.BankOut, StringFormat={}{0:N2}}"
                                            HorizontalAlignment="Right" FontFamily="Consolas" />
                             </Grid>
                             <Border Style="{StaticResource Divider}" Margin="0,0,0,8" />
                             <Grid>
-                                <TextBlock Text="Bank / UPI movement" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock Text="{Binding [Finance_BankUpiMovement], Source={x:Static l10n:Tr.Instance}}" FontWeight="SemiBold" FontSize="13" />
                                 <TextBlock Text="{Binding SummaryData.BankMovement, StringFormat={}{0:N2}}"
                                            HorizontalAlignment="Right" Style="{StaticResource Figure}" />
                             </Grid>
@@ -669,20 +670,20 @@
                     </Border>
                 </Grid>
 
-                <!-- other income and expenses -->
+                
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="SHOP INCOME &amp; EXPENSES" Style="{StaticResource Label}"
+                        <TextBlock Text="{Binding [Finance_ShopIncomeAmpExpenses], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                                    Foreground="{DynamicResource App.Accent}" Margin="0,0,0,10" />
                         <UniformGrid Columns="2">
                             <StackPanel>
-                                <TextBlock Text="OTHER INCOME" Style="{StaticResource FigureLabel}" />
+                                <TextBlock Text="{Binding [Finance_OtherIncome], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.OtherIncome, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}"
                                            Foreground="{DynamicResource App.Success}" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="EXPENSES" Style="{StaticResource FigureLabel}" />
+                                <TextBlock Text="{Binding [Finance_Expenses], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FigureLabel}" />
                                 <TextBlock Text="{Binding SummaryData.Expenses, StringFormat={}{0:N2}}"
                                            Style="{StaticResource Figure}"
                                            Foreground="{DynamicResource App.Danger}" />
@@ -693,18 +694,18 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- ══════════ AUDIT ══════════ -->
+        
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0"
                 Visibility="{Binding IsAudit, Converter={StaticResource BoolToVisibility}}">
             <DataGrid ItemsSource="{Binding AuditRows}" BorderThickness="0" IsReadOnly="True"
                       AutoGenerateColumns="False" HeadersVisibility="Column">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="WHEN" Width="150"
+                    <DataGridTextColumn Header="{Binding [Finance_When], Source={x:Static l10n:Tr.Instance}}" Width="150"
                                         Binding="{Binding AtUtc, StringFormat=dd MMM yyyy HH:mm}" />
-                    <DataGridTextColumn Header="ACTION" Width="190" Binding="{Binding Action}" />
-                    <DataGridTextColumn Header="REF" Width="80" Binding="{Binding EntityId}" />
-                    <DataGridTextColumn Header="DETAILS" Width="*" Binding="{Binding Details}" />
-                    <DataGridTextColumn Header="BY" Width="130" Binding="{Binding UserName}" />
+                    <DataGridTextColumn Header="{Binding [Finance_Action], Source={x:Static l10n:Tr.Instance}}" Width="190" Binding="{Binding Action}" />
+                    <DataGridTextColumn Header="{Binding [Finance_Ref], Source={x:Static l10n:Tr.Instance}}" Width="80" Binding="{Binding EntityId}" />
+                    <DataGridTextColumn Header="{Binding [Finance_Details], Source={x:Static l10n:Tr.Instance}}" Width="*" Binding="{Binding Details}" />
+                    <DataGridTextColumn Header="{Binding [Finance_By], Source={x:Static l10n:Tr.Instance}}" Width="130" Binding="{Binding UserName}" />
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
@@ -717,3 +718,5 @@
         </Border>
     </Grid>
 </UserControl>
+
+

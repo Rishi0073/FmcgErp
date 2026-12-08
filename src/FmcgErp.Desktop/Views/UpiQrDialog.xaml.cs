@@ -2,6 +2,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using FmcgErp.Desktop.Services;
+using FmcgErp.Domain;
+using FmcgErp.Printing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FmcgErp.Desktop.Views;
@@ -17,6 +19,9 @@ namespace FmcgErp.Desktop.Views;
 /// </summary>
 public partial class UpiQrDialog : Window
 {
+    private readonly Company? _company;
+    private readonly UpiQrDetails? _qr;
+
     public UpiQrDialog(decimal amount, string? note = null)
     {
         InitializeComponent();
@@ -43,6 +48,9 @@ public partial class UpiQrDialog : Window
 
         AmountText.Text = amount.ToString("₹#,##0.00");
         UpiIdText.Text = upiId;
+
+        _company = session.Company;
+        _qr = new UpiQrDetails(upiId, businessName, amount, note);
 
         var link = qr.BuildPaymentLink(upiId, businessName, amount, note);
         var png = qr.BuildQrPng(link);
@@ -77,4 +85,29 @@ public partial class UpiQrDialog : Window
     }
 
     private void OnCancelClick(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    /// <summary>
+    /// Hands the customer a paper slip of the same QR — nothing is saved by this click, and the
+    /// slip itself says so, so it can never be mistaken for a bill.
+    /// </summary>
+    private async void OnPrintSlipClick(object sender, RoutedEventArgs e)
+    {
+        if (_company is null || _qr is null) return;
+
+        PrintSlipButton.IsEnabled = false;
+        try
+        {
+            var print = App.Services.GetRequiredService<IPrintService>();
+            var ok = await print.PrintUpiSlipAsync(_company, _qr);
+
+            PrintStatusText.Text = ok ? "Printed." : "No thermal printer is set up in Settings.";
+            PrintStatusText.Foreground = (System.Windows.Media.Brush)(Application.Current.TryFindResource(
+                ok ? "App.Success" : "App.Warning") ?? System.Windows.Media.Brushes.Gray);
+            PrintStatusText.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            PrintSlipButton.IsEnabled = true;
+        }
+    }
 }

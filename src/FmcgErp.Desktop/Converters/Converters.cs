@@ -1,8 +1,36 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using FmcgErp.Core.Catalog;
+using FmcgErp.Domain;
 
 namespace FmcgErp.Desktop.Converters;
+
+/// <summary>
+/// Picks the price a <see cref="ProductLookup"/> tile or search result should show right now —
+/// Retail, Wholesale or Feriwala — from whichever type is currently selected on the bill.
+/// A <see cref="MultiBinding"/> re-evaluates this the instant the type changes, so every tile
+/// on screen updates together rather than only the next one added.
+/// </summary>
+public class ProductTilePriceConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values is not [ProductLookup product, PriceTier tier]) return "";
+
+        var price = tier switch
+        {
+            PriceTier.Wholesale => product.WholesalePrice,
+            PriceTier.Feriwala => product.FeriwalaPrice,
+            _ => product.RetailPrice,
+        };
+
+        return $"₹ {price:N2}";
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
 
 public class BoolToVisibilityConverter : IValueConverter
 {
@@ -87,6 +115,39 @@ public class EnumEqualsConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value?.ToString() == parameter?.ToString();
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>
+/// Every timestamp in the database is UTC; this renders it the way the person at the counter
+/// actually experienced it. The parameter is a standard .NET date format string, e.g. "dd MMM yyyy".
+/// </summary>
+public class UtcToLocalStringConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is DateTime dt
+            ? DateTime.SpecifyKind(dt, DateTimeKind.Utc).ToLocalTime().ToString((string?)parameter ?? "g", culture)
+            : "";
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public class LocalizedProductNameConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not ProductLookup p) return "";
+
+        return FmcgErp.Desktop.Localization.Tr.Instance.CurrentLanguage switch
+        {
+            FmcgErp.Desktop.Services.DisplayLanguage.Tamil => string.IsNullOrWhiteSpace(p.NameTamil) ? p.Name : p.NameTamil,
+            FmcgErp.Desktop.Services.DisplayLanguage.Hindi => string.IsNullOrWhiteSpace(p.NameHindi) ? p.Name : p.NameHindi,
+            _ => p.Name
+        };
+    }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();

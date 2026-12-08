@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using FmcgErp.Core.Finance;
 using FmcgErp.Core.Ledger;
 using FmcgErp.Core.Sales;
+using FmcgErp.Desktop.Localization;
 using FmcgErp.Desktop.Services;
 using FmcgErp.Desktop.ViewModels;
 using FmcgErp.Domain;
@@ -39,8 +40,8 @@ public partial class FinanceView : UserControl
         if (Vm.ReturnTotal <= 0m)
         {
             MessageBox.Show(Window.GetWindow(this),
-                "Enter how many of at least one item are coming back.",
-                "Nothing to return", MessageBoxButton.OK, MessageBoxImage.Information);
+                Tr.Get("Finance_ReturnQtyErrorMsg"),
+                Tr.Get("Finance_ReturnQtyErrorTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -49,8 +50,8 @@ public partial class FinanceView : UserControl
 
         // Offered rather than printed: the customer may not want a slip for two crushed packets.
         var print = MessageBox.Show(Window.GetWindow(this),
-            $"{created.ReturnNumber} saved for {created.ReturnAmount:N2}.\n\nPrint a credit note?",
-            "Return saved", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                string.Format(Tr.Get("Finance_ReturnSavedMsg"), created.ReturnNumber, created.ReturnAmount),
+                Tr.Get("Finance_ReturnSavedTitle"), MessageBoxButton.YesNo, MessageBoxImage.Information);
 
         if (print == MessageBoxResult.Yes) await PrintCreditNoteAsync(created.Id);
     }
@@ -79,8 +80,8 @@ public partial class FinanceView : UserControl
         {
             Log.Error(ex, "Could not print credit note for return {Id}", returnId);
             MessageBox.Show(Window.GetWindow(this),
-                $"The credit note could not be printed.\n\n{ex.Message}",
-                "Credit note", MessageBoxButton.OK, MessageBoxImage.Warning);
+                string.Format(Tr.Get("Finance_CreditNotePrintErrMsg"), ex.Message),
+                Tr.Get("Finance_CreditNotePrintErrTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -109,8 +110,8 @@ public partial class FinanceView : UserControl
         if (Vm is null || sender is not Button { DataContext: VoucherRow row }) return;
 
         var reason = AskReason(
-            $"Reverse {row.VoucherNumber} for {row.Amount:N2}?",
-            "The voucher stays on the record and stops counting towards the totals.");
+            string.Format(Tr.Get("Finance_ReverseVoucherTitle"), row.VoucherNumber, row.Amount),
+            Tr.Get("Finance_ReverseVoucherDetail"));
 
         if (reason is null) return;
         await Vm.ReverseVoucherAsync(row, reason);
@@ -123,8 +124,8 @@ public partial class FinanceView : UserControl
         if (Vm is null || sender is not Button { DataContext: ReceiptRow row }) return;
 
         var reason = AskReason(
-            $"Reverse {row.ReceiptNumber} for {row.Amount:N2}?",
-            $"{row.PartyName} will owe this money again. The receipt stays on the record.");
+            string.Format(Tr.Get("Finance_ReverseReceiptTitle"), row.ReceiptNumber, row.Amount),
+            string.Format(Tr.Get("Finance_ReverseReceiptDetail"), row.PartyName));
 
         if (reason is null) return;
         await Vm.ReverseReceiptAsync(row, reason);

@@ -500,3 +500,5 @@ public class CustomerLedgerTests : IAsyncLifetime
         Assert.False(vm.SelectedHasDues);
     }
 }
+
+

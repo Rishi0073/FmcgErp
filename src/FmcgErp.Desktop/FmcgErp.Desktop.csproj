@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>FmcgErp</AssemblyName>
     <RootNamespace>FmcgErp.Desktop</RootNamespace>
@@ -14,10 +14,15 @@
     <ProjectReference Include="..\FmcgErp.Data\FmcgErp.Data.csproj" />
     <ProjectReference Include="..\FmcgErp.Core\FmcgErp.Core.csproj" />
     <ProjectReference Include="..\FmcgErp.Printing\FmcgErp.Printing.csproj" />
+    <ProjectReference Include="..\FmcgErp.Companion.Shared\FmcgErp.Companion.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.8">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <PackageReference Include="Serilog.Extensions.Hosting" Version="8.0.0" />

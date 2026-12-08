@@ -38,12 +38,35 @@ public sealed class FakePrintService : IPrintService
     public UpiQrDetails? BuildUpiQr(Company company, SalesInvoice invoice, bool? printUpiQr = null) =>
         null;
 
+    public List<int> BatchSizes { get; } = new();
+
+    public Task<bool> PrintBatchAsync(Company company, IReadOnlyList<SalesInvoice> invoices,
+        CancellationToken ct = default)
+    {
+        BatchSizes.Add(invoices.Count);
+        return Task.FromResult(true);
+    }
+
+    public Task<string> SaveBatchPdfAsync(Company company, IReadOnlyList<SalesInvoice> invoices,
+        CancellationToken ct = default, string? fileName = null) => Task.FromResult("");
+
+    public byte[] RenderBatchPdf(Company company, IReadOnlyList<SalesInvoice> invoices) => Array.Empty<byte>();
+
     public List<string> CreditNotes { get; } = new();
 
     public Task<bool> PrintCreditNoteAsync(Company company, SalesReturn salesReturn,
         CancellationToken ct = default)
     {
         CreditNotes.Add(salesReturn.ReturnNumber);
+        return Task.FromResult(true);
+    }
+
+    public List<decimal> UpiSlips { get; } = new();
+
+    public Task<bool> PrintUpiSlipAsync(Company company, UpiQrDetails qr,
+        CancellationToken ct = default)
+    {
+        UpiSlips.Add(qr.Amount);
         return Task.FromResult(true);
     }
 
@@ -83,6 +106,7 @@ public sealed class FakeAppSettings : IAppSettings
     public bool OpenCashDrawer { get; set; }
     public bool ScanIncrementsQuantity { get; set; } = true;
     public InitialCursor InitialCursor { get; set; } = InitialCursor.Barcode;
+    public string PrintLanguageCode { get; set; } = "pos";
     public string? UpiId { get; set; }
     public string? UpiBusinessName { get; set; }
     public bool PrintUpiQrByDefault { get; set; }

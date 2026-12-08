@@ -1,0 +1,437 @@
+<UserControl x:Class="FmcgErp.Desktop.Views.BillHistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:FmcgErp.Desktop.Localization">
+
+    <UserControl.Resources>
+        <Style x:Key="DatePill" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" CornerRadius="14" Padding="13,6"
+                                Background="{DynamicResource App.Surface}"
+                                BorderBrush="{DynamicResource App.Border}"
+                                BorderThickness="1">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{DynamicResource App.AccentSoft}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{DynamicResource App.Accent}" />
+                                <Setter TargetName="Bd" Property="BorderBrush"
+                                        Value="{DynamicResource App.Accent}" />
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource App.TextInverse}" />
+                                <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="24" Background="{DynamicResource App.Background}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="{Binding [BillHistory_BillHistory], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0">
+                <Run Text="{Binding Rows.Count, Mode=OneWay}" />
+                <Run Text="{Binding [BillHistory_BillS], Source={x:Static l10n:Tr.Instance}, Mode=OneWay}" />
+                <Run Text="{Binding [BillHistory_F9OpensThisScreenFromTheTill], Source={x:Static l10n:Tr.Instance}, Mode=OneWay}" FontSize="11.5" />
+            </TextBlock>
+        </StackPanel>
+
+        
+        <Grid Grid.Row="1" Margin="0,0,0,14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="360" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0">
+                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
+                    <TextBlock Text="{Binding [BillHistory_SearchBillNoCustomerMobileOrProduct], Source={x:Static l10n:Tr.Instance}}"
+                               IsHitTestVisible="False" Margin="12,0,0,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource App.TextFaint}"
+                               Visibility="{Binding Search,
+                                   Converter={StaticResource EmptyToVisibility}}" />
+                </Grid>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="{Binding ShortPreviewButtonLabel}"
+                            Padding="12,6" Margin="0,0,8,0"
+                            Command="{Binding ToggleShortPreviewCommand}"
+                            ToolTip="Toggle the short bill preview panel on the right (F2)" />
+
+                    <Button Content="📄 Send Day Bills PDF"
+                            Padding="12,6"
+                            Click="OnSendDayBillsClick"
+                            ToolTip="Export or send a combined PDF soft copy of all bills for a particular day" />
+                </StackPanel>
+
+                <CheckBox Grid.Column="2" Content="{Binding [BillHistory_DeletedBillAudit], Source={x:Static l10n:Tr.Instance}}" VerticalAlignment="Center"
+                          Margin="16,0,0,0" Foreground="{DynamicResource App.Danger}"
+                          IsChecked="{Binding ShowDeleted}"
+                          Visibility="{Binding CanManageBills,
+                              Converter={StaticResource BoolToVisibility}}"
+                          ToolTip="{Binding [BillHistory_RestrictedToOwnerAdminBillsThatWereDeletedKeptForAudit], Source={x:Static l10n:Tr.Instance}}" />
+            </Grid>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal">
+                <RadioButton Style="{StaticResource DatePill}" GroupName="DateFilter" Content="{Binding [BillHistory_All], Source={x:Static l10n:Tr.Instance}}"
+                             IsChecked="{Binding DateFilter, Mode=OneWay,
+                                 Converter={StaticResource EnumEquals}, ConverterParameter=All}"
+                             Click="OnDateFilterClick" Tag="All" />
+                <RadioButton Style="{StaticResource DatePill}" GroupName="DateFilter" Content="{Binding [BillHistory_Today], Source={x:Static l10n:Tr.Instance}}"
+                             IsChecked="{Binding DateFilter, Mode=OneWay,
+                                 Converter={StaticResource EnumEquals}, ConverterParameter=Today}"
+                             Click="OnDateFilterClick" Tag="Today" />
+                <RadioButton Style="{StaticResource DatePill}" GroupName="DateFilter" Content="{Binding [BillHistory_Yesterday], Source={x:Static l10n:Tr.Instance}}"
+                             IsChecked="{Binding DateFilter, Mode=OneWay,
+                                 Converter={StaticResource EnumEquals}, ConverterParameter=Yesterday}"
+                             Click="OnDateFilterClick" Tag="Yesterday" />
+                <RadioButton Style="{StaticResource DatePill}" GroupName="DateFilter" Content="{Binding [BillHistory_ThisWeek], Source={x:Static l10n:Tr.Instance}}"
+                             IsChecked="{Binding DateFilter, Mode=OneWay,
+                                 Converter={StaticResource EnumEquals}, ConverterParameter=ThisWeek}"
+                             Click="OnDateFilterClick" Tag="ThisWeek" />
+                <RadioButton Style="{StaticResource DatePill}" GroupName="DateFilter" Content="{Binding [BillHistory_ThisMonth], Source={x:Static l10n:Tr.Instance}}"
+                             IsChecked="{Binding DateFilter, Mode=OneWay,
+                                 Converter={StaticResource EnumEquals}, ConverterParameter=ThisMonth}"
+                             Click="OnDateFilterClick" Tag="ThisMonth" />
+
+                <RadioButton x:Name="CustomRadio" Style="{StaticResource DatePill}"
+                             GroupName="DateFilter" Tag="Custom"
+                             IsChecked="{Binding DateFilter, Mode=OneWay,
+                                 Converter={StaticResource EnumEquals}, ConverterParameter=Custom}"
+                             Click="OnDateFilterClick">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding [BillHistory_Custom], Source={x:Static l10n:Tr.Instance}}" VerticalAlignment="Center" />
+                        <DatePicker x:Name="CustomFromPicker" Width="118" Margin="8,0,0,0"
+                                    SelectedDateChanged="OnCustomDateChanged" />
+                        <TextBlock Text="{Binding [BillHistory_To], Source={x:Static l10n:Tr.Instance}}" Margin="6,0,6,0" VerticalAlignment="Center" />
+                        <DatePicker x:Name="CustomToPicker" Width="118"
+                                    SelectedDateChanged="OnCustomDateChanged" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+        </Grid>
+
+        
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Bills DataGrid Card -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <DataGrid x:Name="Grid" ItemsSource="{Binding Rows}" IsReadOnly="True"
+                              SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                              AutoGenerateColumns="False" BorderThickness="0" RowHeight="42"
+                              MouseDoubleClick="OnRowDoubleClick" PreviewKeyDown="OnGridKeyDown">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{Binding [BillHistory_BillNo], Source={x:Static l10n:Tr.Instance}}" Width="140"
+                                                Binding="{Binding InvoiceNumber}" />
+                            <DataGridTextColumn Header="{Binding [BillHistory_Date], Source={x:Static l10n:Tr.Instance}}" Width="105"
+                                                Binding="{Binding InvoiceDateUtc,
+                                                    Converter={StaticResource UtcToLocal},
+                                                    ConverterParameter=dd MMM yyyy}" />
+                            <DataGridTextColumn Header="{Binding [BillHistory_Time], Source={x:Static l10n:Tr.Instance}}" Width="85"
+                                                Binding="{Binding InvoiceDateUtc,
+                                                    Converter={StaticResource UtcToLocal},
+                                                    ConverterParameter=hh\:mm tt}" />
+                            <DataGridTextColumn Header="{Binding [BillHistory_Customer], Source={x:Static l10n:Tr.Instance}}" Width="*"
+                                                Binding="{Binding CustomerName}" />
+                            <DataGridTextColumn Header="{Binding [BillHistory_Items], Source={x:Static l10n:Tr.Instance}}" Width="65"
+                                                Binding="{Binding ItemCount}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Center" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="{Binding [BillHistory_Total], Source={x:Static l10n:Tr.Instance}}" Width="105"
+                                                Binding="{Binding GrandTotal, StringFormat={}₹{0:N2}}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="{Binding [BillHistory_Payment], Source={x:Static l10n:Tr.Instance}}" Width="120"
+                                                Binding="{Binding PaymentSummary}" />
+                            <DataGridTemplateColumn Header="{Binding [BillHistory_Status], Source={x:Static l10n:Tr.Instance}}" Width="95">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock VerticalAlignment="Center" FontSize="12"
+                                                   FontWeight="SemiBold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="Completed" />
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource App.Success}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsOutstanding}"
+                                                                     Value="True">
+                                                            <Setter Property="Text" Value="Outstanding" />
+                                                            <Setter Property="Foreground"
+                                                                    Value="{DynamicResource App.Warning}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}"
+                                                                     Value="Cancelled">
+                                                            <Setter Property="Text" Value="Deleted" />
+                                                            <Setter Property="Foreground"
+                                                                    Value="{DynamicResource App.Danger}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="" Width="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button Content="Short" FontSize="11" Padding="6,2" Margin="0,0,4,0"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Click="OnShortClick" ToolTip="Preview short bill on side panel" />
+                                            <Button Content="{Binding [BillHistory_View], Source={x:Static l10n:Tr.Instance}}" FontSize="11" Padding="6,2"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Click="OnViewClick" ToolTip="Open full bill detail dialog" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Visibility="{Binding Rows.Count,
+                                    Converter={StaticResource ZeroToVisibility}}">
+                        <TextBlock Text="{Binding [BillHistory_NoBillsFound], Source={x:Static l10n:Tr.Instance}}" FontSize="16" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource App.TextMuted}" />
+                        <TextBlock Text="{Binding [BillHistory_TryADifferentSearchOrDateRange], Source={x:Static l10n:Tr.Instance}}"
+                                   FontSize="12" Margin="0,6,0,0" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource App.TextFaint}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Short Bill Preview Card (Right Pane) -->
+            <Border Grid.Column="1" Width="380" Margin="12,0,0,0" Style="{StaticResource Card}" Padding="16"
+                    Visibility="{Binding IsShortPreviewOpen, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <!-- Header -->
+                        <RowDefinition Height="Auto" />
+                        <!-- Loading bar -->
+                        <RowDefinition Height="Auto" />
+                        <!-- Content -->
+                        <RowDefinition Height="*" />
+                        <!-- Actions -->
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="SHORT BILL PREVIEW" Style="{StaticResource Section}" Margin="0,0,0,2" />
+                            <TextBlock Text="{Binding SelectedInvoice.InvoiceNumber, FallbackValue='No bill selected'}"
+                                       FontSize="16" FontWeight="Bold" Foreground="{DynamicResource App.Text}" />
+                        </StackPanel>
+
+                        <!-- Mode Switch Buttons -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <Button Content="Items" Padding="8,3" FontSize="11.5"
+                                    Style="{StaticResource GhostButton}"
+                                    Command="{Binding ToggleViewModeCommand}"
+                                    ToolTip="Structured items view" />
+                            <Button Content="Slip" Padding="8,3" FontSize="11.5"
+                                    Style="{StaticResource GhostButton}"
+                                    Command="{Binding ToggleViewModeCommand}"
+                                    ToolTip="Thermal receipt slip view" />
+                        </StackPanel>
+
+                        <!-- Close Button -->
+                        <Button Grid.Column="2" Content="✕" Padding="6,2" FontSize="12"
+                                Style="{StaticResource GhostButton}"
+                                Command="{Binding ToggleShortPreviewCommand}"
+                                ToolTip="Close short bill preview panel" />
+                    </Grid>
+
+                    <!-- Loading Progress -->
+                    <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" Margin="0,0,0,8"
+                                 Visibility="{Binding IsLoadingDetail, Converter={StaticResource BoolToVisibility}}" />
+
+                    <!-- Placeholder when NO bill is selected -->
+                    <Grid Grid.Row="2"
+                          Visibility="{Binding HasSelectedInvoice, Converter={StaticResource InverseBoolToVisibility}}">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="Select a bill to see short preview" FontSize="14" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" Foreground="{DynamicResource App.TextMuted}" />
+                            <TextBlock Text="Click any bill or use arrow keys to preview items and totals."
+                                       FontSize="12" TextWrapping="Wrap" TextAlignment="Center"
+                                       Margin="0,4,0,0" Foreground="{DynamicResource App.TextFaint}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Short Bill Content when bill is selected -->
+                    <Grid Grid.Row="2"
+                          Visibility="{Binding HasSelectedInvoice, Converter={StaticResource BoolToVisibility}}">
+
+                        <!-- Mode 1: Items List View -->
+                        <Grid Visibility="{Binding IsReceiptMode, Converter={StaticResource InverseBoolToVisibility}}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Customer & Time Card -->
+                            <Border Grid.Row="0" Background="{DynamicResource App.SurfaceAlt}" Padding="10" CornerRadius="6" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding SelectedInvoice.CustomerName}" FontWeight="SemiBold" FontSize="13.5" />
+                                        <TextBlock Text="{Binding SelectedInvoice.CustomerMobile}" Style="{StaticResource Muted}" FontSize="11.5"
+                                                   Visibility="{Binding SelectedInvoice.CustomerMobile, Converter={StaticResource NullToVisibility}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding SelectedInvoice.InvoiceDateUtc, Converter={StaticResource UtcToLocal}, ConverterParameter='dd MMM, hh:mm tt'}"
+                                                   Style="{StaticResource Muted}" FontSize="11.5" HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding SelectedRow.PaymentSummary}" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource App.Accent}" HorizontalAlignment="Right" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Scrollable Items List -->
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+                                <ItemsControl ItemsSource="{Binding SelectedInvoice.Lines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource App.Border}" BorderThickness="0,0,0,1" Padding="4,6">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0">
+                                                        <TextBlock Text="{Binding ProductName}" FontWeight="Medium" FontSize="13" TextWrapping="Wrap" />
+                                                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5">
+                                                            <Run Text="{Binding Quantity}" />
+                                                            <Run Text="{Binding UomCode}" />
+                                                            <Run Text="×" />
+                                                            <Run Text="₹" /><Run Text="{Binding UnitPrice, StringFormat=N2}" />
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13.5"
+                                                               Text="{Binding LineTotal, StringFormat=₹{0:N2}}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <!-- Totals Card -->
+                            <Border Grid.Row="2" Background="{DynamicResource App.SurfaceAlt}" Padding="10" CornerRadius="6" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="Total Items" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="13">
+                                            <Run Text="{Binding SelectedInvoice.Lines.Count, Mode=OneWay}" />
+                                            <Run Text="items" />
+                                        </TextBlock>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="Grand Total" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" />
+                                        <TextBlock HorizontalAlignment="Right" FontWeight="Bold" FontSize="18"
+                                                   Foreground="{DynamicResource App.Accent}"
+                                                   Text="{Binding SelectedInvoice.GrandTotal, StringFormat=₹{0:N2}}" />
+                                    </Grid>
+                                    <!-- Balance due if outstanding -->
+                                    <Grid Margin="0,2,0,0"
+                                          Visibility="{Binding SelectedRow.IsOutstanding, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="Balance Due" Foreground="{DynamicResource App.Warning}" FontWeight="SemiBold" FontSize="12" />
+                                        <TextBlock HorizontalAlignment="Right" FontWeight="Bold" FontSize="13"
+                                                   Foreground="{DynamicResource App.Warning}"
+                                                   Text="{Binding SelectedInvoice.BalanceAmount, StringFormat=₹{0:N2}}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Mode 2: Monospace Thermal Slip Text -->
+                        <Border Visibility="{Binding IsReceiptMode, Converter={StaticResource BoolToVisibility}}"
+                                Background="#FFFFFF" Padding="10" BorderBrush="{DynamicResource App.Border}"
+                                BorderThickness="1" CornerRadius="4" Margin="0,0,0,8">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <TextBlock Text="{Binding ReceiptSlipText}"
+                                           FontFamily="Consolas, Courier New, Nirmala UI"
+                                           FontSize="11" Foreground="#111111"
+                                           TextWrapping="NoWrap" />
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+                    <!-- Footer Action Buttons -->
+                    <Grid Grid.Row="3" Margin="0,4,0,0"
+                          Visibility="{Binding HasSelectedInvoice, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0" Style="{StaticResource PrimaryButton}"
+                                Content="🖨 Reprint" Height="34" Margin="0,0,4,0"
+                                Click="OnShortReprintClick" ToolTip="Quick reprint this bill" />
+
+                        <Button Grid.Column="1" Content="🔍 Full Detail" Height="34" Margin="4,0,4,0"
+                                Click="OnShortFullDetailClick" ToolTip="Open full detail / edit / delete dialog" />
+
+                        <Button Grid.Column="2" Content="📋 Copy" Height="34" Padding="10,0" Margin="4,0,0,0"
+                                Click="OnCopyShortBillClick" ToolTip="Copy short bill summary to clipboard" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
+
+
+

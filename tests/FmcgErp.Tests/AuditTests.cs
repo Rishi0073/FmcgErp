@@ -419,8 +419,7 @@ public class AuditTests : IAsyncLifetime
         var created = await ledger.CreateAsync(_session.CompanyId,
             new CustomerDetails { Name = "ABC Stores" });
 
-        await ledger.UpdateAsync(_session.CompanyId, created.Id,
-            new CustomerDetails { Name = "ABC Super Stores" });
+        await ledger.UpdateAsync(_session.CompanyId, created.Id, new CustomerDetails { Name = "ABC Super Stores" });
 
         var reloaded = await ledger.GetPartyAsync(_session.CompanyId, created.Id);
 
@@ -1521,7 +1520,7 @@ public class AuditTests : IAsyncLifetime
         ]);
 
         var closing = await History.GetDayClosingAsync(
-            _session.CompanyId, DateOnly.FromDateTime(DateTime.UtcNow));
+            _session.CompanyId, DateOnly.FromDateTime(DateTime.Now));
 
         Assert.Equal(2, closing.BillCount);
         Assert.Equal(350m, closing.TotalSales);
@@ -1762,3 +1761,6 @@ public class AuditTests : IAsyncLifetime
             $"Product search took {search.ElapsedMilliseconds}ms against 5,000 products");
     }
 }
+
+
+

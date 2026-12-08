@@ -45,7 +45,7 @@ public class CategoryService : ICategoryService
             .ThenBy(c => c.Name)
             .Select(c => new CategoryRow(
                 c.Id, c.Name, c.SortOrder, c.IsActive,
-                db.Products.Count(p => p.CategoryId == c.Id)))
+                db.Products.Count(p => p.CategoryId == c.Id && p.CompanyId == companyId)))
             .ToListAsync(ct);
     }
 

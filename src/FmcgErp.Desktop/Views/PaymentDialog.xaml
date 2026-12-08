@@ -1,7 +1,8 @@
 <Window x:Class="FmcgErp.Desktop.Views.PaymentDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Payment"
+        xmlns:l10n="clr-namespace:FmcgErp.Desktop.Localization"
+        Title="{Binding [Payment_Title], Source={x:Static l10n:Tr.Instance}}"
         Height="700" Width="880"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize" ShowInTaskbar="False"
@@ -24,8 +25,15 @@
     <Grid Margin="24">
 
         <!-- ══════════ enter what was received ══════════ -->
-        <StackPanel x:Name="PayPanel" Width="460" HorizontalAlignment="Center">
-            <TextBlock Text="TOTAL" Style="{StaticResource Label}" HorizontalAlignment="Center" />
+        <Grid x:Name="PayPanel">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="20" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0">
+            <TextBlock Text="{Binding [Payment_Total], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" HorizontalAlignment="Center" />
             <TextBlock x:Name="TotalText" Style="{StaticResource Display}"
                        HorizontalAlignment="Center"
                        Foreground="{DynamicResource App.Accent}" />
@@ -38,7 +46,7 @@
                     BorderBrush="{DynamicResource App.Warning}" BorderThickness="1"
                     Visibility="Collapsed">
                 <Grid>
-                    <TextBlock Text="Pending from before" FontSize="12.5"
+                    <TextBlock Text="{Binding [Payment_PendingFromBefore], Source={x:Static l10n:Tr.Instance}}" FontSize="12.5"
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource App.Warning}" />
                     <TextBlock x:Name="DuesText" HorizontalAlignment="Right"
@@ -56,7 +64,7 @@
                     <ColumnDefinition Width="150" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Cash" Style="{StaticResource PayLabel}" />
+                <TextBlock Grid.Column="0" Text="{Binding [Payment_Cash], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource PayLabel}" />
                 <TextBox x:Name="CashBox" Grid.Column="1" Style="{StaticResource PayBox}"
                          TextChanged="OnAmountChanged" />
             </Grid>
@@ -67,11 +75,11 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Online / UPI" Style="{StaticResource PayLabel}" />
+                <TextBlock Grid.Column="0" Text="{Binding [Payment_OnlineUpi], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource PayLabel}" />
                 <TextBox x:Name="OnlineBox" Grid.Column="1" Style="{StaticResource PayBox}"
                          TextChanged="OnAmountChanged" />
-                <Button Grid.Column="2" Content="QR" Margin="8,0,0,0" MinHeight="48" Width="52"
-                        Click="OnShowUpiQrClick" ToolTip="Show a scan-to-pay UPI QR for this amount" />
+                <Button Grid.Column="2" Content="{Binding [Payment_Qr], Source={x:Static l10n:Tr.Instance}}" Margin="8,0,0,0" MinHeight="48" Width="52"
+                        Click="OnShowUpiQrClick" ToolTip="{Binding [Payment_QrTooltip], Source={x:Static l10n:Tr.Instance}}" />
             </Grid>
             <TextBlock x:Name="UpiConfirmedText" Style="{StaticResource Muted}" FontSize="11.5"
                        Margin="0,0,0,8" Visibility="Collapsed"
@@ -83,8 +91,8 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="Credit" Style="{StaticResource PayLabel}" />
-                    <TextBlock Text="Outstanding" Style="{StaticResource Muted}" FontSize="11.5" />
+                    <TextBlock Text="{Binding [Payment_Credit], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource PayLabel}" />
+                    <TextBlock Text="{Binding [Payment_Outstanding], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Muted}" FontSize="11.5" />
                 </StackPanel>
                 <TextBox x:Name="CreditBox" Grid.Column="1" Style="{StaticResource PayBox}"
                          VerticalAlignment="Top" TextChanged="OnAmountChanged" />
@@ -97,23 +105,32 @@
             <Border Style="{StaticResource Divider}" Margin="0,0,0,12" />
 
             <Grid Margin="0,0,0,6">
-                <TextBlock Text="Total accounted" Style="{StaticResource PayLabel}" />
+                <TextBlock Text="{Binding [Payment_TotalAccounted], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource PayLabel}" />
                 <TextBlock x:Name="AccountedText" Style="{StaticResource Numeric}"
                            FontSize="16" FontWeight="SemiBold" />
             </Grid>
 
             <Grid Margin="0,0,0,16">
-                <TextBlock x:Name="RemainingLabel" Text="Remaining"
+                <TextBlock x:Name="RemainingLabel" Text="{Binding [Payment_Remaining], Source={x:Static l10n:Tr.Instance}}"
                            Style="{StaticResource PayLabel}" FontWeight="SemiBold" />
                 <TextBlock x:Name="RemainingText" Style="{StaticResource Numeric}"
                            FontSize="18" FontWeight="Bold" />
             </Grid>
 
             <!-- The whole bill on account, for a customer who settles up later. -->
-            <Button x:Name="CreditButton" Content="CREDIT / UDHAAR — WHOLE BILL"
+            <Button x:Name="CreditButton" Content="{Binding [Payment_WholeBillCredit], Source={x:Static l10n:Tr.Instance}}"
                     Height="44" Margin="0,0,0,10"
                     Foreground="{DynamicResource App.Warning}"
                     Click="OnCreditClick" />
+
+            <!-- Prints the receipt shown alongside, before anything is saved — for a customer
+                 who wants a paper copy to check while the cashier still confirms payment. -->
+            <Button x:Name="PrintPreviewButton" Content="{Binding [Payment_PrintPreviewDraft], Source={x:Static l10n:Tr.Instance}}"
+                    Style="{StaticResource GhostButton}" Height="40" FontSize="12.5"
+                    Margin="0,0,0,10" Click="OnPrintPreviewClick" />
+            <TextBlock x:Name="DraftPrintStatusText" HorizontalAlignment="Center" FontSize="11"
+                       Margin="0,-4,0,10" Visibility="Collapsed"
+                       Foreground="{DynamicResource App.Success}" />
 
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -121,13 +138,44 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="1.6*" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Content="Cancel" Height="48"
+                <Button Grid.Column="0" Content="{Binding [Common_Cancel], Source={x:Static l10n:Tr.Instance}}" Height="48"
                         IsCancel="True" Click="OnCancelClick" />
-                <Button x:Name="ConfirmButton" Grid.Column="2" Content="SAVE BILL"
+                <Button x:Name="ConfirmButton" Grid.Column="2" Content="{Binding [Payment_SaveBill], Source={x:Static l10n:Tr.Instance}}"
                         Style="{StaticResource SuccessButton}" MinHeight="48"
                         IsDefault="True" Click="OnConfirmClick" />
             </Grid>
         </StackPanel>
+
+        <!-- ── draft preview: what the receipt will look like if saved now ── -->
+        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+            <StackPanel>
+                <TextBlock Text="{Binding [Payment_ReceiptPreview], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource SectionTitle}"
+                           Margin="16,16,16,2" />
+                <TextBlock Text="{Binding [Payment_DraftPreviewHint], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Muted}"
+                           FontSize="11.5" Margin="16,0,16,10" />
+
+                <Border x:Name="DraftPreviewPaper" Background="#FFFFFF" Margin="16,0,16,16"
+                        Padding="14" BorderBrush="{DynamicResource App.Border}"
+                        BorderThickness="1" CornerRadius="4">
+                    <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto">
+                        <TextBlock x:Name="DraftPreviewText"
+                                   FontFamily="Consolas, Courier New, Nirmala UI"
+                                   FontSize="12.5" Foreground="#111111"
+                                   TextWrapping="NoWrap" />
+                    </ScrollViewer>
+                </Border>
+
+                <TextBlock x:Name="DraftA4NoticeText" Style="{StaticResource Muted}"
+                           TextWrapping="Wrap" Margin="16,0,16,16"
+                           Visibility="Collapsed"
+                           Text="{Binding [Payment_A4Notice], Source={x:Static l10n:Tr.Instance}}" />
+
+                <TextBlock x:Name="DraftEmptyText" Style="{StaticResource Muted}"
+                           TextWrapping="Wrap" Margin="16,0,16,16"
+                           Text="{Binding [Payment_EmptyCartNotice], Source={x:Static l10n:Tr.Instance}}" />
+            </StackPanel>
+        </Border>
+        </Grid>
 
         <!-- ══════════ bill generated ══════════ -->
         <Grid x:Name="DonePanel" Visibility="Collapsed">
@@ -145,7 +193,7 @@
                                Foreground="{DynamicResource App.Success}" />
                 </Border>
 
-                <TextBlock x:Name="DoneHeadingText" Text="BILL GENERATED" FontSize="18"
+                <TextBlock x:Name="DoneHeadingText" Text="{Binding [Payment_BillGenerated], Source={x:Static l10n:Tr.Instance}}" FontSize="18"
                            FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,0" />
                 <TextBlock x:Name="DoneNumberText" Style="{StaticResource Muted}"
                            HorizontalAlignment="Center" Margin="0,4,0,0" />
@@ -164,7 +212,7 @@
                 <Border Style="{StaticResource Divider}" Margin="0,16,0,14" />
 
                 <!-- Only meaningful while something is still owed; hidden on a settled bill. -->
-                <CheckBox x:Name="PrintQrCheck" Content="Print UPI QR on bill"
+                <CheckBox x:Name="PrintQrCheck" Content="{Binding [Payment_PrintUpiQr], Source={x:Static l10n:Tr.Instance}}"
                           Foreground="{DynamicResource App.Text}" Margin="0,0,0,4"
                           Visibility="Collapsed" Checked="OnPrintQrToggled"
                           Unchecked="OnPrintQrToggled" />
@@ -172,14 +220,14 @@
                            TextWrapping="Wrap" Margin="26,0,0,12" Visibility="Collapsed"
                            Foreground="{DynamicResource App.TextFaint}" />
 
-                <Button x:Name="CustomerCopyButton" Content="PRINT CUSTOMER COPY"
+                <Button x:Name="CustomerCopyButton" Content="{Binding [Payment_PrintCustomerCopy], Source={x:Static l10n:Tr.Instance}}"
                         Style="{StaticResource PrimaryButton}" Height="44"
                         Click="OnPrintCustomerClick" Margin="0,0,0,8" />
-                <Button x:Name="OfficeCopyButton" Content="PRINT OFFICE COPY"
+                <Button x:Name="OfficeCopyButton" Content="{Binding [Payment_PrintOfficeCopy], Source={x:Static l10n:Tr.Instance}}"
                         Height="44" Click="OnPrintOfficeClick" Margin="0,0,0,8" />
-                <Button x:Name="TwoCopiesButton" Content="PRINT 2 COPIES"
+                <Button x:Name="TwoCopiesButton" Content="{Binding [Payment_PrintTwoCopies], Source={x:Static l10n:Tr.Instance}}"
                         Height="44" Click="OnPrintTwoCopiesClick" Margin="0,0,0,8" />
-                <Button x:Name="ReprintButton" Content="REPRINT"
+                <Button x:Name="ReprintButton" Content="{Binding [Payment_Reprint], Source={x:Static l10n:Tr.Instance}}"
                         Height="44" Click="OnReprintClick" Margin="0,0,0,14" />
 
                 <Grid>
@@ -188,9 +236,9 @@
                         <ColumnDefinition Width="10" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" Content="CLOSE" Height="46"
+                    <Button Grid.Column="0" Content="{Binding [Common_Close], Source={x:Static l10n:Tr.Instance}}" Height="46"
                             Click="OnCloseOnlyClick" />
-                    <Button Grid.Column="2" Content="NEW BILL" Height="46"
+                    <Button Grid.Column="2" Content="{Binding [Payment_NewBill], Source={x:Static l10n:Tr.Instance}}" Height="46"
                             Style="{StaticResource SuccessButton}"
                             IsDefault="True" Click="OnDoneClick" />
                 </Grid>
@@ -199,14 +247,17 @@
             <!-- ── receipt preview: exactly what the configured printer will lay down ── -->
             <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
                 <StackPanel>
-                    <TextBlock x:Name="PreviewTitleText" Text="Receipt preview"
+                    <TextBlock x:Name="PreviewTitleText" Text="{Binding [Payment_ReceiptPreview], Source={x:Static l10n:Tr.Instance}}"
                                Style="{StaticResource SectionTitle}" Margin="16,16,16,10" />
 
                     <Border x:Name="PreviewPaper" Background="#FFFFFF" Margin="16,0,16,16"
                             Padding="14" BorderBrush="{DynamicResource App.Border}"
                             BorderThickness="1" CornerRadius="4">
                         <ScrollViewer MaxHeight="500" VerticalScrollBarVisibility="Auto">
-                            <TextBlock x:Name="PreviewText" FontFamily="Consolas, Courier New"
+                            <!-- Nirmala UI stands behind the monospace fonts purely to supply the
+                                 Devanagari and Tamil glyphs neither of them has. -->
+                            <TextBlock x:Name="PreviewText"
+                                       FontFamily="Consolas, Courier New, Nirmala UI"
                                        FontSize="12.5" Foreground="#111111"
                                        TextWrapping="NoWrap" />
                         </ScrollViewer>
@@ -217,7 +268,7 @@
                     <TextBlock x:Name="A4NoticeText" Style="{StaticResource Muted}"
                                TextWrapping="Wrap" Margin="16,0,16,16"
                                Visibility="Collapsed"
-                               Text="This bill prints as an A4 PDF, so no line-by-line preview is shown here. Use Print Customer Copy to open it." />
+                               Text="{Binding [Payment_A4DoneNotice], Source={x:Static l10n:Tr.Instance}}" />
                 </StackPanel>
             </Border>
         </Grid>

@@ -192,8 +192,8 @@ public class FinancialSummaryService : IFinancialSummaryService
             .Select(a => new
             {
                 a.Id, a.AtUtc, a.Action, a.EntityType, a.EntityId, a.Details,
-                UserName = db.Users.Where(u => u.Id == a.UserId).Select(u => u.FullName)
-                    .FirstOrDefault(),
+                UserName = db.Users.Where(u => u.Id == a.UserId && u.CompanyId == companyId)
+                    .Select(u => u.FullName).FirstOrDefault(),
             })
             .ToListAsync(ct);
 

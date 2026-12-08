@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="FmcgErp.Companion.Views.OrderReviewPage"
+             Title="Order Review &amp; AI Mapping">
+
+    <Grid RowDefinitions="Auto, Auto, Auto, *, Auto" Padding="12" RowSpacing="10">
+
+        <!-- Top Order Info -->
+        <Frame Grid.Row="0" Padding="10" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1E293B}" CornerRadius="8" BorderColor="{AppThemeBinding Light=#E2E8F0, Dark=#334155}">
+            <VerticalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                    <Entry Grid.Column="0" x:Name="CustomerNameEntry" Placeholder="Customer / Kirana Name" FontSize="13" HeightRequest="38" VerticalTextAlignment="Center" />
+                    <Entry Grid.Column="1" x:Name="CustomerPhoneEntry" Placeholder="Phone Number" Keyboard="Telephone" FontSize="13" HeightRequest="38" VerticalTextAlignment="Center" />
+                </Grid>
+                <Grid ColumnDefinitions="*, Auto">
+                    <Label x:Name="OrderStatusLabel" Text="Status: Draft" VerticalOptions="Center" VerticalTextAlignment="Center" FontAttributes="Bold" FontSize="12" TextColor="#2563EB" />
+                    <Button Grid.Column="1" Text="⚡ Re-Run AI" Clicked="OnReRunAiClicked" HeightRequest="32" Padding="12,0" BackgroundColor="#7C3AED" TextColor="White" FontSize="11" FontAttributes="Bold" CornerRadius="6" />
+                </Grid>
+            </VerticalStackLayout>
+        </Frame>
+
+        <!-- Original WhatsApp / Chat Text Section -->
+        <Frame Grid.Row="1" Padding="10" BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#2A3441}" CornerRadius="8" BorderColor="{AppThemeBinding Light=#E2E8F0, Dark=#334155}">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Original Message / WhatsApp text:" FontSize="11" TextColor="#64748B" FontAttributes="Bold" />
+                <Editor x:Name="RawTextEditor" HeightRequest="65" FontSize="12" AutoSize="Disabled" />
+            </VerticalStackLayout>
+        </Frame>
+
+        <!-- Quick Item Adder -->
+        <Frame Grid.Row="2" Padding="6" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#334155}" CornerRadius="8" BorderColor="{AppThemeBinding Light=#E2E8F0, Dark=#475569}">
+            <Grid ColumnDefinitions="*, 60, 70, Auto" ColumnSpacing="6">
+                <Entry Grid.Column="0" x:Name="AddNameEntry" Placeholder="Item name or Sobisco code..." FontSize="12" HeightRequest="36" VerticalTextAlignment="Center" />
+                <Entry Grid.Column="1" x:Name="AddQtyEntry" Placeholder="Qty" Text="1" Keyboard="Numeric" FontSize="12" HeightRequest="36" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                <Entry Grid.Column="2" x:Name="AddPriceEntry" Placeholder="Rate ₹" Keyboard="Numeric" FontSize="12" HeightRequest="36" HorizontalTextAlignment="End" VerticalTextAlignment="Center" />
+                <Button Grid.Column="3" Text="+ Add" Clicked="OnAddLineClicked" HeightRequest="36" Padding="12,0" FontSize="12" BackgroundColor="#2563EB" TextColor="White" CornerRadius="6" />
+            </Grid>
+        </Frame>
+
+        <!-- Bill Lines Collection -->
+        <Grid Grid.Row="3" RowDefinitions="Auto, *">
+            <!-- Header aligned exactly with rows -->
+            <Grid Grid.Row="0" ColumnDefinitions="*, 80, 65, 75, 36" ColumnSpacing="6" Padding="10,6" BackgroundColor="{AppThemeBinding Light=#E2E8F0, Dark=#475569}">
+                <Label Grid.Column="0" Text="ITEM (AI MATCHED)" FontAttributes="Bold" FontSize="11" TextColor="{AppThemeBinding Light=#475569, Dark=#CBD5E1}" VerticalOptions="Center" VerticalTextAlignment="Center" />
+                <Label Grid.Column="1" Text="QTY" FontAttributes="Bold" FontSize="11" TextColor="{AppThemeBinding Light=#475569, Dark=#CBD5E1}" HorizontalOptions="Center" HorizontalTextAlignment="Center" VerticalOptions="Center" VerticalTextAlignment="Center" />
+                <Label Grid.Column="2" Text="RATE ₹" FontAttributes="Bold" FontSize="11" TextColor="{AppThemeBinding Light=#475569, Dark=#CBD5E1}" HorizontalOptions="End" HorizontalTextAlignment="End" VerticalOptions="Center" VerticalTextAlignment="Center" />
+                <Label Grid.Column="3" Text="TOTAL ₹" FontAttributes="Bold" FontSize="11" TextColor="{AppThemeBinding Light=#475569, Dark=#CBD5E1}" HorizontalOptions="End" HorizontalTextAlignment="End" VerticalOptions="Center" VerticalTextAlignment="Center" />
+                <Label Grid.Column="4" Text="" />
+            </Grid>
+
+            <CollectionView Grid.Row="1" x:Name="LinesListView">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Frame Margin="0,2" Padding="8,6" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}" CornerRadius="6" BorderColor="{AppThemeBinding Light=#F1F5F9, Dark=#374151}">
+                            <Grid ColumnDefinitions="*, 80, 65, 75, 36" ColumnSpacing="6">
+                                
+                                <!-- Product Name + Confidence Badge + Source text -->
+                                <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="2">
+                                    <Grid ColumnDefinitions="*, Auto" ColumnSpacing="4">
+                                        <Label Grid.Column="0" Text="{Binding Name}" FontAttributes="Bold" FontSize="12.5" LineBreakMode="TailTruncation" VerticalTextAlignment="Center" />
+                                        <Frame Grid.Column="1" Padding="4,1" CornerRadius="3" BackgroundColor="{Binding BadgeColor}" VerticalOptions="Center" HasShadow="False">
+                                            <Label Text="{Binding ConfidenceText}" TextColor="White" FontSize="9" FontAttributes="Bold" VerticalTextAlignment="Center" />
+                                        </Frame>
+                                    </Grid>
+                                    <Label Text="{Binding SourceText, StringFormat='Msg: {0}'}" FontSize="10" TextColor="#64748B" LineBreakMode="TailTruncation" VerticalTextAlignment="Center" />
+                                </VerticalStackLayout>
+
+                                <!-- Stepper Qty -->
+                                <Grid Grid.Column="1" ColumnDefinitions="26, *, 26" VerticalOptions="Center">
+                                    <Button Grid.Column="0" Text="-" WidthRequest="26" HeightRequest="26" Padding="0" Clicked="OnDecreaseQtyClicked" CommandParameter="{Binding .}" FontSize="12" CornerRadius="4" BackgroundColor="#E2E8F0" TextColor="#1E293B" />
+                                    <Label Grid.Column="1" Text="{Binding Quantity}" VerticalOptions="Center" VerticalTextAlignment="Center" HorizontalOptions="Center" HorizontalTextAlignment="Center" FontAttributes="Bold" FontSize="12" />
+                                    <Button Grid.Column="2" Text="+" WidthRequest="26" HeightRequest="26" Padding="0" Clicked="OnIncreaseQtyClicked" CommandParameter="{Binding .}" FontSize="12" CornerRadius="4" BackgroundColor="#E2E8F0" TextColor="#1E293B" />
+                                </Grid>
+
+                                <!-- Rate -->
+                                <Label Grid.Column="2" Text="{Binding Price, StringFormat='₹{0:0.##}'}" VerticalOptions="Center" VerticalTextAlignment="Center" HorizontalOptions="End" HorizontalTextAlignment="End" FontSize="11.5" TextColor="{AppThemeBinding Light=#334155, Dark=#E2E8F0}" />
+                                
+                                <!-- Total -->
+                                <Label Grid.Column="3" Text="{Binding Total, StringFormat='₹{0:0.##}'}" VerticalOptions="Center" VerticalTextAlignment="Center" HorizontalOptions="End" HorizontalTextAlignment="End" FontAttributes="Bold" FontSize="12.5" TextColor="#16A34A" />
+
+                                <!-- Delete -->
+                                <Button Grid.Column="4" Text="✕" BackgroundColor="#EF4444" TextColor="White" WidthRequest="28" HeightRequest="28" Padding="0" CornerRadius="4" Clicked="OnRemoveLineClicked" CommandParameter="{Binding .}" FontSize="11" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Grid>
+                        </Frame>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+        <!-- Bottom Actions (Save, Ready, Send to PC, Print) -->
+        <Frame Grid.Row="4" Padding="12,10" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#0F172A}" CornerRadius="10" HasShadow="True">
+            <Grid ColumnDefinitions="*, Auto, Auto, Auto" ColumnSpacing="6">
+                <VerticalStackLayout Grid.Column="0" VerticalOptions="Center">
+                    <Label x:Name="OrderLineCountLabel" Text="0 items" FontSize="11" TextColor="#64748B" />
+                    <Label x:Name="OrderTotalLabel" Text="Total: ₹0.00" FontSize="17" FontAttributes="Bold" TextColor="#16A34A" />
+                </VerticalStackLayout>
+
+                <Button Grid.Column="1" Text="💾 Save" Clicked="OnSaveOrderClicked" HeightRequest="40" Padding="10,0" FontSize="12" BackgroundColor="#64748B" TextColor="White" CornerRadius="8" />
+                <Button Grid.Column="2" Text="📤 Send to PC" Clicked="OnSendToPcClicked" HeightRequest="40" Padding="12,0" FontSize="12" BackgroundColor="#1E40AF" TextColor="White" FontAttributes="Bold" CornerRadius="8" />
+                <Button Grid.Column="3" Text="🖨️ Bill &amp; Print" Clicked="OnPrintClicked" HeightRequest="40" Padding="12,0" FontSize="12" BackgroundColor="#15803D" TextColor="White" FontAttributes="Bold" CornerRadius="8" />
+            </Grid>
+        </Frame>
+
+    </Grid>
+</ContentPage>

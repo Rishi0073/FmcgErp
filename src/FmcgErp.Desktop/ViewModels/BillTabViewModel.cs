@@ -17,6 +17,13 @@ public enum BillStatus
 }
 
 /// <summary>
+/// One choice in the counter's per-bill language picker. The label is deliberately written in the
+/// language's own script — "தமிழ்", not "Tamil" — so it reads correctly whichever language the
+/// screen itself is in, and needs no translating.
+/// </summary>
+public sealed record BillLanguageOption(string Code, string Label);
+
+/// <summary>
 /// One open bill — the model behind a single browser-style tab.
 ///
 /// Every tab owns its own lines, customer and totals. Nothing is shared or static, which is what
@@ -28,12 +35,15 @@ public partial class BillTabViewModel : ObservableObject
     private static int _nextSequence = 1;
 
     public BillTabViewModel(
-        bool gstEnabled, string companyStateCode, bool scanIncrementsQuantity = true)
+        bool gstEnabled, string companyStateCode, bool scanIncrementsQuantity = true,
+        string billLanguageCode = "en")
     {
         GstEnabled = gstEnabled;
         CompanyStateCode = companyStateCode;
         ScanIncrementsQuantity = scanIncrementsQuantity;
         Sequence = _nextSequence++;
+
+        _billLanguageCode = billLanguageCode;
 
         Lines.CollectionChanged += OnLinesChanged;
     }
@@ -49,6 +59,10 @@ public partial class BillTabViewModel : ObservableObject
     public bool ScanIncrementsQuantity { get; }
 
     public ObservableCollection<BillLineViewModel> Lines { get; } = new();
+
+    public event EventHandler? BillChanged;
+
+    [ObservableProperty] private int _version = 1;
 
     /// <summary>
     /// Whether this is the tab on screen. Kept on the tab rather than compared against the
@@ -83,6 +97,13 @@ public partial class BillTabViewModel : ObservableObject
     [ObservableProperty] private PriceTier _priceTier = PriceTier.Retail;
     [ObservableProperty] private BillLineViewModel? _selectedLine;
     [ObservableProperty] private string? _notes;
+
+    /// <summary>
+    /// Which language this bill prints in — "en", "hi" or "ta". Per tab, like every other bill
+    /// field: one customer can be handed a Tamil receipt while the next gets English, with neither
+    /// cart disturbing the other. Seeded from the shop's setting when the tab opens.
+    /// </summary>
+    [ObservableProperty] private string _billLanguageCode = "en";
 
     [ObservableProperty] private decimal _total;
     [ObservableProperty] private decimal _taxable;
@@ -205,6 +226,9 @@ public partial class BillTabViewModel : ObservableObject
         OnPropertyChanged(nameof(ItemCount));
         OnPropertyChanged(nameof(TotalQuantity));
         OnPropertyChanged(nameof(IsEmpty));
+
+        Version++;
+        BillChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public BillDraft ToDraft(int companyId, int warehouseId, int? userId) => new()
@@ -222,12 +246,18 @@ public partial class BillTabViewModel : ObservableObject
         ApplyGst = GstEnabled,
         BillDiscountAmount = 0m,
         Notes = Notes,
+        PrintLanguageCode = BillLanguageCode,
         Lines = Lines.Select(l => new BillDraftLine
         {
             ProductId = l.ProductId,
             IsQuickSale = l.IsQuickSale,
             Origin = l.Origin,
-            ProductName = l.Name,
+            // The English name is the document's own record of the item; the two translations ride
+            // alongside it so the bill can be reprinted in any language. What the counter happens
+            // to be showing (l.Name) is a display concern, not what gets filed.
+            ProductName = string.IsNullOrWhiteSpace(l.NameEnglish) ? l.Name : l.NameEnglish,
+            ProductNameHindi = l.NameHindi,
+            ProductNameTamil = l.NameTamil,
             HsnCode = l.HsnCode,
             UomCode = l.UomCode,
             Quantity = l.Quantity,
@@ -260,6 +290,7 @@ public partial class BillTabViewModel : ObservableObject
 
     private void OnLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        Recalculate();
         OnPropertyChanged(nameof(ItemCount));
         OnPropertyChanged(nameof(TotalQuantity));
         OnPropertyChanged(nameof(IsEmpty));

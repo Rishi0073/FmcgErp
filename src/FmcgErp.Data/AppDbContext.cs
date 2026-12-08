@@ -21,6 +21,8 @@ public class AppDbContext : DbContext
     public DbSet<SalesReturnLine> SalesReturnLines => Set<SalesReturnLine>();
     public DbSet<HeldBill> HeldBills => Set<HeldBill>();
     public DbSet<HeldBillLine> HeldBillLines => Set<HeldBillLine>();
+    public DbSet<ChatOrder> ChatOrders => Set<ChatOrder>();
+    public DbSet<ChatOrderLine> ChatOrderLines => Set<ChatOrderLine>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
     public DbSet<Batch> Batches => Set<Batch>();
@@ -139,6 +141,26 @@ public class AppDbContext : DbContext
             e.Property(x => x.ProductName).HasMaxLength(250);
             e.Property(x => x.UomCode).HasMaxLength(10);
             e.Property(x => x.HsnCode).HasMaxLength(20);
+        });
+
+        b.Entity<ChatOrder>(e =>
+        {
+            e.Property(x => x.CustomerName).HasMaxLength(250);
+            e.Property(x => x.CustomerPhone).HasMaxLength(30);
+            e.Property(x => x.InvoiceNumber).HasMaxLength(60);
+            e.Property(x => x.StatusMessage).HasMaxLength(500);
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.HasIndex(x => x.OrderGuid).IsUnique();
+            e.HasIndex(x => new { x.CompanyId, x.Number }).IsUnique();
+            e.HasIndex(x => new { x.CompanyId, x.Status, x.CreatedAtUtc });
+            e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.ChatOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ChatOrderLine>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(250);
+            e.Property(x => x.SourceText).HasMaxLength(500);
         });
 
         b.Entity<Voucher>(e =>

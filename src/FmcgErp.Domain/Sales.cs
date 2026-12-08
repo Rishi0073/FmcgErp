@@ -43,6 +43,15 @@ public class SalesInvoice
     public InvoiceStatus Status { get; set; } = InvoiceStatus.Completed;
     public string? Notes { get; set; }
 
+    /// <summary>
+    /// Which language this bill was rung up in — "en", "hi" or "ta". Stored on the document rather
+    /// than read from settings at print time, so a reprint months later comes out in the language
+    /// the customer was actually handed, even after the shop has changed its default.
+    ///
+    /// Null on bills written before the counter offered the choice; those fall back to the setting.
+    /// </summary>
+    public string? PrintLanguageCode { get; set; }
+
     public int? UserId { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
@@ -70,6 +79,17 @@ public class SalesInvoiceLine
     /// </summary>
     public string ProductName { get; set; } = "";
 
+    /// <summary>
+    /// The same name in Hindi and Tamil, snapshotted alongside the English one for the same reason
+    /// the tax rate and cost price are: a bill is a document, and reprinting it years later must
+    /// reproduce what the customer was handed — not whatever the product happens to be called now.
+    ///
+    /// Null when the product had no translation, or when the cashier renamed the line by hand.
+    /// Either way the print falls back to <see cref="ProductName"/>.
+    /// </summary>
+    public string? ProductNameHindi { get; set; }
+    public string? ProductNameTamil { get; set; }
+
     /// <summary>True when this line was rung up as a Quick Sale rather than from the catalogue.</summary>
     public bool IsQuickSale { get; set; }
 
@@ -80,6 +100,25 @@ public class SalesInvoiceLine
     /// <summary>What to show on screen and on the receipt when the item was never named.</summary>
     public string DisplayName =>
         string.IsNullOrWhiteSpace(ProductName) ? "Item" : ProductName;
+
+    /// <summary>
+    /// The name to print for the language this bill was rung up in, falling back to the English
+    /// snapshot when the product carries no translation. Mirrors
+    /// <c>Product.GetLocalizedName</c>, but reads the bill's own snapshot rather than the
+    /// catalogue — so a reprint is not rewritten by a later rename, and a Quick Sale line with no
+    /// product behind it still prints whatever the cashier typed.
+    /// </summary>
+    public string LocalizedName(string? languageCode)
+    {
+        var translated = languageCode switch
+        {
+            "ta" => ProductNameTamil,
+            "hi" => ProductNameHindi,
+            _ => null,
+        };
+
+        return string.IsNullOrWhiteSpace(translated) ? DisplayName : translated;
+    }
     public string? HsnCode { get; set; }
     public string UomCode { get; set; } = "PCS";
 
@@ -159,6 +198,11 @@ public class HeldBillLine
     public BillLineOrigin Origin { get; set; } = BillLineOrigin.Catalog;
 
     public string ProductName { get; set; } = "";
+
+    /// <summary>Parked alongside the English name so a resumed bill can still print in any language.</summary>
+    public string? ProductNameHindi { get; set; }
+    public string? ProductNameTamil { get; set; }
+
     public string UomCode { get; set; } = "PCS";
     public string? HsnCode { get; set; }
     public decimal GstRate { get; set; }
@@ -238,6 +282,11 @@ public class SalesReturnLine
 
     public int? ProductId { get; set; }
     public string ProductName { get; set; } = "";
+
+    /// <summary>Copied from the invoice line, so the credit note prints in the bill's language.</summary>
+    public string? ProductNameHindi { get; set; }
+    public string? ProductNameTamil { get; set; }
+
     public string UomCode { get; set; } = "PCS";
 
     public decimal Quantity { get; set; }
@@ -246,6 +295,21 @@ public class SalesReturnLine
     public decimal UnitPrice { get; set; }
 
     public decimal LineTotal { get; set; }
+
+    /// <summary>The returned item's name in the credit note's language, English if untranslated.</summary>
+    public string LocalizedName(string? languageCode)
+    {
+        var translated = languageCode switch
+        {
+            "ta" => ProductNameTamil,
+            "hi" => ProductNameHindi,
+            _ => null,
+        };
+
+        if (!string.IsNullOrWhiteSpace(translated)) return translated;
+
+        return string.IsNullOrWhiteSpace(ProductName) ? "Item" : ProductName;
+    }
 
     public SalesReturn? Return { get; set; }
 }

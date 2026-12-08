@@ -1,7 +1,8 @@
 <Window x:Class="FmcgErp.Desktop.Views.QuickCustomerDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Add customer"
+        xmlns:l10n="clr-namespace:FmcgErp.Desktop.Localization"
+        Title="{Binding [QuickCustomer_Title], Source={x:Static l10n:Tr.Instance}}"
         Height="330" Width="400"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize" ShowInTaskbar="False"
@@ -9,18 +10,18 @@
 
     <Grid Margin="24">
         <StackPanel>
-            <TextBlock Text="ADD CUSTOMER" Style="{StaticResource Label}"
+            <TextBlock Text="{Binding [QuickCustomer_AddTitle], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}"
                        Foreground="{DynamicResource App.Accent}" Margin="0,0,0,14" />
 
-            <TextBlock Text="NAME" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <TextBlock Text="{Binding [QuickCustomer_Name], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" Margin="0,0,0,5" />
             <TextBox x:Name="NameBox" FontSize="15" Padding="10,8" Margin="0,0,0,14"
                      KeyDown="OnFieldKeyDown" />
 
-            <TextBlock Text="MOBILE (OPTIONAL)" Style="{StaticResource Label}" Margin="0,0,0,5" />
+            <TextBlock Text="{Binding [QuickCustomer_Mobile], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Label}" Margin="0,0,0,5" />
             <TextBox x:Name="MobileBox" FontSize="15" Padding="10,8"
                      KeyDown="OnFieldKeyDown" />
 
-            <TextBlock Text="Only the name is needed. Everything else can be filled in later from Customers."
+            <TextBlock Text="{Binding [QuickCustomer_Desc], Source={x:Static l10n:Tr.Instance}}"
                        Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap"
                        Margin="0,8,0,0" Foreground="{DynamicResource App.TextFaint}" />
 
@@ -33,9 +34,9 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="1.4*" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Content="CANCEL" Height="44"
+                <Button Grid.Column="0" Content="{Binding [Common_CancelUpper], Source={x:Static l10n:Tr.Instance}}" Height="44"
                         IsCancel="True" Click="OnCancelClick" />
-                <Button x:Name="SaveButton" Grid.Column="2" Content="SAVE" Height="44"
+                <Button x:Name="SaveButton" Grid.Column="2" Content="{Binding [Common_SaveUpper], Source={x:Static l10n:Tr.Instance}}" Height="44"
                         Style="{StaticResource SuccessButton}" MinHeight="44"
                         IsDefault="True" Click="OnSaveClick" />
             </Grid>

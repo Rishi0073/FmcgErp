@@ -24,6 +24,12 @@ public sealed class BillDraft
     public string? Notes { get; set; }
     public DateTime? InvoiceDateUtc { get; set; }
 
+    /// <summary>
+    /// The language this bill is to be printed in — "en", "hi" or "ta". Recorded on the saved
+    /// invoice so a reprint comes out the way the customer was first handed it.
+    /// </summary>
+    public string? PrintLanguageCode { get; set; }
+
     public List<BillDraftLine> Lines { get; set; } = new();
     public List<BillDraftPayment> Payments { get; set; } = new();
 }
@@ -39,6 +45,14 @@ public sealed class BillDraftLine : IBillLineInput
     public BillLineOrigin Origin { get; set; } = BillLineOrigin.Catalog;
 
     public string ProductName { get; set; } = "";
+
+    /// <summary>
+    /// The same name in Hindi and Tamil, carried so the saved line can be reprinted in any
+    /// language without going back to the catalogue. Null when the product has no translation.
+    /// </summary>
+    public string? ProductNameHindi { get; set; }
+    public string? ProductNameTamil { get; set; }
+
     public string? HsnCode { get; set; }
     public string UomCode { get; set; } = "PCS";
 

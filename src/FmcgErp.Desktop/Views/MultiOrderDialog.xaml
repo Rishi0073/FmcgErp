@@ -1,0 +1,118 @@
+<Window x:Class="FmcgErp.Desktop.Views.MultiOrderDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Import Multi-Shop WhatsApp Orders"
+        Height="720" Width="1020" MinHeight="520" MinWidth="800"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource App.Background}">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Import Multi-Shop Orders" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
+                       Text="Paste a single WhatsApp message containing orders for around 20 shops. Each shop is automatically separated into its own order draft." />
+        </StackPanel>
+
+        <!-- Main Body: 2 Columns -->
+        <Grid Grid.Row="1" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="420" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Paste message box -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <TextBlock Text="PASTE WHATSAPP MESSAGE" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                        <Button Content="Paste from clipboard" Style="{StaticResource GhostButton}"
+                                HorizontalAlignment="Right" Padding="8,4" Click="OnPasteClipboardClick" />
+                    </Grid>
+
+                    <TextBox x:Name="RawTextBox" Grid.Row="1"
+                             AcceptsReturn="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             FontSize="13"
+                             TextChanged="OnRawTextChanged" />
+
+                    <TextBlock Grid.Row="2" Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="Supports numbered shops (1. Store A, 2. Store B), Party: names, phone numbers, bold names (*Shop*), or separator lines (---)." />
+                </Grid>
+            </Border>
+
+            <!-- Right: Preview of detected shops -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="DETECTED SHOPS" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                            <Border Background="{DynamicResource App.AccentSoft}" CornerRadius="10" Padding="8,2" Margin="8,0,0,0">
+                                <TextBlock x:Name="ShopCountBadge" Text="0 shops" FontWeight="SemiBold" FontSize="11" Foreground="{DynamicResource App.Accent}" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <DataGrid x:Name="ShopsGrid" Grid.Row="1" AutoGenerateColumns="False"
+                              IsReadOnly="True" SelectionMode="Single"
+                              BorderThickness="0" RowHeight="38" EnableRowVirtualization="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="#" Width="40" Binding="{Binding Index}" />
+                            <DataGridTextColumn Header="Shop / Customer" Width="160" Binding="{Binding CustomerName}" />
+                            <DataGridTextColumn Header="Phone" Width="110" Binding="{Binding CustomerPhone}" />
+                            <DataGridTextColumn Header="Items" Width="65" Binding="{Binding EstimatedItemCountText}" />
+                            <DataGridTextColumn Header="Message Preview" Width="*" Binding="{Binding PreviewText}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Background="{DynamicResource App.SurfaceAlt}" Padding="10" Margin="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock Text="SELECTED SHOP ORDER TEXT" Style="{StaticResource Label}" Margin="0,0,0,4" />
+                            <TextBlock TextWrapping="Wrap" MaxHeight="80" FontSize="12"
+                                       Text="{Binding SelectedItem.FullText, ElementName=ShopsGrid, TargetNullValue='Click a shop above to inspect its full order text.'}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Bottom bar -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock x:Name="StatusMessage" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                       Text="Paste the WhatsApp text on the left to begin." />
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="Cancel" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="OnCancelClick" />
+                <Button x:Name="CreateDraftsButton" Content="Create Drafts" Style="{StaticResource GhostButton}"
+                        Margin="0,0,8,0" IsEnabled="False" Click="OnCreateDraftsClick" />
+                <Button x:Name="CreateAndReadButton" Content="Create &amp; Read with AI" Style="{StaticResource PrimaryButton}"
+                        IsEnabled="False" Click="OnCreateAndReadClick"
+                        ToolTip="Creates all orders as drafts and immediately starts reading them one by one with Kira AI" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

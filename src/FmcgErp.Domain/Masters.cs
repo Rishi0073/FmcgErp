@@ -265,6 +265,22 @@ public class Product
     public string? ShelfLocation { get; set; }
     public string? ImagePath { get; set; }
 
+    /// <summary>Transliterated product name in Tamil, entered via AI Transliterate or manually.</summary>
+    public string? NameTamil { get; set; }
+    /// <summary>Transliterated product name in Hindi, entered via AI Transliterate or manually.</summary>
+    public string? NameHindi { get; set; }
+
+    /// <summary>
+    /// Returns the product name in the requested language, falling back to the English
+    /// <see cref="Name"/> when no translation has been entered.
+    /// </summary>
+    public string GetLocalizedName(string languageCode) => languageCode switch
+    {
+        "ta" => string.IsNullOrWhiteSpace(NameTamil) ? Name : NameTamil,
+        "hi" => string.IsNullOrWhiteSpace(NameHindi) ? Name : NameHindi,
+        _ => Name,
+    };
+
     public bool TrackBatches { get; set; }
     public bool IsActive { get; set; } = true;
 

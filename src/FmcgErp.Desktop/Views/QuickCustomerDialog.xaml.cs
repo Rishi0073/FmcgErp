@@ -1,4 +1,5 @@
 using System.Windows;
+using FmcgErp.Desktop.Localization;
 using System.Windows.Input;
 using FmcgErp.Core.Ledger;
 using FmcgErp.Desktop.Services;
@@ -55,7 +56,7 @@ public partial class QuickCustomerDialog : Window
         var name = NameBox.Text.Trim();
         if (name.Length == 0)
         {
-            ShowError("Give the customer a name.");
+            ShowError(Tr.Get("Customer_NameError"));
             NameBox.Focus();
             return;
         }
@@ -108,11 +109,8 @@ public partial class QuickCustomerDialog : Window
             string.IsNullOrWhiteSpace(p.Mobile) ? $"  • {p.Name}" : $"  • {p.Name} — {p.Mobile}"));
 
         var answer = MessageBox.Show(this,
-            $"⚠ Customer already exists\n\n{list}\n\n" +
-            "Use the existing customer?\n\n" +
-            "Yes — put them on this bill.\n" +
-            "No — create this as a new customer anyway.",
-            "Customer already exists",
+            $"{Tr.Get("QuickCustomer_ExistsBody")}\n\n{list}\n\n{Tr.Get("QuickCustomer_ExistsOptions")}",
+            Tr.Get("QuickCustomer_ExistsTitle"),
             MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
 
         if (answer == MessageBoxResult.Yes)

@@ -5,10 +5,14 @@ using FmcgErp.Core.Billing;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Core.Sales;
 using FmcgErp.Data;
+using FmcgErp.Companion.Shared;
+using FmcgErp.Desktop.Localization;
 using FmcgErp.Desktop.Services;
 using FmcgErp.Domain;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using System.Text.Json;
+using System.Windows;
 
 namespace FmcgErp.Desktop.ViewModels;
 
@@ -29,6 +33,9 @@ public partial class BillingViewModel : ObservableObject
     private readonly IAppSettings _settings;
     private readonly IHeldBillService _heldBills;
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
+    private readonly WifiBillingServer? _wifiServer;
+
+    public string ServerIPAddress => _wifiServer?.LocalIpAddress ?? "";
 
     private CancellationTokenSource? _searchCts;
 
@@ -41,7 +48,8 @@ public partial class BillingViewModel : ObservableObject
         ISessionService session,
         IAppSettings settings,
         IHeldBillService heldBills,
-        IDbContextFactory<AppDbContext> dbFactory)
+        IDbContextFactory<AppDbContext> dbFactory,
+        WifiBillingServer? wifiServer = null)   // null in tests: the server opens a network port
     {
         _heldBills = heldBills;
         _lookup = lookup;
@@ -52,6 +60,9 @@ public partial class BillingViewModel : ObservableObject
         _session = session;
         _settings = settings;
         _dbFactory = dbFactory;
+        _wifiServer = wifiServer;
+
+        if (_wifiServer is not null) _wifiServer.MessageReceived += OnBluetoothMessageReceived;
 
         NewBill();
     }
@@ -463,6 +474,20 @@ public partial class BillingViewModel : ObservableObject
 
     private bool _restoredHeldBills;
 
+    /// <summary>
+    /// Wipes every trace of whichever shop was open before so switching shops or signing out
+    /// cannot leave a previous session's bill on screen.
+    /// </summary>
+    public void ResetForNewSession()
+    {
+        Tabs.Clear();
+        Customers.Clear();
+        SearchResults.Clear();
+        StatusMessage = "";
+        _restoredHeldBills = false;
+        NewBill();
+    }
+
     // ───────────────────────── price tier ─────────────────────────
 
     /// <summary>
@@ -506,12 +531,25 @@ public partial class BillingViewModel : ObservableObject
 
     // ───────────────────────── tabs ─────────────────────────
 
+    /// <summary>
+    /// The languages a bill can be printed in, for the counter's per-bill picker. The shop's
+    /// Settings value only decides which one a new tab opens on — the cashier can change it for
+    /// this customer without changing anything for the next.
+    /// </summary>
+    public IReadOnlyList<BillLanguageOption> BillLanguages { get; } = new[]
+    {
+        new BillLanguageOption("en", "English"),
+        new BillLanguageOption("hi", "हिंदी"),
+        new BillLanguageOption("ta", "தமிழ்"),
+    };
+
     [RelayCommand]
     public void NewBill()
     {
         var tab = new BillTabViewModel(
             _session.IsGstEnabled, _session.Company?.StateCode ?? "",
-            _settings.ScanIncrementsQuantity);
+            _settings.ScanIncrementsQuantity,
+            Tr.ResolveCode(_settings.PrintLanguageCode));
 
         Tabs.Add(tab);
         ActiveTab = tab;
@@ -607,7 +645,8 @@ public partial class BillingViewModel : ObservableObject
                 var tab = new BillTabViewModel(
                     _session.IsGstEnabled,
                     _session.Company?.StateCode ?? "",
-                    _settings.ScanIncrementsQuantity)
+                    _settings.ScanIncrementsQuantity,
+                    Tr.ResolveCode(_settings.PrintLanguageCode))
                 {
                     Status = BillStatus.Held,
                     HeldAtUtc = stored.HeldAtUtc,
@@ -676,6 +715,48 @@ public partial class BillingViewModel : ObservableObject
     // ───────────────────────── search ─────────────────────────
 
     /// <summary>
+    /// Checks if the input is a quick sale shorthand like "300 2" (price 300, quantity 2).
+    /// Single numbers like "300" return false so they don't produce accidental quick sales.
+    /// </summary>
+    public static bool TryParseQuickSale(string? input, out decimal price, out decimal quantity)
+    {
+        price = 0m;
+        quantity = 0m;
+
+        if (string.IsNullOrWhiteSpace(input)) return false;
+
+        var trimmed = input.Trim();
+
+        // Must be space-separated: e.g. "300 2", "300 2.5", "50.5 3"
+        var parts = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 2)
+        {
+            if ((decimal.TryParse(parts[0], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var p) || decimal.TryParse(parts[0], out p)) &&
+                (decimal.TryParse(parts[1], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var q) || decimal.TryParse(parts[1], out q)))
+            {
+                if (p > 0m && q > 0m)
+                {
+                    price = p;
+                    quantity = q;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Directly adds a Quick Sale item by price and quantity (e.g. from the "300 2" search shorthand).
+    /// </summary>
+    public void AddQuickSaleDirect(decimal price, decimal quantity, string? name = null)
+    {
+        if (ActiveTab is null || price <= 0m || quantity <= 0m) return;
+        var itemName = string.IsNullOrWhiteSpace(name) ? Tr.Get("Billing_QuickSale") : name.Trim();
+        ActiveTab.Add(new BillLineViewModel(itemName, price, quantity));
+    }
+
+    /// <summary>
     /// Enter in the search box. A barcode match is added instantly; anything else falls through
     /// to a name search, so the cashier never has to tell the box which one they meant.
     /// </summary>
@@ -687,6 +768,14 @@ public partial class BillingViewModel : ObservableObject
 
         // A fresh attempt clears whatever the last one said.
         UnknownScanCode = null;
+
+        // Quick Sale shorthand: e.g. "300 2" -> price 300, quantity 2
+        if (TryParseQuickSale(text, out var qsPrice, out var qsQty))
+        {
+            AddQuickSaleDirect(qsPrice, qsQty);
+            ResetSearch();
+            return;
+        }
 
         // "3*" before a code adds three of it — the usual counter shorthand.
         var quantity = 1m;
@@ -746,7 +835,16 @@ public partial class BillingViewModel : ObservableObject
         // Enter, so this path only ever runs for a human typing.
         _searchCts?.Cancel();
 
-        if (value.Trim().Length < 2)
+        var trimmed = value.Trim();
+
+        // If user is typing Quick Sale shorthand like "300 2", suppress product search popup
+        if (TryParseQuickSale(trimmed, out _, out _))
+        {
+            CloseSearch();
+            return;
+        }
+
+        if (trimmed.Length < 2)
         {
             CloseSearch();
             return;
@@ -870,10 +968,240 @@ public partial class BillingViewModel : ObservableObject
 
     // ───────────────────────── customer ─────────────────────────
 
-    partial void OnActiveTabChanged(BillTabViewModel? value)
+    partial void OnActiveTabChanged(BillTabViewModel? oldValue, BillTabViewModel? newValue)
     {
-        foreach (var tab in Tabs) tab.IsActive = ReferenceEquals(tab, value);
+        if (oldValue != null)
+        {
+            oldValue.BillChanged -= OnActiveTabBillChanged;
+        }
+
+        if (newValue != null)
+        {
+            newValue.BillChanged += OnActiveTabBillChanged;
+        }
+
+        foreach (var tab in Tabs) tab.IsActive = ReferenceEquals(tab, newValue);
         CloseSearch();
+        
+        SyncToCompanion();
+    }
+
+    private void OnActiveTabBillChanged(object? sender, EventArgs e)
+    {
+        SyncToCompanion();
+    }
+
+    private void SyncToCompanion()
+    {
+        if (_wifiServer is null || !_wifiServer.IsConnected || ActiveTab == null) return;
+
+        var payload = new BillUpdatePayload
+        {
+            Version = ActiveTab.Version,
+            Total = ActiveTab.Total,
+            Items = ActiveTab.Lines.Select(l => new BillItemDto
+            {
+                Id = l.ProductId?.ToString() ?? l.Name, // Using name if ProductId is null
+                Name = l.Name,
+                Price = l.UnitPrice,
+                Quantity = l.Quantity,
+                Total = l.LineTotal,
+                IsSelected = ReferenceEquals(ActiveTab.SelectedLine, l)
+            }).ToList(),
+            TotalQuantity = (int)ActiveTab.TotalQuantity
+        };
+
+        _ = _wifiServer.SendMessageAsync(MessageTypes.BillUpdate, payload);
+    }
+
+    private async void OnBluetoothMessageReceived(object? sender, BluetoothMessage message)
+    {
+        await Application.Current.Dispatcher.InvokeAsync(async () =>
+        {
+            if (ActiveTab == null && message.Type != MessageTypes.ImportBill) return;
+
+            try
+            {
+                switch (message.Type)
+                {
+                    case MessageTypes.ScanProduct:
+                        var scanDto = JsonSerializer.Deserialize<ScanProductPayload>(message.Payload);
+                        if (scanDto != null && scanDto.Version == ActiveTab.Version)
+                        {
+                            if (!string.IsNullOrEmpty(scanDto.Barcode))
+                            {
+                                ScanText = scanDto.Barcode;
+                                await SubmitScanAsync();
+                            }
+                        }
+                        break;
+                    case MessageTypes.UpdateQuantity:
+                        var qDto = JsonSerializer.Deserialize<UpdateQuantityPayload>(message.Payload);
+                        if (qDto != null && qDto.Version == ActiveTab.Version)
+                        {
+                            var line = ActiveTab.Lines.FirstOrDefault(l => (l.ProductId?.ToString() ?? l.Name) == qDto.ItemId);
+                            if (line != null)
+                            {
+                                line.Quantity = qDto.Quantity;
+                                ActiveTab.Recalculate();
+                            }
+                        }
+                        break;
+                    case MessageTypes.UpdatePrice:
+                        var pDto = JsonSerializer.Deserialize<UpdatePricePayload>(message.Payload);
+                        if (pDto != null && pDto.Version == ActiveTab.Version)
+                        {
+                            var line = ActiveTab.Lines.FirstOrDefault(l => (l.ProductId?.ToString() ?? l.Name) == pDto.ItemId);
+                            if (line != null)
+                            {
+                                line.UnitPrice = pDto.Price;
+                                ActiveTab.Recalculate();
+                            }
+                        }
+                        break;
+                    case MessageTypes.RemoveItem:
+                        var rmDto = JsonSerializer.Deserialize<RemoveItemPayload>(message.Payload);
+                        if (rmDto != null && rmDto.Version == ActiveTab.Version)
+                        {
+                            var line = ActiveTab.Lines.FirstOrDefault(l => (l.ProductId?.ToString() ?? l.Name) == rmDto.ItemId);
+                            if (line != null)
+                            {
+                                ActiveTab.Remove(line);
+                            }
+                        }
+                        break;
+                    case MessageTypes.SelectItem:
+                        var selDto = JsonSerializer.Deserialize<SelectItemPayload>(message.Payload);
+                        if (selDto != null)
+                        {
+                            var line = ActiveTab.Lines.FirstOrDefault(l => (l.ProductId?.ToString() ?? l.Name) == selDto.ItemId);
+                            if (line != null)
+                            {
+                                ActiveTab.SelectedLine = line;
+                                SyncToCompanion();
+                            }
+                        }
+                        break;
+                    case MessageTypes.ImportBill:
+                        var importDto = JsonSerializer.Deserialize<ImportBillPayload>(message.Payload);
+                        if (importDto != null)
+                        {
+                            await HandleImportBillAsync(importDto);
+                        }
+                        break;
+                    case MessageTypes.PrintBill:
+                        var printDto = JsonSerializer.Deserialize<PrintBillPayload>(message.Payload);
+                        if (printDto?.SalesInvoiceId is long invoiceId)
+                        {
+                            await PrintAllCopiesAsync(invoiceId);
+                        }
+                        else if (ActiveTab?.SavedInvoiceId is long tabInvoiceId)
+                        {
+                            await PrintAllCopiesAsync(tabInvoiceId);
+                        }
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Error processing bluetooth message");
+            }
+        });
+    }
+
+    private async Task HandleImportBillAsync(ImportBillPayload importDto)
+    {
+        if (ActiveTab == null || !ActiveTab.IsEmpty)
+        {
+            NewBill();
+        }
+
+        if (ActiveTab == null) return;
+
+        if (!string.IsNullOrWhiteSpace(importDto.CustomerName))
+        {
+            var party = Customers.FirstOrDefault(c =>
+                c.Name.Equals(importDto.CustomerName.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(importDto.CustomerPhone) && c.Mobile == importDto.CustomerPhone.Trim()));
+            ActiveTab.Customer = party ?? new Party
+            {
+                CompanyId = _session.CompanyId,
+                Type = PartyType.Customer,
+                Name = importDto.CustomerName.Trim(),
+                Mobile = importDto.CustomerPhone?.Trim() ?? "",
+            };
+        }
+
+        foreach (var item in importDto.Items)
+        {
+            ProductLookup? product = null;
+            if (!string.IsNullOrWhiteSpace(item.Barcode))
+            {
+                product = await _lookup.FindByBarcodeAsync(_session.CompanyId, _session.WarehouseId, item.Barcode);
+            }
+            if (product == null && !string.IsNullOrWhiteSpace(item.Name))
+            {
+                var searchResults = await _lookup.SearchAsync(_session.CompanyId, _session.WarehouseId, item.Name, 1);
+                product = searchResults.FirstOrDefault();
+            }
+
+            decimal qty = item.Quantity > 0m ? item.Quantity : 1m;
+            if (product != null)
+            {
+                decimal rate = item.Price > 0m ? item.Price : product.WholesalePrice;
+                ActiveTab.Add(new BillLineViewModel(product, qty, rate, BillLineOrigin.Catalog));
+            }
+            else
+            {
+                ActiveTab.Add(new BillLineViewModel(item.Name, item.Price, qty));
+            }
+        }
+
+        ActiveTab.Recalculate();
+        SyncToCompanion();
+
+        if (importDto.AutoPrint && !ActiveTab.IsEmpty)
+        {
+            var payments = new List<BillDraftPayment>();
+            decimal billTotal = ActiveTab.Total;
+            if (importDto.CashAmount > 0m)
+                payments.Add(new BillDraftPayment { Mode = PaymentMode.Cash, Amount = importDto.CashAmount });
+            if (importDto.OnlineAmount > 0m)
+                payments.Add(new BillDraftPayment { Mode = PaymentMode.Upi, Amount = importDto.OnlineAmount });
+            if (importDto.CreditAmount > 0m)
+                payments.Add(new BillDraftPayment { Mode = PaymentMode.Credit, Amount = importDto.CreditAmount });
+
+            if (payments.Count == 0)
+            {
+                payments.Add(new BillDraftPayment { Mode = PaymentMode.Cash, Amount = billTotal });
+            }
+
+            var invoice = await CheckoutAsync(payments);
+            if (invoice != null)
+            {
+                bool printed = await PrintAllCopiesAsync(invoice.Id);
+                if (_wifiServer != null && _wifiServer.IsConnected)
+                {
+                    _ = _wifiServer.SendMessageAsync(MessageTypes.ImportSuccess, new ImportSuccessPayload
+                    {
+                        Message = $"Bill {invoice.InvoiceNumber} saved and printed on PC!",
+                        InvoiceNumber = invoice.InvoiceNumber,
+                        InvoiceId = invoice.Id,
+                        Printed = printed
+                    });
+                }
+                return;
+            }
+        }
+
+        if (_wifiServer != null && _wifiServer.IsConnected)
+        {
+            _ = _wifiServer.SendMessageAsync(MessageTypes.ImportSuccess, new ImportSuccessPayload
+            {
+                Message = $"Bill imported to PC counter with {importDto.Items.Count} items.",
+                Printed = false
+            });
+        }
     }
 
     /// <summary>
@@ -925,6 +1253,37 @@ public partial class BillingViewModel : ObservableObject
         }
 
         ActiveTab.Reprice(id => rates.TryGetValue(id, out var rate) ? rate : null);
+    }
+
+    /// <summary>
+    /// Composes the active bill exactly as a save would, but writes nothing.
+    /// </summary>
+    public SalesInvoice? BuildDraftPreview(IReadOnlyList<BillDraftPayment> payments)
+    {
+        if (ActiveTab is null || ActiveTab.IsEmpty) return null;
+
+        var draft = ActiveTab.ToDraft(_session.CompanyId, _session.WarehouseId, _session.User?.Id);
+        draft.Payments = payments.ToList();
+
+        return _billing.BuildPreview(draft);
+    }
+
+    /// <summary>Prints a not-yet-saved draft bill.</summary>
+    public async Task<bool> PrintDraftAsync(SalesInvoice draftInvoice, bool? printUpiQr = null)
+    {
+        if (_session.Company is null) return false;
+
+        try
+        {
+            return await _print.PrintAsync(
+                _session.Company, draftInvoice, "PREVIEW — NOT A BILL", default, printUpiQr);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Printing the draft bill failed");
+            _dialogs.Warn($"The draft could not be printed.\n\n{ex.Message}", "Printing failed");
+            return false;
+        }
     }
 
     // ───────────────────────── checkout ─────────────────────────

@@ -3,7 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:FmcgErp.Desktop.Views"
         xmlns:vm="clr-namespace:FmcgErp.Desktop.ViewModels"
-        Title="FMCG POS"
+        xmlns:l10n="clr-namespace:FmcgErp.Desktop.Localization"
+        Title="{Binding [Shell_Title], Source={x:Static l10n:Tr.Instance}}"
         Height="880" Width="1500"
         MinHeight="620" MinWidth="1024"
         WindowStartupLocation="CenterScreen"
@@ -21,64 +22,88 @@
             <DockPanel>
 
                 <StackPanel DockPanel.Dock="Top" Margin="18,20,18,16">
-                    <TextBlock Text="FMCG POS" FontSize="17" FontWeight="Bold" />
+                    <TextBlock Text="{Binding [Shell_Title], Source={x:Static l10n:Tr.Instance}}" FontSize="17" FontWeight="Bold" />
                     <TextBlock Text="{Binding CompanyName}" Style="{StaticResource Muted}"
                                FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="18,0,18,16">
                     <Border Style="{StaticResource Divider}" Margin="0,0,0,12" />
-                    <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" FontSize="13" />
-                    <TextBlock Text="{Binding UserRole}" Style="{StaticResource Muted}"
+                    <TextBlock Text="{Binding CompanyName}" FontWeight="SemiBold" FontSize="13"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding UserName}" Style="{StaticResource Muted}"
                                FontSize="11.5" />
-                    <Button Content="Switch theme" Style="{StaticResource GhostButton}"
-                            HorizontalAlignment="Left" Margin="-10,8,0,0" FontSize="12"
+                    <TextBlock Text="{Binding UserRole}" Style="{StaticResource Muted}"
+                               FontSize="11.5" Margin="0,0,0,4" />
+
+                    <Button Content="{Binding [Shell_SwitchShop], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource GhostButton}"
+                            HorizontalAlignment="Left" Margin="-10,4,0,0" FontSize="12"
+                            Click="OnSwitchShopClick"
+                            Visibility="{Binding CanSwitchShop,
+                                Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="{Binding [Shell_SignOut], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource GhostButton}"
+                            HorizontalAlignment="Left" Margin="-10,2,0,0" FontSize="12"
+                            Click="OnSignOutClick" />
+                    <Button Content="{Binding [Shell_SwitchTheme], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource GhostButton}"
+                            HorizontalAlignment="Left" Margin="-10,2,0,0" FontSize="12"
                             Command="{Binding ToggleThemeCommand}" />
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Top">
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
-                                 Content="🏠   Dashboard"
+                                 Content="{Binding [Sidebar_Dashboard], Source={x:Static l10n:Tr.Instance}}"
                                  IsChecked="{Binding IsDashboard, Mode=OneWay}"
                                  Command="{Binding NavigateCommand}"
                                  CommandParameter="{x:Static vm:ShellPage.Dashboard}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
-                                 Content="🧾   Billing"
+                                 Content="{Binding [Sidebar_Billing], Source={x:Static l10n:Tr.Instance}}"
                                  IsChecked="{Binding IsBilling, Mode=OneWay}"
                                  Command="{Binding NavigateCommand}"
                                  CommandParameter="{x:Static vm:ShellPage.Billing}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
-                                 Content="👥   Customers"
+                                 Content="{Binding [Sidebar_BillHistory], Source={x:Static l10n:Tr.Instance}}"
+                                 IsChecked="{Binding IsBillHistory, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.BillHistory}" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="Orders"
+                                 IsChecked="{Binding IsOrders, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Orders}" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="{Binding [Sidebar_Customers], Source={x:Static l10n:Tr.Instance}}"
                                  IsChecked="{Binding IsCustomers, Mode=OneWay}"
                                  Command="{Binding NavigateCommand}"
                                  CommandParameter="{x:Static vm:ShellPage.Customers}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
-                                 Content="🚚   Feriwalas"
+                                 Content="{Binding [Sidebar_Feriwalas], Source={x:Static l10n:Tr.Instance}}"
                                  Command="{Binding NavigateCommand}"
                                  CommandParameter="{x:Static vm:ShellPage.Feriwalas}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
-                                 Content="📦   Products"
+                                 Content="{Binding [Sidebar_Products], Source={x:Static l10n:Tr.Instance}}"
                                  IsChecked="{Binding IsProducts, Mode=OneWay}"
                                  Command="{Binding NavigateCommand}"
                                  CommandParameter="{x:Static vm:ShellPage.Products}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
-                                 Content="💰   Finance"
+                                 Content="{Binding [Sidebar_Finance], Source={x:Static l10n:Tr.Instance}}"
                                  IsChecked="{Binding IsFinance, Mode=OneWay}"
                                  Command="{Binding NavigateCommand}"
                                  CommandParameter="{x:Static vm:ShellPage.Finance}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
-                                 Content="📊   Reports"
+                                 Content="{Binding [Sidebar_Reports], Source={x:Static l10n:Tr.Instance}}"
                                  Command="{Binding NavigateCommand}"
                                  CommandParameter="{x:Static vm:ShellPage.Reports}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
-                                 Content="⚙   Settings"
+                                 Content="{Binding [Sidebar_Settings], Source={x:Static l10n:Tr.Instance}}"
                                  IsChecked="{Binding IsSettings, Mode=OneWay}"
                                  Command="{Binding NavigateCommand}"
                                  CommandParameter="{x:Static vm:ShellPage.Settings}" />
@@ -102,6 +127,16 @@
                                  Visibility="{Binding DataContext.IsDashboard,
                                      RelativeSource={RelativeSource AncestorType=Window},
                                      Converter={StaticResource BoolToVisibility}}" />
+
+            <views:BillHistoryView DataContext="{Binding BillHistory}"
+                                   Visibility="{Binding DataContext.IsBillHistory,
+                                       RelativeSource={RelativeSource AncestorType=Window},
+                                       Converter={StaticResource BoolToVisibility}}" />
+
+            <views:OrdersView DataContext="{Binding Orders}"
+                              Visibility="{Binding DataContext.IsOrders,
+                                  RelativeSource={RelativeSource AncestorType=Window},
+                                  Converter={StaticResource BoolToVisibility}}" />
 
             <views:CustomersView DataContext="{Binding Customers}"
                                  Visibility="{Binding DataContext.IsCustomers,
@@ -127,7 +162,7 @@
                 <TextBlock Text="{Binding PlaceholderDetail}" Style="{StaticResource Muted}"
                            TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0" />
                 <Border Style="{StaticResource Chip}" HorizontalAlignment="Center" Margin="0,18,0,0">
-                    <TextBlock Text="Not built yet" FontSize="12" FontWeight="SemiBold"
+                    <TextBlock Text="{Binding [Shell_NotBuiltYet], Source={x:Static l10n:Tr.Instance}}" FontSize="12" FontWeight="SemiBold"
                                Foreground="{DynamicResource App.Accent}" />
                 </Border>
             </StackPanel>

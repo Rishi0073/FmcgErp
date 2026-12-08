@@ -772,4 +772,63 @@ public class BillingViewModelTests : IAsyncLifetime
         Assert.Equal(30m, pricing.GetUnitPrice(product, PriceTier.Wholesale));
         Assert.Equal(30m, pricing.GetUnitPrice(product, PriceTier.Feriwala));
     }
+
+    [Theory]
+    [InlineData("300 2", 300, 2, true)]
+    [InlineData("300  2", 300, 2, true)]
+    [InlineData("50.5 3", 50.5, 3, true)]
+    [InlineData("100 0.5", 100, 0.5, true)]
+    [InlineData("300", 0, 0, false)]
+    [InlineData("300 ", 0, 0, false)]
+    [InlineData(" 300 ", 0, 0, false)]
+    [InlineData("300 0", 0, 0, false)]
+    [InlineData("0 2", 0, 0, false)]
+    [InlineData("Maggi 2", 0, 0, false)]
+    [InlineData("300 2 1", 0, 0, false)]
+    public void TryParseQuickSaleRecognizesSpaceSeparatedPriceAndQuantity(
+        string input, decimal expectedPrice, decimal expectedQty, bool expectedResult)
+    {
+        var ok = BillingViewModel.TryParseQuickSale(input, out var price, out var qty);
+
+        Assert.Equal(expectedResult, ok);
+        if (expectedResult)
+        {
+            Assert.Equal(expectedPrice, price);
+            Assert.Equal(expectedQty, qty);
+        }
+    }
+
+    [Fact]
+    public async Task SearchBoxQuickSaleShorthandAddsQuickSaleLine()
+    {
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+        vm.NewBillCommand.Execute(null);
+
+        vm.ScanText = "300 2";
+        await vm.SubmitScanCommand.ExecuteAsync(null);
+
+        Assert.Single(vm.ActiveTab!.Lines);
+        var line = vm.ActiveTab.Lines[0];
+        Assert.True(line.IsQuickSale);
+        Assert.Equal(300m, line.UnitPrice);
+        Assert.Equal(2m, line.Quantity);
+        Assert.Equal(600m, vm.ActiveTab.Total);
+    }
+
+    [Fact]
+    public async Task SearchBoxSingleNumberDoesNotAddQuickSale()
+    {
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+        vm.NewBillCommand.Execute(null);
+
+        // "300" alone means no output / no quick sale
+        vm.ScanText = "300";
+        await vm.SubmitScanCommand.ExecuteAsync(null);
+
+        Assert.Empty(vm.ActiveTab!.Lines);
+    }
 }
+
+

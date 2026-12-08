@@ -1,0 +1,141 @@
+<Window x:Class="FmcgErp.Desktop.Views.EditBillDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:FmcgErp.Desktop.Localization"
+        Title="{Binding [EditBill_EditBill], Source={x:Static l10n:Tr.Instance}}"
+        Height="720" Width="820"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource App.Background}">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
+                       Text="{Binding [EditBill_RestrictedToOwnerAdminEveryChangeIsWrittenToTheAuditTrail], Source={x:Static l10n:Tr.Instance}}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+
+                <!-- ══════════ customer ══════════ -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{Binding [EditBill_Customer], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Section}" />
+                        <ComboBox x:Name="CustomerBox" DisplayMemberPath="Name" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ══════════ lines ══════════ -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{Binding [EditBill_Items], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Section}" />
+
+                        <DataGrid x:Name="LinesGrid" AutoGenerateColumns="False" BorderThickness="0"
+                                  RowHeight="38" CanUserAddRows="False" MaxHeight="260"
+                                  Margin="0,0,0,10" CellEditEnding="OnLineCellEditEnding">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{Binding [EditBill_Item], Source={x:Static l10n:Tr.Instance}}" Width="*" IsReadOnly="True"
+                                                    Binding="{Binding ProductName}" />
+                                <DataGridTextColumn Header="{Binding [EditBill_Qty], Source={x:Static l10n:Tr.Instance}}" Width="90"
+                                                    Binding="{Binding Quantity, StringFormat=N2}" />
+                                <DataGridTextColumn Header="{Binding [EditBill_Price], Source={x:Static l10n:Tr.Instance}}" Width="100"
+                                                    Binding="{Binding UnitPrice, StringFormat=N2}" />
+                                <DataGridTextColumn Header="{Binding [EditBill_Total], Source={x:Static l10n:Tr.Instance}}" Width="110" IsReadOnly="True"
+                                                    Binding="{Binding LineTotal, StringFormat=N2}" />
+                                <DataGridTemplateColumn Header="" Width="60">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="✕" Width="26" Height="26" Padding="0"
+                                                    FontSize="12" Style="{StaticResource GhostButton}"
+                                                    Click="OnRemoveLineClick" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="AddProductBox" Grid.Column="0"
+                                     KeyDown="OnAddProductKeyDown" />
+                            <Button Grid.Column="2" Content="{Binding [EditBill_AddItem], Source={x:Static l10n:Tr.Instance}}" Click="OnAddProductClick" />
+                        </Grid>
+                        <TextBlock x:Name="AddErrorText" Style="{StaticResource Muted}"
+                                   FontSize="11.5" Margin="0,6,0,0" Visibility="Collapsed"
+                                   Foreground="{DynamicResource App.Danger}" />
+
+                        <TextBlock Text="{Binding [EditBill_TypeAProductNameOrScanTypeABarcodeThenEnter], Source={x:Static l10n:Tr.Instance}}"
+                                   Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ══════════ payment ══════════ -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{Binding [EditBill_Payment], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Section}" />
+
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="{Binding [EditBill_NewTotal], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FieldLabel}" />
+                            <TextBlock x:Name="NewTotalText" HorizontalAlignment="Right"
+                                       FontWeight="Bold" FontSize="18" />
+                        </Grid>
+                        <Border Style="{StaticResource Divider}" Margin="0,4,0,10" />
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding [EditBill_Cash], Source={x:Static l10n:Tr.Instance}}" VerticalAlignment="Center" />
+                            <TextBox x:Name="CashBox" Grid.Column="1" Style="{StaticResource MoneyBox}"
+                                     TextChanged="OnPaymentChanged" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding [EditBill_OnlineUpi], Source={x:Static l10n:Tr.Instance}}" VerticalAlignment="Center" />
+                            <TextBox x:Name="OnlineBox" Grid.Column="1" Style="{StaticResource MoneyBox}"
+                                     TextChanged="OnPaymentChanged" />
+                        </Grid>
+
+                        <TextBlock x:Name="RemainingText" Style="{StaticResource Muted}"
+                                   FontSize="12.5" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ══════════ reason ══════════ -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding [EditBill_ReasonForEditRequired], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource Section}" />
+                        <TextBox x:Name="ReasonBox" Height="60" TextWrapping="Wrap"
+                                 AcceptsReturn="True" VerticalScrollBarVisibility="Auto" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="1.4*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Content="{Binding [EditBill_Cancel], Source={x:Static l10n:Tr.Instance}}" Height="46" IsCancel="True"
+                    Click="OnCancelClick" />
+            <Button x:Name="SaveButton" Grid.Column="2" Content="{Binding [EditBill_SaveChanges], Source={x:Static l10n:Tr.Instance}}" Height="46"
+                    Style="{StaticResource SuccessButton}" Click="OnSaveClick" />
+        </Grid>
+    </Grid>
+</Window>

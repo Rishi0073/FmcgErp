@@ -1,0 +1,235 @@
+<Window x:Class="FmcgErp.Desktop.Views.SendDayBillsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l10n="clr-namespace:FmcgErp.Desktop.Localization"
+        Title="Send Day Bills Soft Copy (PDF)"
+        Height="720" Width="640" MinHeight="620" MinWidth="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        ResizeMode="CanResize"
+        Background="{DynamicResource App.Background}">
+
+    <Window.Resources>
+        <Style x:Key="Row" TargetType="Grid">
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="RowLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+        </Style>
+        <Style x:Key="RowValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Day Bills Soft Copy" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
+                       Text="Export or send a consolidated A4 PDF containing all completed bills for a specific day." />
+        </StackPanel>
+
+        <!-- Body -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,6,0">
+
+                <!-- Date Selection Card -->
+                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="SELECT DATE" Style="{StaticResource Section}" Margin="0,0,0,8" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0" Content="Today" Padding="12,6" Margin="0,0,8,0" Click="OnTodayClick" />
+                            <Button Grid.Column="1" Content="Yesterday" Padding="12,6" Margin="0,0,12,0" Click="OnYesterdayClick" />
+
+                            <DatePicker x:Name="DayPicker" Grid.Column="2" VerticalAlignment="Center"
+                                        SelectedDateChanged="OnDateSelectedChanged" />
+
+                            <Button x:Name="RefreshBtn" Grid.Column="3" Content="⟳ Refresh" Padding="10,6" Margin="8,0,0,0"
+                                    Click="OnRefreshClick" ToolTip="Reload bills for selected date" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Summary Card -->
+                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="DAY BILLS SUMMARY" Style="{StaticResource Section}" Margin="0,0,0,8" />
+
+                        <ProgressBar x:Name="LoadingBar" IsIndeterminate="True" Height="3" Margin="0,0,0,10"
+                                     Visibility="Collapsed" />
+
+                        <!-- Empty State -->
+                        <Border x:Name="EmptyPanel" Visibility="Collapsed" Background="#FFFBEB" BorderBrush="#FDE68A"
+                                BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,4,0,0">
+                            <TextBlock Text="No completed bills found for this date."
+                                       Foreground="#B45309" FontWeight="Medium" />
+                        </Border>
+
+                        <!-- Populated State -->
+                        <StackPanel x:Name="SummaryPanel">
+                            <TextBlock x:Name="DateDisplayText" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource App.Text}" Margin="0,0,0,2" />
+                            <TextBlock x:Name="InvoicesRangeText" Style="{StaticResource Muted}" Margin="0,0,0,12" />
+
+                            <TextBlock Text="TOTAL SALES" Style="{StaticResource Label}" Margin="0,0,0,2" />
+                            <TextBlock x:Name="TotalAmountText" FontSize="28" FontWeight="Bold"
+                                       Foreground="{DynamicResource App.Accent}" Margin="0,0,0,14" />
+
+                            <Grid Style="{StaticResource Row}">
+                                <TextBlock Text="Cash Payments" Style="{StaticResource RowLabel}" />
+                                <TextBlock x:Name="CashTotalText" Style="{StaticResource RowValue}" />
+                            </Grid>
+
+                            <Grid Style="{StaticResource Row}">
+                                <TextBlock Text="Online / UPI Payments" Style="{StaticResource RowLabel}" />
+                                <TextBlock x:Name="OnlineTotalText" Style="{StaticResource RowValue}" />
+                            </Grid>
+
+                            <Grid Style="{StaticResource Row}">
+                                <TextBlock Text="Credit / Dues Pending" Style="{StaticResource RowLabel}" />
+                                <TextBlock x:Name="CreditTotalText" Style="{StaticResource RowValue}" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Day Bills Short List Card -->
+                <Border x:Name="BillsListCard" Style="{StaticResource Card}" Padding="16" Margin="0,0,0,14" Visibility="Collapsed">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="DAY BILLS (SHORT LIST)" Style="{StaticResource Section}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ListCountText" HorizontalAlignment="Right" Style="{StaticResource Muted}" FontSize="12" />
+                        </Grid>
+
+                        <DataGrid x:Name="DayBillsGrid" MaxHeight="180" AutoGenerateColumns="False" IsReadOnly="True"
+                                  RowHeight="34" BorderThickness="0" SelectionChanged="OnDayBillSelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Bill No" Binding="{Binding InvoiceNumber}" Width="110" />
+                                <DataGridTextColumn Header="Time" Binding="{Binding TimeFormatted}" Width="80" />
+                                <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" />
+                                <DataGridTextColumn Header="Items" Binding="{Binding ItemCount}" Width="55">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="HorizontalAlignment" Value="Center" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Total" Binding="{Binding GrandTotal, StringFormat=₹{0:N2}}" Width="100">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="HorizontalAlignment" Value="Right" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Payment" Binding="{Binding PaymentSummary}" Width="95" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- Selected Bill Short Preview Box -->
+                        <Border x:Name="SelectedBillBox" Background="{DynamicResource App.SurfaceAlt}" Padding="10" CornerRadius="4"
+                                Margin="0,8,0,0" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock x:Name="SelectedBillHeadingText" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,4" />
+                                <TextBlock x:Name="SelectedBillItemsText" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Actions Card -->
+                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="SHARE &amp; EXPORT OPTIONS" Style="{StaticResource Section}" Margin="0,0,0,10" />
+
+                        <!-- Primary Actions -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button x:Name="PrintThermalBtn" Grid.Column="0" Style="{StaticResource PrimaryButton}"
+                                    Content="🖨 Print All Bills (Thermal / POS)"
+                                    Margin="0,0,4,0" Height="40"
+                                    Click="OnPrintThermalClick"
+                                    ToolTip="Directly prints all bills of this day to your POS / thermal receipt printer with auto-cuts" />
+
+                            <Button x:Name="OpenPdfBtn" Grid.Column="1"
+                                    Content="📄 Open Combined PDF (A4)"
+                                    Margin="4,0,0,0" Height="40"
+                                    Click="OnOpenPdfClick"
+                                    ToolTip="Generates the consolidated PDF and opens it in the default system PDF viewer" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button x:Name="SaveAsBtn" Grid.Column="0" Content="💾 Save As..."
+                                    Margin="0,0,4,0" Height="36"
+                                    Click="OnSaveAsClick"
+                                    ToolTip="Choose destination folder and file name to save the PDF soft copy" />
+
+                            <Button x:Name="ShowInFolderBtn" Grid.Column="1" Content="📁 Show in Folder"
+                                    Margin="4,0,0,0" Height="36"
+                                    Click="OnShowInFolderClick"
+                                    ToolTip="Locate the generated PDF in Windows File Explorer" />
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button x:Name="WhatsAppBtn" Grid.Column="0" Content="💬 WhatsApp"
+                                    Margin="0,0,4,0" Height="36"
+                                    Click="OnSendWhatsAppClick"
+                                    ToolTip="Copies PDF to clipboard and opens WhatsApp so you can paste (Ctrl+V) and send" />
+
+                            <Button x:Name="EmailBtn" Grid.Column="1" Content="✉ Email"
+                                    Margin="4,0,0,0" Height="36"
+                                    Click="OnSendEmailClick"
+                                    ToolTip="Opens your default email client with a summary of the day's bills" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock x:Name="StatusText" Grid.Column="0" VerticalAlignment="Center"
+                       TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource App.TextMuted}" />
+
+            <Button Grid.Column="1" Content="Close" Padding="20,8" Click="OnCloseClick" />
+        </Grid>
+    </Grid>
+</Window>

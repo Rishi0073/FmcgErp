@@ -19,7 +19,7 @@ public partial class ShortcutHelpDialog : Window
         ("F6", "Edit the quantity of the selected line"),
         ("F7", "Hold this bill and start a new one"),
         ("F8", "Payment"),
-        ("F9", "Save and print"),
+        ("F9", "Bill History"),
         ("F10", "New bill"),
         ("", ""),
         ("Ctrl+N", "New bill"),

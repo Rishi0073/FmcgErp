@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using FmcgErp.Core.Security;
 using FmcgErp.Data;
 using FmcgErp.Desktop.Services;
+using FmcgErp.Desktop.Localization;
 using FmcgErp.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,13 +15,16 @@ public partial class LoginViewModel : ObservableObject
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ISessionService _session;
     private readonly IAppSettings _settings;
+    private readonly ILanguageService _language;
 
     public LoginViewModel(
-        IDbContextFactory<AppDbContext> dbFactory, ISessionService session, IAppSettings settings)
+        IDbContextFactory<AppDbContext> dbFactory, ISessionService session, IAppSettings settings,
+        ILanguageService language)
     {
         _dbFactory = dbFactory;
         _session = session;
         _settings = settings;
+        _language = language;
     }
 
     /// <summary>Raised once the credentials check out, so the window can hand over to the shell.</summary>
@@ -63,14 +67,14 @@ public partial class LoginViewModel : ObservableObject
 
         if (SelectedCompany is null)
         {
-            ErrorMessage = "No company found. Reinstall or restore a backup.";
+            ErrorMessage = Tr.Get("Login_ErrorNoCompany");
             return;
         }
 
         var secret = IsPinMode ? Pin : password;
         if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrEmpty(secret))
         {
-            ErrorMessage = IsPinMode ? "Enter your PIN." : "Enter your username and password.";
+            ErrorMessage = IsPinMode ? Tr.Get("Login_ErrorEnterPin") : Tr.Get("Login_ErrorEnterUsernamePassword");
             return;
         }
 
@@ -91,7 +95,7 @@ public partial class LoginViewModel : ObservableObject
             if (!ok || user is null)
             {
                 // Deliberately vague: do not reveal whether the username exists.
-                ErrorMessage = IsPinMode ? "Incorrect PIN." : "Incorrect username or password.";
+                ErrorMessage = IsPinMode ? Tr.Get("Login_ErrorIncorrectPin") : Tr.Get("Login_ErrorIncorrectUsernamePassword");
                 return;
             }
 
@@ -102,7 +106,7 @@ public partial class LoginViewModel : ObservableObject
 
             if (warehouse is null)
             {
-                ErrorMessage = "This company has no active warehouse.";
+                ErrorMessage = Tr.Get("Login_ErrorNoWarehouse");
                 return;
             }
 
@@ -121,6 +125,11 @@ public partial class LoginViewModel : ObservableObject
             // Printer, scanning and price-level settings must be in memory before the till
             // opens — the billing screen reads them as it builds its first bill.
             await _settings.LoadAsync(SelectedCompany.Id);
+
+            // Only now is the saved display language readable, so this is the first moment the UI
+            // can be switched to it. LanguageService was constructed long before this and could
+            // only see the English default.
+            _language.ApplySaved();
 
             SignedIn?.Invoke();
         }
