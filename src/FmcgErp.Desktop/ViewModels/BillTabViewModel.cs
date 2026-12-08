@@ -60,6 +60,10 @@ public partial class BillTabViewModel : ObservableObject
 
     public ObservableCollection<BillLineViewModel> Lines { get; } = new();
 
+    public event EventHandler? BillChanged;
+
+    [ObservableProperty] private int _version = 1;
+
     /// <summary>
     /// Whether this is the tab on screen. Kept on the tab rather than compared against the
     /// parent's ActiveTab in a binding, so the tab strip needs no converter and each tab
@@ -222,6 +226,9 @@ public partial class BillTabViewModel : ObservableObject
         OnPropertyChanged(nameof(ItemCount));
         OnPropertyChanged(nameof(TotalQuantity));
         OnPropertyChanged(nameof(IsEmpty));
+
+        Version++;
+        BillChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public BillDraft ToDraft(int companyId, int warehouseId, int? userId) => new()

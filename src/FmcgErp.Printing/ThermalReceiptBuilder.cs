@@ -194,9 +194,12 @@ public class ThermalReceiptBuilder
         foreach (var line in new[]
                  {
                      company.Address1,
+                     company.Address2,
                      string.Join(" ", new[] { company.City, company.Pincode }
                          .Where(x => !string.IsNullOrWhiteSpace(x))),
                      string.IsNullOrWhiteSpace(company.Phone) ? null : $"Ph: {company.Phone}",
+                     string.IsNullOrWhiteSpace(company.Gstin) ? null : $"GSTIN: {company.Gstin}",
+                     string.IsNullOrWhiteSpace(company.FssaiNumber) ? null : $"FSSAI: {company.FssaiNumber}",
                  }.Where(x => !string.IsNullOrWhiteSpace(x)))
         {
             Wrapped(line!);
@@ -292,9 +295,12 @@ public class ThermalReceiptBuilder
         foreach (var line in new[]
                  {
                      company.Address1,
+                     company.Address2,
                      string.Join(" ", new[] { company.City, company.Pincode }
                          .Where(x => !string.IsNullOrWhiteSpace(x))),
                      string.IsNullOrWhiteSpace(company.Phone) ? null : $"Ph: {company.Phone}",
+                     string.IsNullOrWhiteSpace(company.Gstin) ? null : $"GSTIN: {company.Gstin}",
+                     string.IsNullOrWhiteSpace(company.FssaiNumber) ? null : $"FSSAI: {company.FssaiNumber}",
                  }.Where(x => !string.IsNullOrWhiteSpace(x)))
         {
             Wrapped(line!);

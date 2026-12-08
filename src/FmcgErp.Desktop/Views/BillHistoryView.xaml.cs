@@ -58,11 +58,27 @@ public partial class BillHistoryView : UserControl
     /// <summary>Enter opens the highlighted bill — the keyboard equivalent of the View button.</summary>
     private void OnGridKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F2 && Vm != null)
+        {
+            e.Handled = true;
+            Vm.ToggleShortPreview();
+            return;
+        }
+
         if (e.Key != Key.Enter) return;
         if (Grid.SelectedItem is not BillHistoryRow row) return;
 
         e.Handled = true;
         OpenDetail(row);
+    }
+
+    private void OnShortClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: BillHistoryRow row } && Vm != null)
+        {
+            Vm.SelectedRow = row;
+            Vm.IsShortPreviewOpen = true;
+        }
     }
 
     private void OnViewClick(object sender, RoutedEventArgs e)
@@ -77,5 +93,46 @@ public partial class BillHistoryView : UserControl
 
         // Whatever happened inside — a reprint, an edit, a delete — the list has to reflect it.
         _ = Vm?.LoadAsync();
+    }
+
+    private async void OnShortReprintClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm != null) await Vm.ReprintAsync();
+    }
+
+    private void OnShortFullDetailClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm?.SelectedInvoice is { } invoice)
+        {
+            var dialog = new BillDetailDialog(invoice.Id) { Owner = Window.GetWindow(this) };
+            dialog.ShowDialog();
+            _ = Vm.LoadAsync();
+        }
+    }
+
+    private void OnCopyShortBillClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm != null)
+        {
+            var text = Vm.BuildShortSummaryText();
+            if (!string.IsNullOrEmpty(text))
+            {
+                try
+                {
+                    Clipboard.SetText(text);
+                }
+                catch
+                {
+                    // Swallowed if clipboard is locked
+                }
+            }
+        }
+    }
+
+    private void OnSendDayBillsClick(object sender, RoutedEventArgs e)
+    {
+        var initialDate = Vm?.ResolveActiveDate() ?? DateOnly.FromDateTime(DateTime.Today);
+        var dialog = new SendDayBillsDialog(initialDate) { Owner = Window.GetWindow(this) };
+        dialog.ShowDialog();
     }
 }

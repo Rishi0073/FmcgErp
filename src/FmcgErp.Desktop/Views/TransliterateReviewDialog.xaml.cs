@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Threading.Tasks;
 using FmcgErp.Desktop.Services;
 using FmcgErp.Domain;
 
@@ -8,16 +9,27 @@ public partial class TransliterateReviewDialog : Window
 {
     public string TamilText { get; private set; } = "";
     public string HindiText { get; private set; } = "";
+    private readonly string _englishName;
 
     public TransliterateReviewDialog(string englishName)
     {
         InitializeComponent();
-        
+        _englishName = englishName;
         EnglishNameBlock.Text = englishName;
         
-        // Generate suggestions
-        TamilBox.Text = OfflineLanguagePack.Transliterate(englishName, DisplayLanguage.Tamil);
-        HindiBox.Text = OfflineLanguagePack.Transliterate(englishName, DisplayLanguage.Hindi);
+        TamilBox.Text = "Loading...";
+        HindiBox.Text = "Loading...";
+        
+        Loaded += async (s, e) => await LoadTransliterationsAsync();
+    }
+    
+    private async Task LoadTransliterationsAsync()
+    {
+        var tamilTask = OnlineTransliterationService.TransliterateAsync(_englishName, DisplayLanguage.Tamil);
+        var hindiTask = OnlineTransliterationService.TransliterateAsync(_englishName, DisplayLanguage.Hindi);
+        
+        TamilBox.Text = await tamilTask;
+        HindiBox.Text = await hindiTask;
         
         TamilBox.SelectAll();
         TamilBox.Focus();

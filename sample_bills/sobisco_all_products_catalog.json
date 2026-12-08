@@ -1,0 +1,12 @@
+[
+  { "sku": "SOB-MAR-LGT", "name": "Sobisco Marie Light Biscuit", "brand": "Sobisco", "category": "Biscuits", "uom": "PKT", "barcode": "8906001230011", "hsn": "1905", "gst": 5.0, "purchase": 28.00, "mrp": 40.00, "wholesale": 34.00, "feriwala": 36.00 },
+  { "sku": "SOB-SWT-200", "name": "Sobisco Sweet & Salt 200g", "brand": "Sobisco", "category": "Biscuits", "uom": "PKT", "barcode": "8906001230028", "hsn": "1905", "gst": 5.0, "purchase": 20.00, "mrp": 30.00, "wholesale": 25.00, "feriwala": 27.00 },
+  { "sku": "SOB-RSK-200", "name": "Sobisco Premium Elaichi Rusk 200g", "brand": "Sobisco", "category": "Biscuits", "uom": "PKT", "barcode": "8906001230035", "hsn": "1905", "gst": 5.0, "purchase": 22.00, "mrp": 35.00, "wholesale": 28.00, "feriwala": 30.00 },
+  { "sku": "SOB-GLU-100", "name": "Sobisco Glucose Power 100g", "brand": "Sobisco", "category": "Biscuits", "uom": "PKT", "barcode": "8906001230042", "hsn": "1905", "gst": 5.0, "purchase": 7.00, "mrp": 10.00, "wholesale": 8.50, "feriwala": 9.00 },
+  { "sku": "SOB-CHK-120", "name": "Sobisco Choco Delite Biscuits 120g", "brand": "Sobisco", "category": "Biscuits", "uom": "PKT", "barcode": "8906001230059", "hsn": "1905", "gst": 5.0, "purchase": 18.00, "mrp": 25.00, "wholesale": 21.00, "feriwala": 23.00 },
+  { "sku": "SOB-MAR-CTN", "name": "Sobisco Marie Light Case (24 Pkt)", "brand": "Sobisco", "category": "Biscuits", "uom": "CTN", "barcode": "8906001230066", "hsn": "1905", "gst": 5.0, "purchase": 650.00, "mrp": 960.00, "wholesale": 810.00, "feriwala": 850.00 },
+  { "sku": "SOB-BUT-200", "name": "Sobisco Butter Bite Cookies 200g", "brand": "Sobisco", "category": "Biscuits", "uom": "PKT", "barcode": "8906001230073", "hsn": "1905", "gst": 5.0, "purchase": 24.00, "mrp": 35.00, "wholesale": 29.00, "feriwala": 31.00 },
+  { "sku": "SOB-CRM-ELC", "name": "Sobisco Elaichi Cream Biscuits 100g", "brand": "Sobisco", "category": "Biscuits", "uom": "PKT", "barcode": "8906001230080", "hsn": "1905", "gst": 5.0, "purchase": 12.00, "mrp": 18.00, "wholesale": 15.00, "feriwala": 16.00 },
+  { "sku": "SOB-CAK-FRT", "name": "Sobisco Fruit Cake Bar 65g", "brand": "Sobisco", "category": "Biscuits", "uom": "PKT", "barcode": "8906001230097", "hsn": "1905", "gst": 18.0, "purchase": 13.50, "mrp": 20.00, "wholesale": 16.50, "feriwala": 17.50 },
+  { "sku": "SOB-THN-ARR", "name": "Sobisco Thin Arrowroot Biscuit 250g", "brand": "Sobisco", "category": "Biscuits", "uom": "PKT", "barcode": "8906001230103", "hsn": "1905", "gst": 5.0, "purchase": 21.00, "mrp": 32.00, "wholesale": 26.00, "feriwala": 28.00 }
+]

@@ -384,4 +384,39 @@ public class BillHistoryServiceTests : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             history.DeleteAsync(companyId, invoice.Id, null, UserRole.Owner, "second delete"));
     }
+
+    [Fact]
+    public async Task GetDayInvoicesReturnsOnlyCompletedBillsForGivenDate()
+    {
+        var (companyId, warehouseId) = await ContextIdsAsync();
+        var history = _services.GetRequiredService<IBillHistoryService>();
+
+        var bill = await SaveSampleBillAsync(companyId, warehouseId);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var todayBills = await history.GetDayInvoicesAsync(companyId, today);
+
+        Assert.NotEmpty(todayBills);
+        Assert.Contains(todayBills, b => b.Id == bill.Id);
+        Assert.NotEmpty(todayBills[0].Lines);
+        Assert.NotEmpty(todayBills[0].Payments);
+
+        var yesterdayBills = await history.GetDayInvoicesAsync(companyId, today.AddDays(-1));
+        Assert.DoesNotContain(yesterdayBills, b => b.Id == bill.Id);
+    }
+
+    [Fact]
+    public async Task GetDayInvoicesExcludesCancelledBills()
+    {
+        var (companyId, warehouseId) = await ContextIdsAsync();
+        var history = _services.GetRequiredService<IBillHistoryService>();
+
+        var bill = await SaveSampleBillAsync(companyId, warehouseId);
+        await history.DeleteAsync(companyId, bill.Id, null, UserRole.Owner, "Test cancel");
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var todayBills = await history.GetDayInvoicesAsync(companyId, today);
+
+        Assert.DoesNotContain(todayBills, b => b.Id == bill.Id);
+    }
 }

@@ -84,6 +84,12 @@ public interface IBillHistoryService
     Task<SalesInvoice?> GetDetailAsync(int companyId, long invoiceId, CancellationToken ct = default);
 
     /// <summary>
+    /// Loads all completed invoices for a particular calendar day (ordered by invoice number),
+    /// with lines and payments loaded for batch PDF export / soft-copy sending.
+    /// </summary>
+    Task<IReadOnlyList<SalesInvoice>> GetDayInvoicesAsync(int companyId, DateOnly date, CancellationToken ct = default);
+
+    /// <summary>
     /// Recomputes a completed bill from new lines/customer/payments. Reverses the original stock
     /// and customer-balance impact first, then reapplies the new one, so a half-applied edit can
     /// never leave stock or a ledger out of step with what the bill now says. Restricted to
@@ -205,6 +211,26 @@ public class BillHistoryService : IBillHistoryService
             .Include(i => i.Lines)
             .Include(i => i.Payments)
             .FirstOrDefaultAsync(i => i.CompanyId == companyId && i.Id == invoiceId, ct);
+    }
+
+    public async Task<IReadOnlyList<SalesInvoice>> GetDayInvoicesAsync(
+        int companyId, DateOnly date, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var startUtc = date.ToDateTime(TimeOnly.MinValue).ToUniversalTime();
+        var endUtc = date.AddDays(1).ToDateTime(TimeOnly.MinValue).ToUniversalTime();
+
+        return await db.SalesInvoices
+            .AsNoTracking()
+            .Where(i => i.CompanyId == companyId
+                        && i.Status == InvoiceStatus.Completed
+                        && i.InvoiceDateUtc >= startUtc
+                        && i.InvoiceDateUtc < endUtc)
+            .Include(i => i.Lines)
+            .Include(i => i.Payments)
+            .AsSplitQuery()
+            .OrderBy(i => i.InvoiceNumber)
+            .ToListAsync(ct);
     }
 
     public async Task<SalesInvoice> EditAsync(

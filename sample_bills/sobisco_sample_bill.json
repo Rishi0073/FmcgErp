@@ -1,0 +1,42 @@
+{
+  "customerName": "Gupta Kirana Store (Sobisco Wholesale)",
+  "customerPhone": "9820011223",
+  "items": [
+    {
+      "name": "Sobisco Marie Light 300g",
+      "quantity": 10,
+      "price": 34.00,
+      "barcode": "8906001230011"
+    },
+    {
+      "name": "Sobisco Sweet & Salt 200g",
+      "quantity": 5,
+      "price": 25.00,
+      "barcode": "8906001230028"
+    },
+    {
+      "name": "Sobisco Premium Elaichi Rusk 200g",
+      "quantity": 8,
+      "price": 28.00,
+      "barcode": "8906001230035"
+    },
+    {
+      "name": "Sobisco Choco Delite Biscuits 120g",
+      "quantity": 6,
+      "price": 21.00,
+      "barcode": "8906001230059"
+    },
+    {
+      "name": "Sobisco Glucose Power 100g",
+      "quantity": 12,
+      "price": 8.50,
+      "barcode": "8906001230042"
+    },
+    {
+      "name": "Sobisco Marie Light Case (24 Pkt)",
+      "quantity": 2,
+      "price": 810.00,
+      "barcode": "8906001230066"
+    }
+  ]
+}

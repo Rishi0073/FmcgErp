@@ -69,6 +69,12 @@
                                  CommandParameter="{x:Static vm:ShellPage.BillHistory}" />
 
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Content="Orders"
+                                 IsChecked="{Binding IsOrders, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="{x:Static vm:ShellPage.Orders}" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
                                  Content="{Binding [Sidebar_Customers], Source={x:Static l10n:Tr.Instance}}"
                                  IsChecked="{Binding IsCustomers, Mode=OneWay}"
                                  Command="{Binding NavigateCommand}"
@@ -126,6 +132,11 @@
                                    Visibility="{Binding DataContext.IsBillHistory,
                                        RelativeSource={RelativeSource AncestorType=Window},
                                        Converter={StaticResource BoolToVisibility}}" />
+
+            <views:OrdersView DataContext="{Binding Orders}"
+                              Visibility="{Binding DataContext.IsOrders,
+                                  RelativeSource={RelativeSource AncestorType=Window},
+                                  Converter={StaticResource BoolToVisibility}}" />
 
             <views:CustomersView DataContext="{Binding Customers}"
                                  Visibility="{Binding DataContext.IsCustomers,

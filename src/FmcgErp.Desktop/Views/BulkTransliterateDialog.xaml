@@ -40,5 +40,13 @@
             <Button Content="Cancel" Click="OnCancelClick" Margin="0,0,8,0" IsCancel="True" />
             <Button Content="Save Approved" Click="OnSaveClick" Style="{StaticResource PrimaryButton}" IsDefault="True" />
         </StackPanel>
+
+        <Border Grid.Row="0" Grid.RowSpan="3" Background="#80000000" Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border Background="{DynamicResource App.Surface}" Padding="24" CornerRadius="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Text="{Binding LoadingText}" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
     </Grid>
 </Window>

@@ -33,6 +33,11 @@ public static class SettingKeys
     public const string FavoriteProducts = "billing.visual.favorites";
     public const string DisplayLanguage = "ui.display.language";
     public const string PrintLanguage = "print.language";  // pos | en | ta | hi
+
+    /// <summary>Order Chat AI: OpenAI-compatible base URL, key and model name.</summary>
+    public const string AiEndpoint = "ai.endpoint";
+    public const string AiApiKey = "ai.apikey";
+    public const string AiModel = "ai.model";
 }
 
 /// <summary>Where the cursor starts on a new bill.</summary>

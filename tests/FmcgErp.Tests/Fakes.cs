@@ -38,6 +38,20 @@ public sealed class FakePrintService : IPrintService
     public UpiQrDetails? BuildUpiQr(Company company, SalesInvoice invoice, bool? printUpiQr = null) =>
         null;
 
+    public List<int> BatchSizes { get; } = new();
+
+    public Task<bool> PrintBatchAsync(Company company, IReadOnlyList<SalesInvoice> invoices,
+        CancellationToken ct = default)
+    {
+        BatchSizes.Add(invoices.Count);
+        return Task.FromResult(true);
+    }
+
+    public Task<string> SaveBatchPdfAsync(Company company, IReadOnlyList<SalesInvoice> invoices,
+        CancellationToken ct = default, string? fileName = null) => Task.FromResult("");
+
+    public byte[] RenderBatchPdf(Company company, IReadOnlyList<SalesInvoice> invoices) => Array.Empty<byte>();
+
     public List<string> CreditNotes { get; } = new();
 
     public Task<bool> PrintCreditNoteAsync(Company company, SalesReturn salesReturn,

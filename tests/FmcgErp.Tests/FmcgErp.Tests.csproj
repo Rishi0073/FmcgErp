@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- net8.0-windows so the suite can cover the printing layer, which P/Invokes winspool. -->
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <!-- Needed to reference the WPF project, so view-model queries can be executed in tests. -->
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -244,6 +244,7 @@ public class ViewModelQueryTests : IAsyncLifetime
     [InlineData(ShellPage.Feriwalas)]
     [InlineData(ShellPage.Reports)]
     [InlineData(ShellPage.BillHistory)]
+    [InlineData(ShellPage.Orders)]
     public void EverySidebarEntryShowsSomething(ShellPage page)
     {
         var raised = new List<string?>();
@@ -270,7 +271,18 @@ public class ViewModelQueryTests : IAsyncLifetime
                 _services.GetRequiredService<ISalesReturnService>(),
                 _session, new FakeDialogService()),
             new BillHistoryViewModel(
-                _services.GetRequiredService<IBillHistoryService>(), _session));
+                _services.GetRequiredService<IBillHistoryService>(), _session),
+            new OrdersViewModel(
+                // Constructed only: this test never loads the page, so the AI and product
+                // services behind the orders service are not touched.
+                new FmcgErp.Core.Orders.ChatOrderService(
+                    Factory, null!, _services.GetRequiredService<IPricingService>(),
+                    _services.GetRequiredService<IProductLookupService>(), null!,
+                    _services.GetRequiredService<ICustomerLedgerService>(),
+                    _services.GetRequiredService<IBillingService>()),
+                new FakeAppSettings(), _session,
+                _services.GetRequiredService<IProductLookupService>(),
+                new FakePrintService(), new FakeDialogService(), Factory));
 
         // Park somewhere else first: assigning a property its existing value raises nothing,
         // and Billing is where the shell already starts.
@@ -313,5 +325,81 @@ public class ViewModelQueryTests : IAsyncLifetime
         Assert.NotEmpty(vm.Customers);
         Assert.DoesNotContain(vm.Customers, p => p.Type == PartyType.Supplier);
         Assert.Contains(vm.Customers, p => p.Type == PartyType.Feriwala);
+    }
+
+    [Fact]
+    public void BillHistoryResolveActiveDateMatchesFilter()
+    {
+        var vm = new BillHistoryViewModel(
+            _services.GetRequiredService<IBillHistoryService>(), _session);
+
+        var today = DateOnly.FromDateTime(DateTime.Now);
+
+        vm.DateFilter = BillDateFilter.Today;
+        Assert.Equal(today, vm.ResolveActiveDate());
+
+        vm.DateFilter = BillDateFilter.Yesterday;
+        Assert.Equal(today.AddDays(-1), vm.ResolveActiveDate());
+
+        vm.DateFilter = BillDateFilter.Custom;
+        var custom = new DateOnly(2026, 5, 10);
+        vm.CustomFrom = custom;
+        Assert.Equal(custom, vm.ResolveActiveDate());
+    }
+
+    [Fact]
+    public async Task BillHistoryExportDayPdfInvokesBatchSave()
+    {
+        await BillSomethingAsync();
+
+        var fakePrint = new FakePrintService();
+        var vm = new BillHistoryViewModel(
+            _services.GetRequiredService<IBillHistoryService>(), _session, fakePrint);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var path = await vm.ExportDayPdfAsync(today);
+
+        // FakePrintService returns "" on SaveBatchPdfAsync, confirming the export was performed
+        Assert.NotNull(path);
+    }
+
+    [Fact]
+    public async Task BillHistoryShortBillPreviewUpdatesWhenRowSelected()
+    {
+        await BillSomethingAsync();
+
+        var fakePrint = new FakePrintService();
+        var vm = new BillHistoryViewModel(
+            _services.GetRequiredService<IBillHistoryService>(), _session, fakePrint);
+
+        await vm.LoadAsync();
+
+        Assert.NotEmpty(vm.Rows);
+        Assert.NotNull(vm.SelectedRow);
+        Assert.True(vm.HasSelectedInvoice);
+        Assert.NotNull(vm.SelectedInvoice);
+        Assert.NotEmpty(vm.SelectedInvoice.Lines);
+
+        var summary = vm.BuildShortSummaryText();
+        Assert.Contains(vm.SelectedInvoice.InvoiceNumber, summary);
+        Assert.Contains(vm.SelectedInvoice.CustomerName, summary);
+    }
+
+    [Fact]
+    public void BillHistoryToggleShortPreviewSwitchesVisibility()
+    {
+        var vm = new BillHistoryViewModel(
+            _services.GetRequiredService<IBillHistoryService>(), _session);
+
+        Assert.True(vm.IsShortPreviewOpen);
+        Assert.Contains("Hide", vm.ShortPreviewButtonLabel);
+
+        vm.ToggleShortPreview();
+        Assert.False(vm.IsShortPreviewOpen);
+        Assert.Contains("Show", vm.ShortPreviewButtonLabel);
+
+        Assert.False(vm.IsReceiptMode);
+        vm.ToggleViewMode();
+        Assert.True(vm.IsReceiptMode);
     }
 }

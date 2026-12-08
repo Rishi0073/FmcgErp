@@ -404,6 +404,7 @@
                               SelectedItem="{Binding ActiveTab.SelectedLine}"
                               AutoGenerateColumns="False" HeadersVisibility="Column"
                               CanUserAddRows="False" CanUserResizeRows="False"
+                              SelectionMode="Single" SelectionUnit="FullRow"
                               BorderThickness="0" Background="Transparent"
                               GridLinesVisibility="Horizontal"
                               HorizontalGridLinesBrush="{DynamicResource App.Border}"
@@ -633,16 +634,16 @@
                                Visibility="{Binding VisualProducts.Count,
                                    Converter={StaticResource ZeroToVisibility}}" />
 
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8">
                         <ItemsControl x:Name="TileHost" ItemsSource="{Binding VisualProducts}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <WrapPanel Orientation="Horizontal" />
+                                    <UniformGrid Columns="3" VerticalAlignment="Top" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Width="150" Height="186" Margin="0,0,10,10"
+                                    <Border Height="176" Margin="4"
                                             CornerRadius="10" Cursor="Hand"
                                             Background="{DynamicResource App.Surface}"
                                             BorderBrush="{DynamicResource App.Border}"
@@ -662,12 +663,12 @@
                                         </Border.Style>
 
                                         <DockPanel>
-                                            <StackPanel DockPanel.Dock="Bottom" Margin="10,0,10,10">
-                                                <TextBlock Text="{Binding Converter={StaticResource ProductNameConverter}}" FontSize="12.5"
+                                            <StackPanel DockPanel.Dock="Bottom" Margin="8,0,8,8">
+                                                <TextBlock Text="{Binding Converter={StaticResource ProductNameConverter}}" FontSize="12"
                                                            FontWeight="SemiBold"
-                                                           TextWrapping="Wrap" MaxHeight="34"
+                                                           TextWrapping="Wrap" MaxHeight="32"
                                                            TextTrimming="CharacterEllipsis" />
-                                                <TextBlock FontSize="13" Margin="0,3,0,0"
+                                                <TextBlock FontSize="12.5" Margin="0,2,0,0"
                                                            Foreground="{DynamicResource App.Accent}"
                                                            FontWeight="SemiBold">
                                                     <TextBlock.Text>
@@ -679,13 +680,12 @@
                                                 </TextBlock>
                                             </StackPanel>
 
-                                            
-                                            <Border Margin="10,10,10,8" CornerRadius="7"
+                                            <Border Margin="8,8,8,6" CornerRadius="7"
                                                     Background="{DynamicResource App.SurfaceSunken}"
                                                     ClipToBounds="True">
                                                 <Grid>
                                                     <TextBlock Text="{Binding Converter={StaticResource ProductNameConverter}}" FontSize="11"
-                                                               Margin="8" TextWrapping="Wrap"
+                                                               Margin="6" TextWrapping="Wrap"
                                                                TextAlignment="Center"
                                                                HorizontalAlignment="Center"
                                                                VerticalAlignment="Center"
@@ -720,11 +720,15 @@
                     <Button Content="Payment" Tag="F8" Style="{StaticResource FKey}" Click="OnShortcutClick" />
                     <Button Content="Save &amp; Print" Tag="F9" Style="{StaticResource FKey}" Click="OnShortcutClick" />
                     <Button Content="New Bill" Tag="F10" Style="{StaticResource FKey}" Click="OnShortcutClick" />
+                    <Button Content="Orders" Tag="F12" Style="{StaticResource FKey}" Click="OnShortcutClick" />
                 </WrapPanel>
 
-                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center"
-                           Style="{StaticResource Muted}" FontSize="11.5"
-                           Text="{Binding ActiveTab.CustomerLabel}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Margin="0,0,15,0"
+                               Text="{Binding ServerIPAddress, StringFormat='POS IP: {0}'}" />
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11.5"
+                               Text="{Binding ActiveTab.CustomerLabel}" />
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

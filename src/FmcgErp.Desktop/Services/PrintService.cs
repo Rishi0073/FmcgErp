@@ -35,6 +35,21 @@ public interface IPrintService
     /// </summary>
     UpiQrDetails? BuildUpiQr(Company company, SalesInvoice invoice, bool? printUpiQr = null);
 
+    /// <summary>
+    /// Prints many bills with one action: a single combined PDF on A4 (so one print dialog for the
+    /// whole stack), or one job to the roll printer with a cut between bills. Returns false when
+    /// nothing could be printed because no roll printer is set.
+    /// </summary>
+    Task<bool> PrintBatchAsync(Company company, IReadOnlyList<SalesInvoice> invoices,
+        CancellationToken ct = default);
+
+    /// <summary>The same batch as one PDF on disk, returning its path.</summary>
+    Task<string> SaveBatchPdfAsync(Company company, IReadOnlyList<SalesInvoice> invoices,
+        CancellationToken ct = default, string? fileName = null);
+
+    /// <summary>Returns the raw PDF bytes of the batch for saving or streaming.</summary>
+    byte[] RenderBatchPdf(Company company, IReadOnlyList<SalesInvoice> invoices);
+
     /// <summary>Prints the credit note for goods brought back.</summary>
     Task<bool> PrintCreditNoteAsync(Company company, SalesReturn salesReturn,
         CancellationToken ct = default);
@@ -162,6 +177,68 @@ public class PrintService : IPrintService
             invoice.InvoiceNumber, printer, (int)paper, copyLabel ?? "customer copy");
         return true;
     }
+
+    public async Task<bool> PrintBatchAsync(Company company, IReadOnlyList<SalesInvoice> invoices,
+        CancellationToken ct = default)
+    {
+        if (invoices.Count == 0) return false;
+
+        if (_settings.Format == PaperFormat.A4)
+        {
+            var path = await SaveBatchPdfAsync(company, invoices, ct);
+            OpenInShell(path);
+            return true;
+        }
+
+        var printer = _settings.ThermalPrinter;
+        if (string.IsNullOrWhiteSpace(printer)) return false;
+
+        var paper = _settings.Format == PaperFormat.Thermal58 ? ThermalPaper.Mm58 : ThermalPaper.Mm80;
+
+        // Built before any await: resolving "follow the counter" is a question only the UI thread
+        // can answer. The drawer stays shut — a stack of bills is not a sale at the till.
+        var bytes = invoices.SelectMany(invoice =>
+        {
+            var lang = LanguageFor(invoice);
+            return ThermalReceiptBuilder.Build(
+                company, invoice, paper, false, null,
+                BuildUpiQr(company, invoice), GetLoc(lang), lang, _textRaster);
+        }).ToArray();
+
+        await Task.Run(() => RawPrinter.Send(printer, bytes), ct);
+
+        Log.Information("Printed {Count} bills in one job to {Printer} ({Paper}mm)",
+            invoices.Count, printer, (int)paper);
+        return true;
+    }
+
+    public async Task<string> SaveBatchPdfAsync(Company company, IReadOnlyList<SalesInvoice> invoices,
+        CancellationToken ct = default, string? fileName = null)
+    {
+        var folder = _settings.Get(SettingKeys.PdfFolder);
+        if (string.IsNullOrWhiteSpace(folder))
+            folder = Path.Combine(DbPaths.DataDirectory, "Invoices");
+
+        var items = invoices.Select(invoice =>
+        {
+            var lang = LanguageFor(invoice);
+            return new InvoicePrintItem(invoice, BuildUpiQr(company, invoice), GetLoc(lang), lang);
+        }).ToList();
+
+        return await Task.Run(() => _pdf.SaveBatchToFile(company, items, folder, fileName), ct);
+    }
+
+    public byte[] RenderBatchPdf(Company company, IReadOnlyList<SalesInvoice> invoices)
+    {
+        var items = invoices.Select(invoice =>
+        {
+            var lang = LanguageFor(invoice);
+            return new InvoicePrintItem(invoice, BuildUpiQr(company, invoice), GetLoc(lang), lang);
+        }).ToList();
+
+        return _pdf.RenderBatch(company, items);
+    }
+
 
     public async Task<bool> PrintCreditNoteAsync(Company company, SalesReturn salesReturn,
         CancellationToken ct = default)

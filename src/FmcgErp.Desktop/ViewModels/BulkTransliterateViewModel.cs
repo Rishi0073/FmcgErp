@@ -27,15 +27,15 @@ public partial class TransliterateRow : ObservableObject
 
     public string StatusText => IsApproved ? "Approved" : IsRejected ? "Rejected" : "Pending";
 
-    public TransliterateRow(int productId, string englishName, string existingTamil, string existingHindi)
+    public TransliterateRow(int productId, string englishName, string existingTamil, string existingHindi, string suggestedTamil, string suggestedHindi)
     {
         ProductId = productId;
         EnglishName = englishName;
         HasExistingTamil = !string.IsNullOrWhiteSpace(existingTamil);
         HasExistingHindi = !string.IsNullOrWhiteSpace(existingHindi);
 
-        TamilName = HasExistingTamil ? existingTamil : OfflineLanguagePack.Transliterate(englishName, DisplayLanguage.Tamil);
-        HindiName = HasExistingHindi ? existingHindi : OfflineLanguagePack.Transliterate(englishName, DisplayLanguage.Hindi);
+        TamilName = HasExistingTamil ? existingTamil : suggestedTamil;
+        HindiName = HasExistingHindi ? existingHindi : suggestedHindi;
 
         IsApproved = true;
     }
@@ -49,6 +49,7 @@ public partial class BulkTransliterateViewModel : ObservableObject
     public ObservableCollection<TransliterateRow> Rows { get; } = new();
 
     [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private string _loadingText = "Loading...";
 
     public BulkTransliterateViewModel(IDbContextFactory<AppDbContext> dbFactory, ISessionService session)
     {
@@ -62,6 +63,7 @@ public partial class BulkTransliterateViewModel : ObservableObject
         if (_session.CompanyId == 0) return;
 
         IsBusy = true;
+        LoadingText = "Fetching products...";
         try
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
@@ -73,9 +75,36 @@ public partial class BulkTransliterateViewModel : ObservableObject
                 .ToListAsync();
 
             Rows.Clear();
-            foreach (var p in products)
+            
+            int processed = 0;
+            using var semaphore = new SemaphoreSlim(2); // Max 2 concurrent requests to avoid rate limiting
+            var tasks = products.Select(async p =>
             {
-                Rows.Add(new TransliterateRow(p.Id, p.Name, p.NameTamil ?? "", p.NameHindi ?? ""));
+                await semaphore.WaitAsync();
+                try
+                {
+                    await Task.Delay(150); // Small delay to avoid API block
+                    
+                    string existingTamil = p.NameTamil ?? "";
+                    string existingHindi = p.NameHindi ?? "";
+                    
+                    string suggestedTamil = string.IsNullOrWhiteSpace(existingTamil) ? await OnlineTransliterationService.TransliterateAsync(p.Name, DisplayLanguage.Tamil) : existingTamil;
+                    string suggestedHindi = string.IsNullOrWhiteSpace(existingHindi) ? await OnlineTransliterationService.TransliterateAsync(p.Name, DisplayLanguage.Hindi) : existingHindi;
+                    
+                    return new TransliterateRow(p.Id, p.Name, existingTamil, existingHindi, suggestedTamil, suggestedHindi);
+                }
+                finally
+                {
+                    semaphore.Release();
+                    var count = System.Threading.Interlocked.Increment(ref processed);
+                    LoadingText = $"Translating... ({count} / {products.Count})";
+                }
+            });
+            
+            var generatedRows = await Task.WhenAll(tasks);
+            foreach (var row in generatedRows)
+            {
+                Rows.Add(row);
             }
         }
         finally

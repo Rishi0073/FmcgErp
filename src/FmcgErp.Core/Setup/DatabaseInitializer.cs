@@ -106,7 +106,7 @@ public class DatabaseInitializer : IDatabaseInitializer
         var brandNames = new[]
         {
             "Balaji", "Lays", "Kurkure", "Bingo", "Doritos", "Parle",
-            "Britannia", "Cadbury", "Nestle", "Haldiram", "Local",
+            "Britannia", "Cadbury", "Nestle", "Haldiram", "Local", "Sobisco",
         };
         var brands = brandNames
             .Select(n => new Brand { CompanyId = company.Id, Name = n })
@@ -223,5 +223,11 @@ public class DatabaseInitializer : IDatabaseInitializer
         new("FAR-SEV-KG", "Loose Sev Farsan", "Local", "Farsan", "KG", "8901234500264", "2106", 5m, 180m, 260m, 220m, 235m),
         new("FAR-CHI-KG", "Loose Chivda Farsan", "Local", "Farsan", "KG", "8901234500271", "2106", 5m, 170m, 250m, 210m, 225m),
         new("FAR-GAT-KG", "Loose Gathiya Farsan", "Local", "Farsan", "KG", "8901234500288", "2106", 5m, 175m, 255m, 215m, 230m),
+        new("SOB-MAR-LGT", "Sobisco Marie Light Biscuit", "Sobisco", "Biscuits", "PKT", "8906001230011", "1905", 5m, 28m, 40m, 34m, 36m),
+        new("SOB-SWT-200", "Sobisco Sweet & Salt 200g", "Sobisco", "Biscuits", "PKT", "8906001230028", "1905", 5m, 20m, 30m, 25m, 27m),
+        new("SOB-RSK-200", "Sobisco Premium Elaichi Rusk 200g", "Sobisco", "Biscuits", "PKT", "8906001230035", "1905", 5m, 22m, 35m, 28m, 30m),
+        new("SOB-GLU-100", "Sobisco Glucose Power 100g", "Sobisco", "Biscuits", "PKT", "8906001230042", "1905", 5m, 7m, 10m, 8.5m, 9m),
+        new("SOB-CHK-120", "Sobisco Choco Delite Biscuits 120g", "Sobisco", "Biscuits", "PKT", "8906001230059", "1905", 5m, 18m, 25m, 21m, 23m),
+        new("SOB-MAR-CTN", "Sobisco Marie Light Case (24 Pkt)", "Sobisco", "Biscuits", "CTN", "8906001230066", "1905", 5m, 650m, 960m, 810m, 850m),
     ];
 }

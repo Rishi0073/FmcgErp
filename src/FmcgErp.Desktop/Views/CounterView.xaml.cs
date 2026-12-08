@@ -1,3 +1,4 @@
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -23,6 +24,10 @@ namespace FmcgErp.Desktop.Views;
 /// </summary>
 public partial class CounterView : UserControl
 {
+    private readonly StringBuilder _scannerBuffer = new();
+    private DateTime _lastScannerKeystroke = DateTime.MinValue;
+    private const int ScannerMaxIntervalMs = 65;
+
     public CounterView()
     {
         InitializeComponent();
@@ -40,7 +45,22 @@ public partial class CounterView : UserControl
             FocusInitialTarget();
         };
 
+        PreviewTextInput += OnPreviewTextInput;
         PreviewKeyDown += OnPreviewKeyDown;
+    }
+
+    private void OnPreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.Text)) return;
+
+        var now = DateTime.UtcNow;
+        if ((now - _lastScannerKeystroke).TotalMilliseconds > ScannerMaxIntervalMs)
+        {
+            _scannerBuffer.Clear();
+        }
+
+        _lastScannerKeystroke = now;
+        _scannerBuffer.Append(e.Text);
     }
 
     private BillingViewModel? Vm => DataContext as BillingViewModel;
@@ -96,9 +116,27 @@ public partial class CounterView : UserControl
         e.Handled = true;
 
         var code = BarcodeBox.Text.Trim();
+        BarcodeBox.Clear();
+        await ProcessScannedBarcodeAsync(code);
+    }
+
+    private async Task ProcessScannedBarcodeAsync(string code)
+    {
+        if (Vm is null) return;
+
+        code = code.Trim();
         if (code.Length == 0) return;
 
+        // Support multiplier shorthand like "2*89010300..."
         var quantity = ParseQuantity();
+        var star = code.IndexOf('*');
+        if (star > 0 && decimal.TryParse(code[..star], out var typed) && typed > 0m)
+        {
+            quantity = typed;
+            code = code[(star + 1)..].Trim();
+        }
+
+        if (code.Length == 0) return;
 
         var lookup = App.Services.GetRequiredService<IProductLookupService>();
         var session = App.Services.GetRequiredService<ISessionService>();
@@ -108,7 +146,19 @@ public partial class CounterView : UserControl
 
         if (product is not null)
         {
-            Vm.AddProduct(product, product.QuantityPerScan * quantity);
+            Vm.AddProduct(product, product.QuantityPerScan * quantity, BillLineOrigin.Barcode);
+            ResetQuantity();
+            ArmScanner();
+            return;
+        }
+
+        // Try single search match if not found by exact barcode
+        var results = await lookup.SearchAsync(
+            session.CompanyId, session.WarehouseId, code, 30);
+
+        if (results.Count == 1)
+        {
+            Vm.AddProduct(results[0], quantity, BillLineOrigin.Barcode);
             ResetQuantity();
             ArmScanner();
             return;
@@ -144,6 +194,19 @@ public partial class CounterView : UserControl
         {
             case Key.Enter:
                 e.Handled = true;
+                var text = SearchBox.Text.Trim();
+
+                // Quick Sale shorthand: e.g. "300 2" -> price 300, quantity 2
+                if (BillingViewModel.TryParseQuickSale(text, out var qsPrice, out var qsQty))
+                {
+                    Vm.AddQuickSaleDirect(qsPrice, qsQty);
+                    ResetQuantity();
+                    Vm.ScanText = "";
+                    Vm.CloseSearchCommand.Execute(null);
+                    ArmScanner();
+                    return;
+                }
+
                 if (Vm.SearchResults.Count > 0)
                 {
                     Vm.AddProduct(
@@ -212,6 +275,12 @@ public partial class CounterView : UserControl
     private async void OnLineSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Vm is null || !IsLoaded) return;
+
+        if (LinesGrid.SelectedItem != null)
+        {
+            LinesGrid.ScrollIntoView(LinesGrid.SelectedItem);
+        }
+
         await Vm.RefreshLastSoldPriceAsync(App.Services.GetRequiredService<ISalesHistoryService>());
     }
 
@@ -428,6 +497,62 @@ public partial class CounterView : UserControl
     {
         if (Vm is null) return;
 
+        if (e.Key == Key.PageUp || e.Key == Key.PageDown)
+        {
+            if (!IsEditingTextField())
+            {
+                e.Handled = true;
+                MoveSelection(e.Key == Key.PageUp ? -1 : 1);
+                return;
+            }
+        }
+
+        if (e.Key == Key.Delete)
+        {
+            if (!IsEditingTextField() && Vm.ActiveTab?.SelectedLine != null)
+            {
+                e.Handled = true;
+                if (MessageBox.Show(Window.GetWindow(this),
+                        "Remove this item?", "Remove Item", 
+                        MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK)
+                {
+                    Vm.ActiveTab.Remove(Vm.ActiveTab.SelectedLine);
+                }
+                return;
+            }
+        }
+
+        if (e.Key == Key.Enter || e.Key == Key.Return)
+        {
+            var now = DateTime.UtcNow;
+            var isFastScan = _scannerBuffer.Length >= 3 &&
+                             (now - _lastScannerKeystroke).TotalMilliseconds <= 180;
+
+            if (isFastScan)
+            {
+                var scannedBarcode = _scannerBuffer.ToString().Trim();
+                _scannerBuffer.Clear();
+
+                e.Handled = true;
+
+                // Clear any scanner noise from SearchBox or QtyBox
+                if (SearchBox.IsFocused)
+                {
+                    Vm.CloseSearchCommand.Execute(null);
+                    Vm.ScanText = "";
+                }
+                else if (QtyBox.IsFocused && QtyBox.Text.Length > 2)
+                {
+                    ResetQuantity();
+                }
+
+                await ProcessScannedBarcodeAsync(scannedBarcode);
+                return;
+            }
+
+            _scannerBuffer.Clear();
+        }
+
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
             switch (e.Key)
@@ -462,6 +587,7 @@ public partial class CounterView : UserControl
             case Key.F8:
             case Key.F9:
             case Key.F10:
+            case Key.F12:
                 e.Handled = true;
                 await RunShortcutAsync(e.Key.ToString());
                 break;
@@ -519,7 +645,40 @@ public partial class CounterView : UserControl
                 Vm.NewBillCommand.Execute(null);
                 ArmScanner();
                 break;
+
+            case "F12":
+                // Order Chat is now the Orders workspace: many orders, each saved and confirmed on its own.
+                await App.Services.GetRequiredService<ShellViewModel>().NavigateAsync(ShellPage.Orders);
+                break;
         }
+    }
+
+    private bool IsEditingTextField()
+    {
+        var focused = Keyboard.FocusedElement as FrameworkElement;
+        if (focused is TextBox txt)
+        {
+            if (txt == BarcodeBox) return false;
+            return true;
+        }
+        return false;
+    }
+
+    private void MoveSelection(int delta)
+    {
+        if (Vm?.ActiveTab == null || Vm.ActiveTab.Lines.Count == 0) return;
+
+        var lines = Vm.ActiveTab.Lines;
+        var current = Vm.ActiveTab.SelectedLine;
+        int index = current != null ? lines.IndexOf(current) : -1;
+        
+        if (index < 0 && delta > 0) index = -1;
+        if (index < 0 && delta < 0) index = lines.Count;
+        
+        index += delta;
+        index = Math.Clamp(index, 0, lines.Count - 1);
+        
+        Vm.ActiveTab.SelectedLine = lines[index];
     }
 
     private void OpenQuickSale()

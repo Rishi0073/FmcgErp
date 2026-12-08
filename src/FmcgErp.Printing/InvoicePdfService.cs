@@ -6,8 +6,21 @@ using QuestPDF.Infrastructure;
 
 namespace FmcgErp.Printing;
 
+/// <summary>One bill within a batch, with the language and QR it should print with.</summary>
+public sealed record InvoicePrintItem(
+    SalesInvoice Invoice, UpiQrDetails? UpiQr, Func<string, string> Loc, string? LanguageCode);
+
 public interface IInvoicePdfService
 {
+    /// <summary>
+    /// Many bills in one PDF, each starting on its own page and numbered from 1 — so a whole
+    /// stack comes out of one print dialog instead of one per bill.
+    /// </summary>
+    byte[] RenderBatch(Company company, IReadOnlyList<InvoicePrintItem> items);
+
+    string SaveBatchToFile(Company company, IReadOnlyList<InvoicePrintItem> items, string directory,
+        string? fileName = null);
+
     byte[] Render(Company company, SalesInvoice invoice, UpiQrDetails? upiQr = null,
         Func<string, string>? loc = null, string? languageCode = null);
 
@@ -82,6 +95,21 @@ public class InvoicePdfService : IInvoicePdfService
         return path;
     }
 
+    public byte[] RenderBatch(Company company, IReadOnlyList<InvoicePrintItem> items) =>
+        BuildBatch(company, items).GeneratePdf();
+
+    public string SaveBatchToFile(Company company, IReadOnlyList<InvoicePrintItem> items, string directory,
+        string? fileName = null)
+    {
+        Directory.CreateDirectory(directory);
+        var name = string.IsNullOrWhiteSpace(fileName) ? $"Orders-{DateTime.Now:yyyyMMdd-HHmmss}.pdf" : fileName;
+        if (!name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) name += ".pdf";
+        var path = Path.Combine(directory, name);
+        File.WriteAllBytes(path, RenderBatch(company, items));
+        return path;
+    }
+
+
     public IReadOnlyList<byte[]> RenderPreviewImages(Company company, SalesInvoice invoice,
         UpiQrDetails? upiQr = null, Func<string, string>? loc = null, string? languageCode = null) =>
         Build(company, invoice, upiQr, loc ?? PrintStrings.English, languageCode)
@@ -90,22 +118,39 @@ public class InvoicePdfService : IInvoicePdfService
 
     private static IDocument Build(Company company, SalesInvoice invoice, UpiQrDetails? upiQr,
         Func<string, string> loc, string? languageCode) =>
+        Compose(company, new[] { new InvoicePrintItem(invoice, upiQr, loc, languageCode) },
+            numberWithinBill: false);
+
+    private static IDocument BuildBatch(Company company, IReadOnlyList<InvoicePrintItem> items) =>
+        Compose(company, items, numberWithinBill: true);
+
+    private static IDocument Compose(Company company, IReadOnlyList<InvoicePrintItem> items,
+        bool numberWithinBill) =>
         Document.Create(doc =>
         {
-            doc.Page(page =>
+            for (var i = 0; i < items.Count; i++)
             {
-                page.Size(PageSizes.A4);
-                page.Margin(1.2f, Unit.Centimetre);
+                var item = items[i];
+                var section = numberWithinBill ? $"bill-{i}" : null;
 
-                // Calibri still sets the look of the page; Nirmala UI stands behind it purely to
-                // supply the glyphs Calibri has never had. Latin text is untouched by this.
-                page.DefaultTextStyle(t => t.FontSize(9).FontFamily(Fonts.Calibri, IndicFont));
+                doc.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(1.2f, Unit.Centimetre);
 
-                page.Header().Element(c => Header(c, company, invoice, loc));
-                page.Content().Element(
-                    c => Content(c, invoice, company.IsGstEnabled, loc, languageCode, upiQr));
-                page.Footer().Element(c => Footer(c, company, invoice, loc));
-            });
+                    // Calibri still sets the look of the page; Nirmala UI stands behind it purely to
+                    // supply the glyphs Calibri has never had. Latin text is untouched by this.
+                    page.DefaultTextStyle(t => t.FontSize(9).FontFamily(Fonts.Calibri, IndicFont));
+
+                    page.Header().Element(c => Header(c, company, item.Invoice, item.Loc));
+
+                    var content = section is null ? page.Content() : page.Content().Section(section);
+                    content.Element(c => Content(
+                        c, item.Invoice, company.IsGstEnabled, item.Loc, item.LanguageCode, item.UpiQr));
+
+                    page.Footer().Element(c => Footer(c, company, item.Invoice, item.Loc, section));
+                });
+            }
         });
 
     private static void Header(IContainer container, Company company, SalesInvoice invoice, Func<string, string> loc)
@@ -136,7 +181,7 @@ public class InvoicePdfService : IInvoicePdfService
 
                     if (!string.IsNullOrWhiteSpace(company.Phone))
                         c.Item().Text($"{loc("Print_Phone")}: {company.Phone}");
-                    if (company.IsGstEnabled && !string.IsNullOrWhiteSpace(company.Gstin))
+                    if (!string.IsNullOrWhiteSpace(company.Gstin))
                         c.Item().Text($"{loc("Print_Gstin")}: {company.Gstin}").Bold();
                     c.Item().Text($"{loc("Print_State")}: {company.StateName} ({company.StateCode})");
                 });
@@ -306,7 +351,8 @@ public class InvoicePdfService : IInvoicePdfService
         });
     }
 
-    private static void Footer(IContainer container, Company company, SalesInvoice invoice, Func<string, string> loc)
+    private static void Footer(IContainer container, Company company, SalesInvoice invoice, Func<string, string> loc,
+        string? section = null)
     {
         container.Column(col =>
         {
@@ -331,9 +377,12 @@ public class InvoicePdfService : IInvoicePdfService
 
             col.Item().AlignCenter().Text(t =>
             {
-                t.CurrentPageNumber().FontSize(7);
+                // In a batch each bill counts its own pages, so bill 2 starts again at 1 / n.
+                if (section is null) t.CurrentPageNumber().FontSize(7);
+                else t.PageNumberWithinSection(section).FontSize(7);
                 t.Span(" / ").FontSize(7);
-                t.TotalPages().FontSize(7);
+                if (section is null) t.TotalPages().FontSize(7);
+                else t.TotalPagesWithinSection(section).FontSize(7);
             });
         });
     }

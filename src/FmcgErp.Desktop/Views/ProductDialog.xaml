@@ -49,19 +49,21 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="NameBox" Grid.Column="0" />
-                            <Button Grid.Column="1" Content="{Binding [Product_AITransliterate], Source={x:Static l10n:Tr.Instance}}" 
+                            <Button x:Name="AITransliterateButton" Grid.Column="1" Content="{Binding [Product_AITransliterate], Source={x:Static l10n:Tr.Instance}}" 
                                     Margin="8,0,0,0" Padding="12,0" Style="{StaticResource GhostButton}"
                                     Foreground="{DynamicResource App.Accent}"
                                     Click="OnAITransliterateClick" />
                         </Grid>
 
-                        <TextBlock Text="{Binding [Product_NameTamil], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FieldLabel}"
-                                   Margin="0,0,0,4" />
-                        <TextBox x:Name="NameTamilBox" Margin="0,0,0,12" />
+                        <Grid Margin="0,0,0,16">
+                            <TextBlock Text="{Binding [Product_NameTamil], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="NameTamilBox" Margin="0,22,0,0" FontFamily="Segoe UI, Latha, Arial Unicode MS" TextChanged="OnTransliterationTextChanged" />
+                        </Grid>
 
-                        <TextBlock Text="{Binding [Product_NameHindi], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FieldLabel}"
-                                   Margin="0,0,0,4" />
-                        <TextBox x:Name="NameHindiBox" Margin="0,0,0,12" />
+                        <Grid Margin="0,0,0,16">
+                            <TextBlock Text="{Binding [Product_NameHindi], Source={x:Static l10n:Tr.Instance}}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="NameHindiBox" Margin="0,22,0,0" FontFamily="Segoe UI, Mangal, Arial Unicode MS" TextChanged="OnTransliterationTextChanged" />
+                        </Grid>
 
                         <TextBlock Text="{Binding [Product_InternalSearchNumber], Source={x:Static l10n:Tr.Instance}}"
                                    Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />

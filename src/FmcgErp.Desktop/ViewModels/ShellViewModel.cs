@@ -9,6 +9,7 @@ public enum ShellPage
     Dashboard,
     Billing,
     BillHistory,
+    Orders,
     Customers,
     Finance,
     Feriwalas,
@@ -31,7 +32,8 @@ public partial class ShellViewModel : ObservableObject
         SettingsViewModel settings,
         CustomersViewModel customers,
         FinanceViewModel finance,
-        BillHistoryViewModel billHistory)
+        BillHistoryViewModel billHistory,
+        OrdersViewModel orders)
     {
         _theme = theme;
         _session = session;
@@ -43,6 +45,7 @@ public partial class ShellViewModel : ObservableObject
         Customers = customers;
         Finance = finance;
         BillHistory = billHistory;
+        Orders = orders;
     }
 
     public BillingViewModel Billing { get; }
@@ -52,6 +55,7 @@ public partial class ShellViewModel : ObservableObject
     public CustomersViewModel Customers { get; }
     public FinanceViewModel Finance { get; }
     public BillHistoryViewModel BillHistory { get; }
+    public OrdersViewModel Orders { get; }
 
     // Billing opens first: it is what the app is for.
     [ObservableProperty] private ShellPage _currentPage = ShellPage.Billing;
@@ -75,6 +79,7 @@ public partial class ShellViewModel : ObservableObject
 
     public bool IsFinance => CurrentPage == ShellPage.Finance;
     public bool IsBillHistory => CurrentPage == ShellPage.BillHistory;
+    public bool IsOrders => CurrentPage == ShellPage.Orders;
 
     /// <summary>True for the sections that are still to be built, which show a placeholder.</summary>
     public bool IsPlaceholder =>
@@ -111,6 +116,7 @@ public partial class ShellViewModel : ObservableObject
         if (page == ShellPage.Customers) await Customers.LoadAsync();
         if (page == ShellPage.Finance) await Finance.LoadAsync();
         if (page == ShellPage.BillHistory) await BillHistory.LoadAsync();
+        if (page == ShellPage.Orders) await Orders.LoadAsync();
     }
 
     partial void OnCurrentPageChanged(ShellPage value)

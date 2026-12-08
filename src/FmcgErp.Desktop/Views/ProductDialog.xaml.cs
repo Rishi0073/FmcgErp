@@ -673,11 +673,26 @@ public partial class ProductDialog : Window
             return;
         }
 
+        if (!string.IsNullOrWhiteSpace(NameTamilBox.Text) || !string.IsNullOrWhiteSpace(NameHindiBox.Text))
+        {
+            var confirm = MessageBox.Show("Existing approved transliteration will be replaced. Continue?", "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (confirm != MessageBoxResult.Yes)
+                return;
+        }
+
         var dialog = new TransliterateReviewDialog(englishName) { Owner = this };
         if (dialog.ShowDialog() == true)
         {
             NameTamilBox.Text = dialog.TamilText;
             NameHindiBox.Text = dialog.HindiText;
         }
+    }
+
+    private void OnTransliterationTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (AITransliterateButton == null) return;
+        
+        bool hasTransliteration = !string.IsNullOrWhiteSpace(NameTamilBox.Text) || !string.IsNullOrWhiteSpace(NameHindiBox.Text);
+        AITransliterateButton.Content = hasTransliteration ? "Re-Transliterate" : Tr.Get("Product_AITransliterate");
     }
 }

@@ -2,6 +2,8 @@ using System.IO;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
+using FmcgErp.Core.Ai;
+using FmcgErp.Core.Orders;
 using FmcgErp.Core.Billing;
 using FmcgErp.Core.Catalog;
 using FmcgErp.Core.Finance;
@@ -98,6 +100,7 @@ public partial class App : Application
         await BackupOnceTodayAsync();
 
         _host.Services.GetRequiredService<IThemeService>().Apply(AppTheme.Light);
+        _host.Services.GetRequiredService<WifiBillingServer>();
 
         var login = _host.Services.GetRequiredService<LoginWindow>();
         login.Show();
@@ -162,12 +165,17 @@ public partial class App : Application
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
         services.AddSingleton<ICompanyService, CompanyService>();
         services.AddSingleton<IBackupService, BackupService>();
+        services.AddSingleton<IOrderChatService>(_ => new OrderChatService());
+        services.AddSingleton<IChatOrderService, ChatOrderService>();
 
         services.AddSingleton<IInvoicePdfService, InvoicePdfService>();
         services.AddSingleton<IPrintService, PrintService>();
         services.AddSingleton<IUpiQrService, UpiQrService>();
 
         services.AddTransient<LoginViewModel>();
+
+        // Wi-Fi (Remote Billing)
+        services.AddSingleton<WifiBillingServer>();
 
         // One shell, one of each page. Singletons because screens hand work to each other —
         // repeating a bill from Customers has to land on the till the user is actually looking
@@ -180,6 +188,7 @@ public partial class App : Application
         services.AddSingleton<CustomersViewModel>();
         services.AddSingleton<FinanceViewModel>();
         services.AddSingleton<BillHistoryViewModel>();
+        services.AddSingleton<OrdersViewModel>();
 
         services.AddTransient<BulkTransliterateViewModel>();
 

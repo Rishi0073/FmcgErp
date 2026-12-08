@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="FmcgErp.Companion.Views.OrderChatPage"
+             Title="Order Chat (AI) — Sobisco">
+
+    <Grid RowDefinitions="Auto, Auto, *, Auto" Padding="12" RowSpacing="10">
+
+        <!-- Top Header & AI Settings Expander -->
+        <Frame Grid.Row="0" Padding="12" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1E293B}" CornerRadius="10" HasShadow="True">
+            <VerticalStackLayout Spacing="8">
+                <!-- Title & Action Buttons -->
+                <Grid ColumnDefinitions="*, Auto, Auto">
+                    <VerticalStackLayout Grid.Column="0" VerticalOptions="Center">
+                        <Label Text="Orders Workspace" FontAttributes="Bold" FontSize="16" VerticalTextAlignment="Center" />
+                        <Label x:Name="OrderStatsLabel" Text="0 orders · 0 draft · 0 ready" FontSize="11" TextColor="#64748B" VerticalTextAlignment="Center" />
+                    </VerticalStackLayout>
+
+                    <Button Grid.Column="1" Text="📋 Paste Multi" Clicked="OnPasteMultiOrderClicked" HeightRequest="36" Padding="10,0" Margin="0,0,6,0" BackgroundColor="#2563EB" TextColor="White" FontSize="11.5" FontAttributes="Bold" CornerRadius="6" VerticalOptions="Center" />
+                    <Button Grid.Column="2" Text="⚡ Process AI" Clicked="OnProcessAllDraftsClicked" HeightRequest="36" Padding="10,0" BackgroundColor="#7C3AED" TextColor="White" FontSize="11.5" FontAttributes="Bold" CornerRadius="6" VerticalOptions="Center" />
+                </Grid>
+
+                <!-- Collapsible AI Settings Section -->
+                <Frame Padding="10,8" BackgroundColor="{AppThemeBinding Light=#EEF2F6, Dark=#2A3441}" CornerRadius="8" BorderColor="{AppThemeBinding Light=#E2E8F0, Dark=#334155}">
+                    <VerticalStackLayout Spacing="6">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <Label Text="⚙ AI Settings (OpenAI / OpenRouter / KiraAI)" FontAttributes="Bold" FontSize="12" VerticalOptions="Center" VerticalTextAlignment="Center" />
+                            <Button Grid.Column="1" x:Name="ToggleAiSettingsBtn" Text="Expand" Clicked="OnToggleAiSettingsClicked" HeightRequest="28" Padding="10,0" FontSize="11" CornerRadius="4" VerticalOptions="Center" />
+                        </Grid>
+
+                        <VerticalStackLayout x:Name="AiSettingsPanel" IsVisible="False" Spacing="6">
+                            <Entry x:Name="AiEndpointEntry" Placeholder="AI Base URL (e.g. https://openrouter.ai/api/v1)" FontSize="12" HeightRequest="36" VerticalTextAlignment="Center" />
+                            <Grid ColumnDefinitions="*, *" ColumnSpacing="6">
+                                <Entry Grid.Column="0" x:Name="AiKeyEntry" Placeholder="API Key (sk-...)" IsPassword="True" FontSize="12" HeightRequest="36" VerticalTextAlignment="Center" />
+                                <Entry Grid.Column="1" x:Name="AiModelEntry" Placeholder="Model (e.g. meta-llama/llama-3.2-3b-instruct:free)" FontSize="12" HeightRequest="36" VerticalTextAlignment="Center" />
+                            </Grid>
+                            <Button Text="Save AI Settings" Clicked="OnSaveAiSettingsClicked" HeightRequest="36" BackgroundColor="#059669" TextColor="White" FontSize="12" FontAttributes="Bold" CornerRadius="6" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Frame>
+            </VerticalStackLayout>
+        </Frame>
+
+        <!-- Filter Pills & Search -->
+        <Grid Grid.Row="1" RowDefinitions="Auto, Auto" RowSpacing="6">
+            <SearchBar Grid.Row="0" x:Name="SearchBox" Placeholder="Search shop, phone, or item..." TextChanged="OnSearchTextChanged" HeightRequest="40" FontSize="13" VerticalTextAlignment="Center" />
+
+            <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout Spacing="6">
+                    <Button x:Name="FilterAllBtn" Text="All (0)" Clicked="OnFilterClicked" CommandParameter="All" HeightRequest="32" Padding="12,0" CornerRadius="16" BackgroundColor="#1E293B" TextColor="White" FontSize="11" FontAttributes="Bold" />
+                    <Button x:Name="FilterDraftBtn" Text="Draft (0)" Clicked="OnFilterClicked" CommandParameter="Draft" HeightRequest="32" Padding="12,0" CornerRadius="16" BackgroundColor="#E2E8F0" TextColor="#334155" FontSize="11" />
+                    <Button x:Name="FilterReviewBtn" Text="Needs Review (0)" Clicked="OnFilterClicked" CommandParameter="NeedsReview" HeightRequest="32" Padding="12,0" CornerRadius="16" BackgroundColor="#E2E8F0" TextColor="#334155" FontSize="11" />
+                    <Button x:Name="FilterReadyBtn" Text="Ready (0)" Clicked="OnFilterClicked" CommandParameter="ReadyToConfirm" HeightRequest="32" Padding="12,0" CornerRadius="16" BackgroundColor="#E2E8F0" TextColor="#334155" FontSize="11" />
+                    <Button x:Name="FilterConfirmedBtn" Text="Confirmed (0)" Clicked="OnFilterClicked" CommandParameter="Confirmed" HeightRequest="32" Padding="12,0" CornerRadius="16" BackgroundColor="#E2E8F0" TextColor="#334155" FontSize="11" />
+                    <Button Text="+ New Order" Clicked="OnNewSingleOrderClicked" HeightRequest="32" Padding="12,0" CornerRadius="16" BackgroundColor="#10B981" TextColor="White" FontSize="11" FontAttributes="Bold" />
+                </HorizontalStackLayout>
+            </ScrollView>
+        </Grid>
+
+        <!-- Order Cards List -->
+        <CollectionView Grid.Row="2" x:Name="OrdersListView">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="10" Padding="20">
+                    <Label Text="No orders found" FontAttributes="Bold" FontSize="16" HorizontalOptions="Center" TextColor="#64748B" />
+                    <Label Text="Tap 'Paste Multi' to paste WhatsApp orders from multiple shops or '+ New Order'." FontSize="12" HorizontalOptions="Center" TextColor="#94A3B8" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Frame Margin="0,3" Padding="12,10" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}" CornerRadius="8" BorderColor="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" HasShadow="True">
+                        <VerticalStackLayout Spacing="6">
+                            <!-- Order Header -->
+                            <Grid ColumnDefinitions="Auto, *, Auto, Auto" ColumnSpacing="8">
+                                <Label Grid.Column="0" Text="{Binding Number, StringFormat='#{0}'}" FontAttributes="Bold" FontSize="14" VerticalOptions="Center" VerticalTextAlignment="Center" TextColor="#2563EB" />
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                                    <Label Text="{Binding CustomerName}" FontAttributes="Bold" FontSize="13" LineBreakMode="TailTruncation" VerticalTextAlignment="Center" />
+                                    <Label Text="{Binding CustomerPhone}" FontSize="11" TextColor="#64748B" IsVisible="{Binding CustomerPhone, Converter={x:Null}}" VerticalTextAlignment="Center" />
+                                </VerticalStackLayout>
+                                <Frame Grid.Column="2" Padding="6,2" CornerRadius="4" BackgroundColor="{Binding StatusColor}" VerticalOptions="Center" HasShadow="False">
+                                    <Label Text="{Binding StatusText}" TextColor="White" FontSize="10" FontAttributes="Bold" VerticalTextAlignment="Center" />
+                                </Frame>
+                                <CheckBox Grid.Column="3" IsChecked="{Binding IsChecked}" VerticalOptions="Center" />
+                            </Grid>
+
+                            <!-- Items Summary or Lines Preview -->
+                            <Label Text="{Binding RawText}" MaxLines="2" LineBreakMode="TailTruncation" FontSize="11" TextColor="#64748B" />
+
+                            <Grid ColumnDefinitions="*, Auto" Margin="0,2,0,0">
+                                <Label Text="{Binding ItemCount, StringFormat='{0} items'}" FontSize="11" TextColor="#64748B" VerticalOptions="Center" VerticalTextAlignment="Center" />
+                                <Label Grid.Column="1" Text="{Binding TotalAmount, StringFormat='Total: ₹{0:0.##}'}" FontAttributes="Bold" FontSize="13" TextColor="#16A34A" VerticalOptions="Center" VerticalTextAlignment="Center" />
+                            </Grid>
+
+                            <!-- Actions Row -->
+                            <Grid ColumnDefinitions="*, *, *" ColumnSpacing="6" Margin="0,4,0,0">
+                                <Button Grid.Column="0" Text="🔍 Review/AI" Clicked="OnReviewOrderClicked" CommandParameter="{Binding .}" HeightRequest="36" FontSize="11" BackgroundColor="#475569" TextColor="White" Padding="4,0" CornerRadius="6" />
+                                <Button Grid.Column="1" Text="📲 Send to PC" Clicked="OnSendOrderToPcClicked" CommandParameter="{Binding .}" HeightRequest="36" FontSize="11" BackgroundColor="#1E40AF" TextColor="White" Padding="4,0" CornerRadius="6" />
+                                <Button Grid.Column="2" Text="🖨️ Bill &amp; Print" Clicked="OnPrintOrderClicked" CommandParameter="{Binding .}" HeightRequest="36" FontSize="11" BackgroundColor="#15803D" TextColor="White" Padding="4,0" CornerRadius="6" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Frame>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Bottom Batch Actions -->
+        <Frame Grid.Row="3" Padding="8" BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#0F172A}" CornerRadius="8" BorderColor="{AppThemeBinding Light=#E2E8F0, Dark=#334155}">
+            <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="6">
+                <Button Grid.Column="0" Text="Select All" Clicked="OnSelectAllOrdersClicked" HeightRequest="38" FontSize="12" BackgroundColor="#64748B" TextColor="White" CornerRadius="6" />
+                <Button Grid.Column="1" Text="Send Selected to PC" Clicked="OnSendSelectedToPcClicked" HeightRequest="38" FontSize="12" BackgroundColor="#1E40AF" TextColor="White" FontAttributes="Bold" CornerRadius="6" />
+                <Button Grid.Column="2" Text="Print Selected on PC" Clicked="OnPrintSelectedOnPcClicked" HeightRequest="38" FontSize="12" BackgroundColor="#15803D" TextColor="White" FontAttributes="Bold" CornerRadius="6" />
+            </Grid>
+        </Frame>
+
+    </Grid>
+</ContentPage>

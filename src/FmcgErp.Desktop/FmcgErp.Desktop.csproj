@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>FmcgErp</AssemblyName>
     <RootNamespace>FmcgErp.Desktop</RootNamespace>
@@ -14,6 +14,7 @@
     <ProjectReference Include="..\FmcgErp.Data\FmcgErp.Data.csproj" />
     <ProjectReference Include="..\FmcgErp.Core\FmcgErp.Core.csproj" />
     <ProjectReference Include="..\FmcgErp.Printing\FmcgErp.Printing.csproj" />
+    <ProjectReference Include="..\FmcgErp.Companion.Shared\FmcgErp.Companion.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>

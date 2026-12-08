@@ -1,0 +1,60 @@
+{
+  "customerName": "Abirami Biscuit Stall",
+  "customerPhone": "9820011223",
+  "items": [
+    {
+      "name": "MARIE 5/-",
+      "quantity": 10,
+      "price": 51.0,
+      "barcode": "SB013"
+    },
+    {
+      "name": "Double Treat 5/-",
+      "quantity": 15,
+      "price": 51.0,
+      "barcode": "SB026"
+    },
+    {
+      "name": "Puff Straw. 5/-",
+      "quantity": 35,
+      "price": 51.0,
+      "barcode": "SB039"
+    },
+    {
+      "name": "Cho.Fld.Cook.150/-",
+      "quantity": 20,
+      "price": 130.0,
+      "barcode": "SB075"
+    },
+    {
+      "name": "CakeSwisrol cho&van 10/-",
+      "quantity": 25,
+      "price": 102.0,
+      "barcode": "SB103"
+    },
+    {
+      "name": "CakeDsireCh&Ch.5/-",
+      "quantity": 40,
+      "price": 51.0,
+      "barcode": "SB106"
+    },
+    {
+      "name": "ElaichiToast 10/-",
+      "quantity": 25,
+      "price": 8.5,
+      "barcode": "SB201"
+    },
+    {
+      "name": "Elaichi Toast 10/- 1 BOX",
+      "quantity": 2,
+      "price": 340.0,
+      "barcode": "4"
+    },
+    {
+      "name": "YumInst.Noodles5/-",
+      "quantity": 12,
+      "price": 48.0,
+      "barcode": "SB301"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ obj/
 publish/
 artifacts/
 *.db
+!backup_data/*.db
 *.db-shm
 *.db-wal
 

@@ -1,0 +1,1064 @@
+[
+  {
+    "code": "SB034",
+    "name": "Black Jack 5/-",
+    "barcode": "SB034",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB083",
+    "name": "Bourbon Biscuit 10/-RS",
+    "barcode": "SB083",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB110",
+    "name": "CAKE DESIRE MANGO/ MANGO ( 5/-RS)",
+    "barcode": "SB110",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB111",
+    "name": "CAKE DESIRE PINEAPPLE/ PINP (5/-RS)",
+    "barcode": "SB111",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB109",
+    "name": "CAKE DESIRE VENILLA / VENILLA ( 5/-RS)",
+    "barcode": "SB109",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB100",
+    "name": "Cake Banana Custard Cream 5/-",
+    "barcode": "SB100",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB116",
+    "name": "Cake CreamRoll Choc",
+    "barcode": "SB116",
+    "wholesalePrice": 68.0,
+    "retailPrice": 68.0,
+    "feriwalaPrice": 68.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB132",
+    "name": "Cake Desire Finger Assorted",
+    "barcode": "SB132",
+    "wholesalePrice": 102.0,
+    "retailPrice": 102.0,
+    "feriwalaPrice": 102.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB137",
+    "name": "Cake Veg Sweet Heart Ch.Fill",
+    "barcode": "SB137",
+    "wholesalePrice": 160.0,
+    "retailPrice": 160.0,
+    "feriwalaPrice": 160.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB117",
+    "name": "CakeCreamRoll van",
+    "barcode": "SB117",
+    "wholesalePrice": 68.0,
+    "retailPrice": 68.0,
+    "feriwalaPrice": 68.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB125",
+    "name": "CakeDonut cho.Rs20/-",
+    "barcode": "SB125",
+    "wholesalePrice": 160.0,
+    "retailPrice": 160.0,
+    "feriwalaPrice": 160.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB126",
+    "name": "CakeDonut stw.Rs20/-",
+    "barcode": "SB126",
+    "wholesalePrice": 160.0,
+    "retailPrice": 160.0,
+    "feriwalaPrice": 160.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB106",
+    "name": "CakeDsireCh&Ch.5/-",
+    "barcode": "SB106",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB105",
+    "name": "CakeDsireCh&Va.5/-",
+    "barcode": "SB105",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB107",
+    "name": "CakeDsireOrg.5 /-",
+    "barcode": "SB107",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB108",
+    "name": "CakeDsireVan&Str.5/-",
+    "barcode": "SB108",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB129",
+    "name": "CakeSwisrol Pineapple10/-",
+    "barcode": "SB129",
+    "wholesalePrice": 102.0,
+    "retailPrice": 102.0,
+    "feriwalaPrice": 102.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB103",
+    "name": "CakeSwisrol cho&van 10/-",
+    "barcode": "SB103",
+    "wholesalePrice": 102.0,
+    "retailPrice": 102.0,
+    "feriwalaPrice": 102.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB104",
+    "name": "CakeSwisrol van/stw.10/-",
+    "barcode": "SB104",
+    "wholesalePrice": 102.0,
+    "retailPrice": 102.0,
+    "feriwalaPrice": 102.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB124",
+    "name": "CakeYumAsso.5/-",
+    "barcode": "SB124",
+    "wholesalePrice": 48.0,
+    "retailPrice": 48.0,
+    "feriwalaPrice": 48.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB075",
+    "name": "Cho.Fld.Cook.150/-",
+    "barcode": "SB075",
+    "wholesalePrice": 130.0,
+    "retailPrice": 130.0,
+    "feriwalaPrice": 130.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB076",
+    "name": "Cho.Fld.Cook.30/-",
+    "barcode": "SB076",
+    "wholesalePrice": 452.98,
+    "retailPrice": 452.98,
+    "feriwalaPrice": 452.98,
+    "status": "Active"
+  },
+  {
+    "code": "SB022",
+    "name": "Choc Treat 10/-",
+    "barcode": "SB022",
+    "wholesalePrice": 462.52,
+    "retailPrice": 462.52,
+    "feriwalaPrice": 462.52,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB022K",
+    "name": "Choc Treat 10/- (SB022K)",
+    "barcode": "SB022K",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "",
+    "name": "Choco filled jar",
+    "barcode": "890613001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 210.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB021",
+    "name": "ChocoTreat 5/-",
+    "barcode": "SB021",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB064",
+    "name": "Coconut 20/-",
+    "barcode": "SB064",
+    "wholesalePrice": 452.98,
+    "retailPrice": 452.98,
+    "feriwalaPrice": 452.98,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB063",
+    "name": "Coconut Cr. 10/-",
+    "barcode": "SB063",
+    "wholesalePrice": 462.52,
+    "retailPrice": 462.52,
+    "feriwalaPrice": 462.52,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB062",
+    "name": "Coconut Cr. 5/-",
+    "barcode": "SB062",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Cream Roll MIx",
+    "barcode": "890616001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 68.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB010",
+    "name": "DHOOM 10/-",
+    "barcode": "SB010",
+    "wholesalePrice": 308.35,
+    "retailPrice": 308.35,
+    "feriwalaPrice": 308.35,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB009",
+    "name": "DHOOM 5/-",
+    "barcode": "SB009",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB027",
+    "name": "DOUBLE TREAT BISCUITS ( 10/-RS)",
+    "barcode": "SB027",
+    "wholesalePrice": 462.52,
+    "retailPrice": 462.52,
+    "feriwalaPrice": 462.52,
+    "status": "Disabled"
+  },
+  {
+    "code": "",
+    "name": "Desire Cake Mix",
+    "barcode": "89061001",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB061",
+    "name": "Desire Choco Chip",
+    "barcode": "SB061",
+    "wholesalePrice": 302.0,
+    "retailPrice": 302.0,
+    "feriwalaPrice": 302.0,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB060",
+    "name": "Desire Choco Chips 10/-",
+    "barcode": "SB060",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB059",
+    "name": "Desire Choco Chips 5/-",
+    "barcode": "SB059",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB077",
+    "name": "Desire Choco Filled Cookies (5/-RS)",
+    "barcode": "SB077",
+    "wholesalePrice": 754.98,
+    "retailPrice": 754.98,
+    "feriwalaPrice": 754.98,
+    "status": "Active"
+  },
+  {
+    "code": "SB055",
+    "name": "Desire Kaju 20/-",
+    "barcode": "SB055",
+    "wholesalePrice": 301.99,
+    "retailPrice": 301.99,
+    "feriwalaPrice": 301.99,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB058",
+    "name": "Desire Milk 10/-",
+    "barcode": "SB058",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB057",
+    "name": "Desire Milk 5/-",
+    "barcode": "SB057",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB026",
+    "name": "Double Treat 5/-",
+    "barcode": "SB026",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB052",
+    "name": "Dsire Butter 20/-",
+    "barcode": "SB052",
+    "wholesalePrice": 301.99,
+    "retailPrice": 301.99,
+    "feriwalaPrice": 301.99,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB054",
+    "name": "Dsire Kaju 10/-",
+    "barcode": "SB054",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB053",
+    "name": "Dsire Kaju 5/-",
+    "barcode": "SB053",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB050",
+    "name": "DsireButter 5/-",
+    "barcode": "SB050",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB051",
+    "name": "DsrButter 10/-",
+    "barcode": "SB051",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "",
+    "name": "Elaichi Toast 10/- 1 BOX",
+    "barcode": "89064001",
+    "wholesalePrice": 340.0,
+    "retailPrice": 340.0,
+    "feriwalaPrice": 340.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB207",
+    "name": "Elaichi Toast 5/-",
+    "barcode": "SB207",
+    "wholesalePrice": 8.5,
+    "retailPrice": 8.5,
+    "feriwalaPrice": 8.5,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB029",
+    "name": "Elaichi Treat 10/-",
+    "barcode": "SB029",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB028",
+    "name": "Elaichi Treat.5/-",
+    "barcode": "SB028",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB201",
+    "name": "ElaichiToast 10/-",
+    "barcode": "SB201",
+    "wholesalePrice": 8.5,
+    "retailPrice": 8.5,
+    "feriwalaPrice": 8.5,
+    "status": "Active"
+  },
+  {
+    "code": "SB202",
+    "name": "ElaichiToast 20/-",
+    "barcode": "SB202",
+    "wholesalePrice": 481.6,
+    "retailPrice": 481.6,
+    "feriwalaPrice": 481.6,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB203",
+    "name": "ElaichiToast 30/-",
+    "barcode": "SB203",
+    "wholesalePrice": 481.6,
+    "retailPrice": 481.6,
+    "feriwalaPrice": 481.6,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB069",
+    "name": "Glucopunch 5/-",
+    "barcode": "SB069",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB081",
+    "name": "Gol Top 10/-",
+    "barcode": "SB081",
+    "wholesalePrice": 370.02,
+    "retailPrice": 370.02,
+    "feriwalaPrice": 370.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB082",
+    "name": "Gol Top 30/-",
+    "barcode": "SB082",
+    "wholesalePrice": 452.98,
+    "retailPrice": 452.98,
+    "feriwalaPrice": 452.98,
+    "status": "Active"
+  },
+  {
+    "code": "SB002",
+    "name": "HUMTUM CKR.10/-",
+    "barcode": "SB002",
+    "wholesalePrice": 308.35,
+    "retailPrice": 308.35,
+    "feriwalaPrice": 308.35,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB003",
+    "name": "HUMTUM CKR.20/-",
+    "barcode": "SB003",
+    "wholesalePrice": 301.99,
+    "retailPrice": 301.99,
+    "feriwalaPrice": 301.99,
+    "status": "Active"
+  },
+  {
+    "code": "SB001",
+    "name": "HUMTUM CKR.5/-",
+    "barcode": "SB001",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB072",
+    "name": "Jeera Punch 5/-",
+    "barcode": "SB072",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB067",
+    "name": "Jeera Top 10/-",
+    "barcode": "SB067",
+    "wholesalePrice": 231.26,
+    "retailPrice": 231.26,
+    "feriwalaPrice": 231.26,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB033",
+    "name": "Lemon Treat",
+    "barcode": "SB033",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB014",
+    "name": "MARIE 10/-",
+    "barcode": "SB014",
+    "wholesalePrice": 462.52,
+    "retailPrice": 462.52,
+    "feriwalaPrice": 462.52,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB015",
+    "name": "MARIE 20/-",
+    "barcode": "SB015",
+    "wholesalePrice": 452.98,
+    "retailPrice": 452.98,
+    "feriwalaPrice": 452.98,
+    "status": "Active"
+  },
+  {
+    "code": "SB013",
+    "name": "MARIE 5/-",
+    "barcode": "SB013",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB208",
+    "name": "MILK TOAST 5/-",
+    "barcode": "SB208",
+    "wholesalePrice": 8.5,
+    "retailPrice": 8.5,
+    "feriwalaPrice": 8.5,
+    "status": "Active"
+  },
+  {
+    "code": "SB025",
+    "name": "MILK TREAT 10/-",
+    "barcode": "SB025",
+    "wholesalePrice": 462.52,
+    "retailPrice": 462.52,
+    "feriwalaPrice": 462.52,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB024",
+    "name": "MILK TREAT 5/-",
+    "barcode": "SB024",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB205",
+    "name": "Milk Toast 20/-",
+    "barcode": "SB205",
+    "wholesalePrice": 481.6,
+    "retailPrice": 481.6,
+    "feriwalaPrice": 481.6,
+    "status": "Active"
+  },
+  {
+    "code": "SB206",
+    "name": "Milk Toast 30/-",
+    "barcode": "SB206",
+    "wholesalePrice": 481.6,
+    "retailPrice": 481.6,
+    "feriwalaPrice": 481.6,
+    "status": "Active"
+  },
+  {
+    "code": "SB204",
+    "name": "MilkToast 10/-",
+    "barcode": "SB204",
+    "wholesalePrice": 8.5,
+    "retailPrice": 8.5,
+    "feriwalaPrice": 8.5,
+    "status": "Active"
+  },
+  {
+    "code": "SB019",
+    "name": "Org.Treat 10/-",
+    "barcode": "SB019",
+    "wholesalePrice": 462.52,
+    "retailPrice": 462.52,
+    "feriwalaPrice": 462.52,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB019K",
+    "name": "Org.Treat 10/- (SB019K)",
+    "barcode": "SB019K",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB018",
+    "name": "Org.Treat 5/-",
+    "barcode": "SB018",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB065",
+    "name": "Premium Coconut Crunch 20/-RS",
+    "barcode": "SB065",
+    "wholesalePrice": 452.98,
+    "retailPrice": 452.98,
+    "feriwalaPrice": 452.98,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Puff 5/- Mix",
+    "barcode": "89062001",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB045",
+    "name": "Puff BUTTER. 5/-",
+    "barcode": "SB045",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB037",
+    "name": "Puff Cho&Van5/-",
+    "barcode": "SB037",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB042",
+    "name": "Puff Choc. 10/-",
+    "barcode": "SB042",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB041",
+    "name": "Puff Choc. 5/-",
+    "barcode": "SB041",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB036",
+    "name": "Puff Lemon10/-",
+    "barcode": "SB036",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB044",
+    "name": "Puff ORG. 10/-",
+    "barcode": "SB044",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB043",
+    "name": "Puff ORG. 5/-",
+    "barcode": "SB043",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB040",
+    "name": "Puff Straw. 10/-",
+    "barcode": "SB040",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB039",
+    "name": "Puff Straw. 5/-",
+    "barcode": "SB039",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB038",
+    "name": "PuffCho&Van 10/-",
+    "barcode": "SB038",
+    "wholesalePrice": 555.02,
+    "retailPrice": 555.02,
+    "feriwalaPrice": 555.02,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB035",
+    "name": "PuffLemon 5/-",
+    "barcode": "SB035",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB005",
+    "name": "SNACKS .5/-",
+    "barcode": "SB005",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB006",
+    "name": "SNACKS 10/-",
+    "barcode": "SB006",
+    "wholesalePrice": 308.35,
+    "retailPrice": 308.35,
+    "feriwalaPrice": 308.35,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB006K",
+    "name": "SNACKS 10/- (SB006K)",
+    "barcode": "SB006K",
+    "wholesalePrice": 308.35,
+    "retailPrice": 308.35,
+    "feriwalaPrice": 308.35,
+    "status": "Disabled"
+  },
+  {
+    "code": "SB007",
+    "name": "SNACKS 20/-",
+    "barcode": "SB007",
+    "wholesalePrice": 301.99,
+    "retailPrice": 301.99,
+    "feriwalaPrice": 301.99,
+    "status": "Active"
+  },
+  {
+    "code": "SB074",
+    "name": "SPARK CHOCO COATED WAFERS (5/-RS)",
+    "barcode": "SB074",
+    "wholesalePrice": 130.0,
+    "retailPrice": 130.0,
+    "feriwalaPrice": 130.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB030",
+    "name": "STRAW.TREAT.5/-",
+    "barcode": "SB030",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB113",
+    "name": "Slice Cake Assorted 10/-",
+    "barcode": "SB113",
+    "wholesalePrice": 68.0,
+    "retailPrice": 68.0,
+    "feriwalaPrice": 68.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB112",
+    "name": "Slice Cake Choco 10/-",
+    "barcode": "SB112",
+    "wholesalePrice": 68.0,
+    "retailPrice": 68.0,
+    "feriwalaPrice": 68.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Slice butter",
+    "barcode": "890610001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 68.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Slice mix box",
+    "barcode": "890614001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 600.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Slice mix fruit",
+    "barcode": "89069001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 68.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Swissroll Mix 10/-",
+    "barcode": "89063001",
+    "wholesalePrice": 102.0,
+    "retailPrice": 102.0,
+    "feriwalaPrice": 102.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB118",
+    "name": "TIFFIN CAKE 5/-",
+    "barcode": "SB118",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Tiffin cake chocolate",
+    "barcode": "89065001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Tiffin cake mango",
+    "barcode": "89067001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Tiffin cake mix fruit",
+    "barcode": "89066001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Tiffin cake pineapple",
+    "barcode": "89068001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB066",
+    "name": "Top Bisc.10/-",
+    "barcode": "SB066",
+    "wholesalePrice": 231.26,
+    "retailPrice": 231.26,
+    "feriwalaPrice": 231.26,
+    "status": "Disabled"
+  },
+  {
+    "code": "",
+    "name": "Treat Mix",
+    "barcode": "890611001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "Treat Mix 1 box",
+    "barcode": "890612001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 600.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB122",
+    "name": "Veg Cake Van/But.Scotch 5/-",
+    "barcode": "SB122",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB123",
+    "name": "Veg Cake Van/Straw 5/-",
+    "barcode": "SB123",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB121",
+    "name": "Veg.CakeCh/Van.5/-",
+    "barcode": "SB121",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB134",
+    "name": "Veg.CakeDonut Str.Fill Rs20/-",
+    "barcode": "SB134",
+    "wholesalePrice": 160.0,
+    "retailPrice": 160.0,
+    "feriwalaPrice": 160.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB133",
+    "name": "Veg.CakeDonut cho.Fill Rs20/-",
+    "barcode": "SB133",
+    "wholesalePrice": 160.0,
+    "retailPrice": 160.0,
+    "feriwalaPrice": 160.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB119",
+    "name": "Vegcake Assorted 10/-",
+    "barcode": "SB119",
+    "wholesalePrice": 543.57,
+    "retailPrice": 543.57,
+    "feriwalaPrice": 543.57,
+    "status": "Active"
+  },
+  {
+    "code": "SB120",
+    "name": "Vegcake Van/Van 5/-",
+    "barcode": "SB120",
+    "wholesalePrice": 51.0,
+    "retailPrice": 51.0,
+    "feriwalaPrice": 51.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB303",
+    "name": "YumInst.Noodles10/-",
+    "barcode": "SB303",
+    "wholesalePrice": 96.0,
+    "retailPrice": 96.0,
+    "feriwalaPrice": 96.0,
+    "status": "Active"
+  },
+  {
+    "code": "",
+    "name": "YumInst.Noodles10/- box",
+    "barcode": "890615001",
+    "wholesalePrice": 0.0,
+    "retailPrice": 576.0,
+    "feriwalaPrice": 0.0,
+    "status": "Active"
+  },
+  {
+    "code": "SB301",
+    "name": "YumInst.Noodles5/-",
+    "barcode": "SB301",
+    "wholesalePrice": 48.0,
+    "retailPrice": 48.0,
+    "feriwalaPrice": 48.0,
+    "status": "Active"
+  }
+]
